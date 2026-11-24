@@ -1,0 +1,16 @@
+{
+  "scanned": "2026-11-24",
+  "findings": {
+    "fonts": "home: Geist + Geist Mono + Noto Sans Devanagari/Tamil (web/home.html:12); app: IBM Plex Sans + Plex Mono + Noto Sans Devanagari/Tamil (web/index.html:11)",
+    "palette": "home: black brand, zinc greys, status-only green/amber/red (web/home.css:5-17); app: dark slate with safety-orange accent and a light-mode override (web/style.css:1-35)",
+    "motion": "no library; CSS transitions, an IntersectionObserver reveal, hero scene cycling and two canvas waveforms (web/home.js)",
+    "spacing": "no scale; ad hoc px values",
+    "framework": "none: FastAPI serves static HTML, CSS and JS with no build step (hunar/app.py:50-62)",
+    "brand": "logo web/img/logo.svg, wordmark 'Hunar' with 'हुनर'; styled after the user's RoleEdge project by request",
+    "product": "runnable: uvicorn --factory hunar.app:create serves /app (Floor, Approvals, Ops); voice needs Gemini Live via ADC",
+    "signals_absent": "no design.md, no .hallmark brand spec, no Inspo MCP, no TOGETHER_API_KEY, no Node (sloplint and theme.mjs cannot run)"
+  },
+  "conflict": "The RoleEdge look requested today uses what the Floor forbids: eyebrow pills (9), decorative status dots and middle-dot meta strings (10), a drawn browser window and floating chips in the hero (11).",
+  "preserve": ["logo and wordmark", "black as the brand colour", "every fact, link and route on the page"],
+  "introduce": ["shape", "theme", "gates", "hero discipline", "real product screenshots in slots"]
+}

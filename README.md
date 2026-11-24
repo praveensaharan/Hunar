@@ -1,78 +1,390 @@
-# Hunar (हुनर, "skill")
+<p align="center"><img src="web/img/logo.svg" width="72" height="72" alt="Hunar"></p>
 
-**The voice of your best technician, on every shift.**
+<h1 align="center">Hunar <sub>हुनर</sub></h1>
 
-**Build with Gemini, PS01** (Hack2skill × Google Cloud). Idea due **Thu Dec 3** (the form closes Dec 4, 03:29 IST), prototype and a 1–2 min video due **Sun Dec 6**, Demo Day Dec 18–19.
+<p align="center"><b>The voice of your best technician, on every shift.</b><br>
+A technician on a noisy plant floor asks out loud in Hinglish or Tamil, hands busy. Hunar answers in the same language
+from the SOPs, the seniors' approved tips and past work orders, and plays the senior's own recording. It won't give a
+step on a live machine until the lock-out is confirmed in the technician's own words.</p>
 
-Renamed from "Ustaad" on 2026-11-23: a Meta-gallery project called "USTAD" (#3224) is the same idea from an Indian solo developer.
+<p align="center">
+  <img alt="Runs on Gemini 3.8 Live" src="https://img.shields.io/badge/runs%20on-Gemini%203.8%20Live-0a0a0a">
+  <img alt="Vertex AI, asia-south1" src="https://img.shields.io/badge/Vertex%20AI-asia--south1-0a0a0a">
+  <img alt="29 tests" src="https://img.shields.io/badge/tests-29%20passing-0a0a0a">
+  <img alt="Live end-to-end: pass" src="https://img.shields.io/badge/live%20e2e-pass-0a0a0a">
+  <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-0a0a0a">
+</p>
 
-**The scene.** A maintenance technician stands at a pump on a noisy cement-plant floor, hands busy. They speak Hinglish or Tamil. The SOPs are English PDFs. The real know-how belongs to Ramesh-ji, who retires next year.
+---
 
-## What it does
+## By the numbers
 
-Every row below has been verified live; see Tests.
+Measured on 2026-11-23 on real Gemini Live, in Hinglish over pump noise (`scripts/live_e2e.py --noise 0.03`).
+
+| | |
+|---|---:|
+| Time to the first word (p50), from the end of the question | **about 1.9 s** |
+| Time to an answer with its sources cited, across runs | **2.5–4.2 s** |
+| Tools the model can call, each behind a check in code | **14** |
+| Roles with their own limits | **4** |
+| Offline tests (no network, no key) | **29 passing** |
+| Live end-to-end run, and the real UI in headless Chromium | **pass** |
+
+The test voices are Gemini TTS. The numbers for a native speaker on a real floor are still to be measured (see
+[Goals](#goals)).
+
+## Contents
+
+[Product](#product) · [Architecture](#architecture) · [Quick start](#quick-start) · [Configuration](#configuration) ·
+[Demo guide](#demo-guide) · [Quality and tests](#quality-and-tests) · [Safety and privacy](#safety-and-privacy) ·
+[Future scope and goals](#future-scope-and-goals) · [Troubleshooting](#troubleshooting) ·
+[Project layout](#project-layout) · [About this entry](#about-this-entry)
+
+## Product
+
+**The scene.** A maintenance technician stands at a pump on a noisy cement-plant floor, hands busy. They speak
+Hinglish or Tamil. The SOPs are English PDFs. The real know-how belongs to Ramesh-ji, who retires next year.
+
+| For | What Hunar does |
+|---|---|
+| **The technician** (the Floor screen) | Push to talk with headphones on. Ask in Hinglish, Hindi, Tamil, Tanglish or English and hear the answer in the same language, with its sources on screen and the senior's own recording. Lock out by saying the lock number. Raise a work order by voice: Hunar reads it back, the technician says "haan". |
+| **The senior** (Approvals) | Approve or reject what technicians found, and record each tip in their own voice. Get alerts when something is dangerous or nothing approved answers. |
+| **The shift supervisor** (Approvals) | Approve work orders that need it: every trainee order, and high-priority work on A-critical equipment. Acknowledge danger alerts and help requests. |
+| **The plant** (Ops) | Work orders and their status, time to the first word and to a cited answer, cited and uncited answers, duplicates caught, corrections and cancellations, supervisor approvals, danger alerts and help requests, role blocks, and cost per answer. |
+
+Every row below has been verified live (see [Quality and tests](#quality-and-tests)).
 
 | Area | What happens | Enforced in code |
 |---|---|---|
-| **Ask** | The technician speaks; Gemini 3.8 Live (Vertex AI, asia-south1 Mumbai) answers in the same language. It says a short "haan, dekhta hoon" first | — |
+| **Ask** | The technician speaks. Gemini 3.8 Live (Vertex AI, asia-south1 Mumbai) answers in the same language, starting with a short "haan, dekhta hoon" | — |
 | **Know** | `research` checks the asset tag and returns SOP steps, seniors' approved tips and **past work orders** in one round trip. `cite` then shows them on screen, and Ramesh-ji's own recording plays | The tag must be in the register. Only approved tips are searchable. Cited ids must have come back from a search |
 | **Stay safe** | `get_steps` walks the procedure. `confirm_isolation` records the lock | Steps on a live asset are withheld until the technician says their lock number and that the try-start failed |
 | **Danger stop** | "Burning", "spark", "dhuan", "current laga" and similar words stop the job | Detected in code on the transcript, before the model answers. It alerts the senior and supervisor and tells the model to give a stop order |
 | **Hand-off** | `escalate_to_senior` when nothing approved answers, or the technician asks for help | It doesn't page twice if a danger alert already went out |
-| **Act** | `check_spares`, `draft_work_order`, then a read-back, then `confirm_work_order` | The model must say the asset tag aloud, *then* the technician must say yes (haan, sari, ஆமா…) with no "nahi/ruko" |
-| **Exceptions** | **Duplicates** caught (an open order already exists); a **spoken correction** replaces the draft; **cancel** by voice; **supervisor approval** for critical work | `force_new` only counts after the technician answered the duplicate warning. Cancel needs the technician's own cancel words |
-| **Roles** (from RoleSpace) | Trainee, technician, senior and supervisor ("Speaking as" / "Approving as") | A trainee can't confirm lock-out on A-critical equipment, and all trainee orders go to the supervisor. High-priority work on A-critical equipment goes to the supervisor. Only the senior approves know-how; only the supervisor approves orders |
+| **Act** | `check_spares`, `draft_work_order`, then a read-back, then `confirm_work_order` | The model must say the asset tag aloud, *then* the technician must say yes (haan, sari, ஆமா…) with no "nahi" or "ruko" |
+| **Exceptions** | **Duplicates** are caught (an open order already exists). A **spoken correction** replaces the draft. **Cancel** by voice. **Supervisor approval** for critical work | `force_new` only counts after the technician answered the duplicate warning. Cancel needs the technician's own cancel words |
+| **Roles** (from RoleSpace) | Trainee, technician, senior and supervisor ("Speaking as" and "Approving as") | A trainee can't confirm lock-out on A-critical equipment, and all trainee orders go to the supervisor. High-priority work on A-critical equipment goes to the supervisor. Only the senior approves know-how; only the supervisor approves orders |
 | **Learn** | `capture_learning` saves the technician's finding with their own clip, for the senior | The quote must match what they said, even across Devanagari and Latin script ("बोल्ट लूज़" = "bolt loose") |
-| **Approvals** | Alerts, work orders waiting for the supervisor, findings waiting for the senior. The senior records their own voice for each tip | Server-side role check (`X-Approver`), optional PIN. No tool can approve anything |
+| **Approvals** | Alerts, work orders waiting for the supervisor, and findings waiting for the senior. The senior records their own voice for each tip | A role check on the server (`X-Approver`) and an optional PIN. No tool can approve anything |
 
-**Ops screen:**
-- time to first word and time to a cited answer;
-- cited vs uncited answers;
-- duplicates caught, corrections and cancellations;
-- supervisor approvals;
-- danger alerts and help requests;
-- role blocks;
-- cost per answer.
+## Architecture
 
-## Run
+![Hunar architecture: the Floor screen talks to the Hunar server over a WebSocket, the LiveBridge holds a Gemini Live session, every tool call passes the code gates, and only people approve, on the Approvals screen](web/img/architecture.svg)
+
+One rule shapes the design: **the model proposes, code proves, a person decides.**
+- Gemini Live listens, talks and chooses which tools to call.
+- Every tool call passes through code checks before anything is shown, stored or raised.
+- Only a person, on the Approvals screen, can approve know-how or a work order. No tool can.
+
+**What each part does:**
+- **Browser** (`web/audio.js`, `web/app.js`).
+  - An AudioWorklet resamples the mic to 16 kHz PCM and sends 100 ms chunks. Gemini's 24 kHz replies play back as they arrive.
+  - "Speaking as" picks the person, and their role holds for the whole session.
+  - All three screens poll `/api/state` every 5 seconds.
+- **LiveBridge** (`bridge.py`).
+  - Holds one Gemini Live session per technician WebSocket, with input and output transcription turned on. The gates read those transcripts.
+  - Keeps the session-resumption handle. When Gemini sends GoAway or the stream drops, it reconnects up to 4 times with backoff.
+  - Uses sliding-window context compression, so long shifts don't run out of context.
+- **ToolBox** (`tools.py`, `prompts.py`).
+  - Declares the 14 tools and builds the system instruction from the plant data and the speaker's role.
+  - Keeps this session's state: which assets are isolated and under which lock number, the drafts, and the source ids the searches returned.
+- **Turn** (`turn.py`).
+  - Keeps what the person said, as text and audio, for each stretch between model turns (the last 6 are kept).
+  - Tools use it to check quotes, yes and cancel words, and to cut the speaker's own clip.
+- **Store** (`store.py`).
+  - `seed/` is never written at runtime. Live state is JSON in `data/`, so the demo can be inspected and reset.
+  - `events.jsonl` feeds the Ops numbers.
+- **Search.** For now this is plain word overlap over the English SOP steps, approved tips and past work orders. Agent Search is next (see [Future scope](#future-scope-and-goals)).
+
+Built with FastAPI and WebSockets, the `google-genai` SDK, NumPy for audio, JSON files for state, and plain HTML, CSS and
+JavaScript (no build step).
+
+### One spoken question, end to end
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor T as Technician
+  participant B as Browser (Floor)
+  participant LB as LiveBridge
+  participant G as Gemini Live
+  participant TB as ToolBox + gates
+  participant S as Store
+
+  T->>B: "P-101 restart ke baad vibration aa gaya"
+  B->>LB: mic audio, 16 kHz PCM over WebSocket
+  LB->>G: realtime audio input
+  G-->>LB: input transcription
+  LB->>TB: on_heard(transcript)
+  Note over TB: Danger word? Raise an alert and send the model a SAFETY stop order
+  G-->>LB: "Haan, dekhta hoon" (first word, timed)
+  LB-->>B: reply audio, 24 kHz PCM
+  G->>LB: tool call research(P-101, vibration after restart)
+  LB->>TB: handle(research)
+  TB->>S: asset, SOP steps, approved tips, past work orders
+  LB-->>G: tool response with source ids
+  G->>LB: tool call cite(source ids)
+  LB->>TB: handle(cite)
+  Note over TB: Every id must have come back from a search in this session
+  LB-->>B: citation cards on screen
+  G-->>LB: cited answer audio (time to cited answer)
+  LB-->>B: audio and transcript
+  B->>T: the answer, then the senior's own recording
+  G-->>LB: turn complete
+  LB->>TB: on_turn_complete (read-back spoken? uncited answer?)
+```
+
+### Where each rule is enforced
+
+| Rule | Code | What it stops |
+|---|---|---|
+| The asset tag is real | `gates.find_asset` | Any tool call on a tag that isn't in the register. The model is told to ask again |
+| Answers cite real sources | `gates.check_sources`, in `cite` | Ids that no search returned in this session |
+| Only approved know-how | `store.approved()`, in `search_know_how` | Pending or rejected tips never reach the model |
+| Lock-out before live steps | `gates.confirms_isolation` and `roles.can_isolate`, in `confirm_isolation` and `get_steps` | Steps marked for isolation, until the technician says their lock number and that the try-start failed |
+| Read-back, then yes | `gates.read_back_spoken` when a turn completes, then `gates.is_yes`, in `confirm_work_order` | An order the technician didn't hear read back and agree to |
+| No duplicates | `store.open_orders`, in `draft_work_order` | A second open order on the same asset, unless the technician answered the warning |
+| Cancel in their own words | `gates.says_cancel`, in `cancel_work_order` | Cancelling without the technician's own cancel words |
+| The quote is real | `gates.check_quote`, in `capture_learning` | Findings the technician never said. The check works across Devanagari and Latin script |
+| Danger stop | `gates.danger_words`, in `ToolBox.on_heard` | Runs on every transcript chunk, before the model answers |
+| Role limits | `roles.can_isolate`, `roles.order_route` | Trainee lock-out on A-critical equipment. Sends orders that need it to the supervisor |
+| Only people approve | `roles.can_approve` and `APPROVER_PIN`, in `app.py` | Approval calls without the right role in `X-Approver` (and the PIN, when one is set) |
+
+### Work order lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft: draft_work_order
+  draft --> superseded: technician corrects it (new draft, same asset)
+  draft --> raised: confirm_work_order after the read-back and a yes
+  draft --> pending_approval: same, but routed to the supervisor
+  pending_approval --> raised: supervisor approves
+  pending_approval --> rejected: supervisor rejects
+  draft --> cancelled: cancel_work_order
+  pending_approval --> cancelled: cancel_work_order
+  raised --> cancelled: cancel_work_order
+```
+
+Know-how is simpler. A technician's finding starts as `pending`, and only the senior can make it `approved`
+(optionally editing the text) or `rejected`. The seed tips start approved.
+
+### API
+
+| Method and path | What it does |
+|---|---|
+| `GET /` | The product page |
+| `GET /app` | The app: Floor, Approvals and Ops (`/app#floor`, `/app#senior`, `/app#ops`) |
+| `WS /ws/technician?user=<person id>` | One technician's voice session (messages below) |
+| `GET /api/health` | The model, the region and which kind of auth is in use |
+| `GET /api/state` | Plant, assets, SOPs, know-how, work orders, alerts, people, history and metrics |
+| `POST /api/know-how/{id}/approve` and `/reject` | The senior decides on a finding (`X-Approver`, optional `X-Approver-Pin`) |
+| `POST /api/know-how/{id}/clip` | The senior's own recording for a tip: 16-bit PCM WAV, 1–30 s of speech, under 2 MB |
+| `POST /api/work-orders/{id}/approve` and `/reject` | The supervisor decides on a routed order |
+| `POST /api/alerts/{id}/ack` | The senior or supervisor acknowledges an alert |
+| `GET /api/clips/{name}` | A recorded clip |
+| `POST /api/reset` | Reset the demo data (when `HUNAR_ALLOW_RESET=1`) |
+
+**WebSocket messages:**
+
+| Direction | `t` | Payload |
+|---|---|---|
+| Browser → server | `a` | Base64 PCM chunk, 16 kHz mono |
+| | `v` | Base64 JPEG camera frame |
+| | `text` | Typed text (up to 2000 characters) |
+| | `stop` | End the session |
+| Server → browser | `status` | `connected`, `reconnecting` or `failed` |
+| | `audio` | Base64 PCM, 24 kHz |
+| | `in`, `out` | Transcripts of the technician and of Hunar |
+| | `latency`, `grounded_latency` | Milliseconds to the first word, and to the cited answer |
+| | `tool` | Every tool call with its arguments and result |
+| | `citation`, `loto`, `work_order`, `duplicate`, `learning`, `escalated`, `danger`, `permission`, `uncited` | Screen events from the tools and gates |
+| | `interrupted`, `turn_end`, `error` | Playback and turn control |
+
+## Quick start
+
+You need **Python 3.12** and a Google Cloud project with **Vertex AI** enabled. There is no API key in the repo: by
+default Hunar uses Application Default Credentials.
 
 ```bash
 cd ~/hackathons/hunar
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-gcloud auth application-default login      # once; Vertex AI, no API key in the repo
+gcloud auth application-default login      # once
 .venv/bin/uvicorn --factory hunar.app:create --port 8400
 ```
 
-To use the app from your laptop, tunnel the port: `ssh -L 8400:localhost:8400 <vm>`. Then open <http://localhost:8400> and wear headphones.
+Open <http://localhost:8400> for the product page, or <http://localhost:8400/app> for the app. Wear headphones.
+
+The browser only gives a web page the microphone on `localhost` or HTTPS. To use the app from your laptop while it runs
+on a VM, tunnel the port: `ssh -L 8400:localhost:8400 <vm>`.
+
+**Deploy.** The `Dockerfile` serves the app on `$PORT` (8080), ready for Cloud Run. The service account needs
+`roles/aiplatform.user`, and `APPROVER_PIN` should be set.
+
+## Configuration
+
+Settings come from the environment, or from a `.env` file in the repo root. Git ignores `.env`, and `.env.example`
+lists the settings. Nothing is required when Application Default Credentials are set up.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `GOOGLE_CLOUD_PROJECT` | taken from ADC | The Vertex AI project |
+| `LIVE_LOCATION` | `asia-south1` | The Gemini Live region (`asia-south1` or `us-central1`) |
+| `LIVE_MODEL` | `gemini-3.8-live` | The Live model |
+| `LIVE_VOICE` | the model's default | A prebuilt voice name |
+| `GEMINI_API_KEY` | unset | Use the Gemini API (AI Studio key) instead of Vertex AI |
+| `APPROVER_PIN` | unset | A PIN that every approval call must carry. Set it before the app is reachable beyond localhost |
+| `HUNAR_ALLOW_RESET` | `1` | Allow Ops → Reset |
+| `HUNAR_DATA` | `data/` | Where runtime state goes |
+| `HUNAR_SEED` | `seed/` | Where the plant data is read from |
+| `VAD_THRESHOLD` | `0.015` | The loudness that counts as speech when timing replies |
+
+## Demo guide
+
+| Open | For |
+|---|---|
+| `/` | The product page |
+| `/app#floor` | The technician's Floor screen |
+| `/app#senior` | Approvals, for the senior and the supervisor |
+| `/app#ops` | Work orders and the plant's numbers |
+
+1. **Ask.** On the Floor, pick **Arjun · Technician** under "Speaking as", press **Start shift** and say *"P-101
+   restart ke baad achanak vibration aa gaya, pehle kya check karun?"* The sources appear on screen, and Ramesh-ji's
+   recording plays after the answer.
+2. **Lock out.** Say *"Steps batao."* Hunar asks you to isolate first. Say *"Lock 47 laga diya, try-start nahi
+   chala."* The isolation steps unlock.
+3. **Raise a work order.** Ask for the spacer element and a work order with high priority. Hunar reads it back; say
+   *"Haan, bana do."* High priority on A-critical P-101 sends it to Meena for approval.
+4. **Teach.** Say what you found: *"Spacer ghisa hua tha, bolt loose the."* It waits on the Approvals screen.
+5. **Approve.** On Approvals, as **Ramesh-ji**, approve the finding and press **Record my voice**. As **Meena**,
+   approve the work order.
+6. **Hit the limits.** Speak as **Ravi · Trainee** and try to lock out P-101: it is refused. Say *"dhuan aa raha
+   hai"*: the job stops and an alert goes out.
+7. **Read the numbers** on Ops, then press **Reset** to start again.
 
 **Before the demo:**
 - Replace the people in `seed/people.json` and `seed/plant.json` with real ones.
 - The senior records their own voice for each tip under Approvals → "Record my voice".
 - Reset the demo data (Ops → Reset).
 
-## Tests
+## Quality and tests
 
 | Command | What it checks | Last result (2026-11-23) |
 |---|---|---|
-| `.venv/bin/python -m pytest -q` | 29 offline tests: tags, Hindi/Tamil digits, yes/no, danger and cancel words, cross-script quotes, roles, LOTO gate, citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset | pass |
+| `.venv/bin/python -m pytest -q` | 29 offline tests: tags, Hindi and Tamil digits, yes and no, danger and cancel words, cross-script quotes, roles, the LOTO gate, the citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, the danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset | pass |
 | `.venv/bin/python scripts/live_e2e.py --noise 0.03` | Real Gemini Live, Hinglish over pump noise. Ask (cites SOP + tip + past order), steps, LOTO with lock 47, spares, work order read-back, "haan", learning captured, duplicate caught, danger stop. Then a trainee session blocked from LOTO on P-101 | **PASS.** First word about 1.9 s (p50). A cited answer took 2.5–4.2 s across runs |
 | `.venv/bin/python scripts/browser_check.py --noise 0.03` | The real UI in headless Chromium, with a fake mic playing the whole script | **PASS** |
 
-The test voices are Gemini TTS, for testing only. **The demo needs a native Hindi or Tamil speaker:** Indian judges will hear fake Hinglish at once.
+The offline tests run the real bridge against `tests/fakes.py`, a scripted stand-in for Gemini Live passed in through
+`create(live_client=...)`.
+
+The test voices are Gemini TTS, for testing only. **The demo needs a native Hindi or Tamil speaker:** Indian judges
+will hear fake Hinglish at once.
 
 **Known live behaviour:**
-- The model sometimes answers "steps batao" from SOP steps it already has, instead of calling `get_steps`. The lock-out gate still holds.
+- The model sometimes answers "steps batao" from SOP steps it already has, instead of calling `get_steps`. The
+  lock-out gate still holds.
 - The acknowledgement before tools isn't always spoken first.
 
-## Layout
+## Safety and privacy
 
-- `hunar/bridge.py`: browser ↔ Gemini Live, tool dispatch, danger hook, latency (first word and grounded answer), usage.
-- `hunar/tools.py`: the 14 tools.
-- `hunar/roles.py`: role permissions.
-- `hunar/gates.py`: pure checks.
-- `hunar/store.py`: plant data, work-order lifecycle, alerts and metrics.
-- `hunar/prompts.py`: the system instruction.
-- `web/`: the Floor, Approvals and Ops screens.
-- `seed/`: sample plant data (assets, SOPs, spares, past work orders, people, two seed tips).
-- `docs/`: the submission deck and PDF, the form answers (`SUBMISSION.md`) and the plan (`PLAN.md`).
-- `scripts/build_deck.py`: regenerates the deck from the Hack2skill template.
+- **The model can't approve or bypass.** Every action that matters passes a check written in code (see
+  [Where each rule is enforced](#where-each-rule-is-enforced)). Approvals only come from people, on the Approvals screen.
+- **No key in the repo.** Vertex AI uses Application Default Credentials. A Gemini API key, if you use one, goes in
+  `.env`, which git ignores.
+- **Lock the approvals.** Set `APPROVER_PIN` before the app is reachable beyond localhost. Each approval is also checked
+  against the approver's role.
+- **Real voices only.** The senior records each tip in their own voice. Hunar never clones a voice. Clips stay in
+  `data/clips/`.
+- **Sample data.** The plant and the people are made up; the names are placeholders.
+- **It supports the plant's safety procedures and never replaces them.** Lock-out still happens at the MCC, with the
+  technician's own lock.
+
+## Future scope and goals
+
+### Next: Dec 1–6
+
+Ranked by points per hour (details in [docs/PLAN.md](docs/PLAN.md)):
+
+1. **Agent Search over the SOPs.** The SOP files go in a Cloud Storage bucket connected to an Agent Search (Vertex AI
+   Search) data store, and `search_sop` calls it instead of the local word overlap. The `#step` ids stay, so the
+   citation gate still works.
+2. **Real work orders.** `confirm_work_order` creates a Jira Cloud issue, only after the gate passes.
+3. **An ADK agent on Agent Runtime, with Sessions and Memory Bank.** Memory Bank holds each technician's context, such
+   as "Arjun worked on P-101 yesterday". The Live front end stays this app.
+4. **Approvals inside the Gemini Enterprise app.** The senior approves captured learnings there, as an approval card
+   or a Workflow Builder step.
+5. **Model Armor** on the tool inputs and outputs.
+6. **Evaluation.** 30 held-out questions in Hinglish and Tamil, with the answer key written first.
+7. **Deploy** to Cloud Run in asia-south1, with `APPROVER_PIN`, a spend cap and rate limits.
+
+### Later
+
+- **More Indian languages** (Marathi, Telugu, Kannada, Bengali and more), each tested with native speakers.
+- **The plant's own maintenance system (CMMS)** for work orders, not just Jira.
+- **Vision on the floor.** The camera already sends a frame a second; next it reads nameplates, gauges and tags.
+- **Rugged hands-free headsets** with push-to-talk that works with gloves on.
+- **Know-how across plants.** Tips shared across a company's plants, each senior approving their own.
+- **Shift hand-over summaries** for the supervisor: what was found, what is still open, what needs approval.
+- **Works with a weak network.** SOP steps and approved tips cached on the device, so lock-out guidance never waits on
+  the network.
+
+### Goals
+
+Targets for the pilot. Each one is reported as it comes out, not assumed.
+
+| Goal | Target | How it is measured |
+|---|---|---|
+| Lock-out bypasses | **0** | `steps_blocked` and `isolation_confirmed` events: no isolation step is ever given before a confirmed lock |
+| Plant answers with a source | **100%** | Cited and uncited answers on the Ops screen |
+| Time to the first word | **under 2 s** | From the end of the question, on a noisy floor, with a native speaker |
+| Correct answers on held-out questions | **reported as measured** | 30 questions in Hinglish and Tamil: correct citation, correct refusal when nothing is approved |
+| Fault to work order | **faster than walking to a terminal** | Timed on the day, both ways |
+| Cost per answer | **reported as measured** | From Live audio pricing and the usage log |
+
+## Troubleshooting
+
+| You see | Do this |
+|---|---|
+| "Gemini Live · offline" or `failed` on the Floor | Run `gcloud auth application-default login`, then check that `/api/health` shows `"project_set": true` |
+| The browser doesn't ask for the microphone | Open the app on `localhost` or HTTPS. From a laptop, tunnel the port (see [Quick start](#quick-start)) |
+| No sound | Wear headphones and check the volume. Sound starts only after you press **Start shift** |
+| `senior PIN required` | `APPROVER_PIN` is set. Enter the PIN when the Approvals screen asks |
+| `say who is approving` | Pick a person under "Approving as" on the Approvals screen |
+| `a technician cannot approve this` | Approve as the senior (know-how) or the supervisor (work orders and alerts) |
+| `reset disabled` | Set `HUNAR_ALLOW_RESET=1` |
+
+## Project layout
+
+```
+hunar/
+  app.py        the FastAPI app: the product page, the screens, the WebSocket and the approval API (role and PIN checks)
+  bridge.py     browser ↔ Gemini Live: tool dispatch, the danger hook, reconnects, latency and usage
+  tools.py      the 14 tools and their gates
+  gates.py      pure checks: tags, digits, yes and no, danger and cancel words, quotes, citations
+  roles.py      role permissions
+  turn.py       what the person said, as text and audio, between model turns
+  store.py      plant data, the work-order lifecycle, know-how, alerts, events and metrics
+  prompts.py    the system instruction
+  audio.py      PCM helpers: loudness, the speech timer, trimming, resampling, WAV
+  config.py     settings and the Gemini client (Vertex AI, or an API key)
+web/
+  home.html     the product page (home.css, home.js)
+  index.html    the app: Floor, Approvals and Ops (app.js, audio.js, style.css)
+  img/          the logo and the architecture diagram
+seed/           sample plant data: assets, SOPs, spares, past work orders, people, two seed tips
+tests/          29 offline tests; fakes.py is a scripted stand-in for Gemini Live
+scripts/        live_e2e.py and browser_check.py (end-to-end), build_deck.py (the submission deck)
+docs/           the submission deck and PDF, the form answers (SUBMISSION.md) and the plan (PLAN.md)
+```
+
+## About this entry
+
+**Build with Gemini, PS01** (Hack2skill × Google Cloud). The idea is due **Thu Dec 3** (the form closes Dec 4, 03:29
+IST). The prototype and a 1–2 minute video are due **Sun Dec 6**. Demo Day is Dec 18–19.
+
+Renamed from "Ustaad" on 2026-11-23: a Meta-gallery project called "USTAD" (#3224) is the same idea from an Indian solo
+developer.
+
+---
+
+<p align="center"><sub>© 2026 Role Enterprise. All rights reserved.</sub></p>

@@ -61,7 +61,7 @@ async def main(out: Path, noise: float) -> int:
             b = await p.chromium.launch(args=[*ARGS, f"--use-file-for-fake-audio-capture={work / 'mic.wav'}"])
             page = await b.new_page(viewport={"width": 1440, "height": 900})
             page.on("console", lambda m: m.type == "error" and print("  console:", m.text))
-            await page.goto(base + "/#floor")
+            await page.goto(base + "/app#floor")
             await page.click("#talk")
             print(f"  playing {total_s:.0f} s of script into the fake mic...")
             shots = {35: "1_floor_answer", 75: "2_floor_loto", int(total_s) + 4: "3_floor_end"}
@@ -81,7 +81,7 @@ async def main(out: Path, noise: float) -> int:
             await page.wait_for_timeout(1000)
             await page.screenshot(path=str(out / "5_ops.png"), full_page=True)
             m = await b.new_page(viewport={"width": 430, "height": 932})
-            await m.goto(base + "/#floor")
+            await m.goto(base + "/app#floor")
             await m.wait_for_timeout(800)
             await m.screenshot(path=str(out / "6_phone.png"))
             await b.close()
