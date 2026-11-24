@@ -48,7 +48,13 @@ def create(settings: Settings | None = None, live_client=None) -> FastAPI:
     app.mount("/web", StaticFiles(directory=WEB), name="web")
 
     @app.get("/")
+    def home():
+        """The product page."""
+        return FileResponse(WEB / "home.html")
+
+    @app.get("/app")
     def index():
+        """The app: Floor, Approvals and Ops screens."""
         return FileResponse(WEB / "index.html")
 
     @app.get("/api/health")

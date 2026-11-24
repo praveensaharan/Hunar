@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hunar · The voice of your best technician, on every shift</title>
+  <meta name="description" content="Hunar is a voice agent for plant technicians on Gemini Live. It answers in Hinglish, Hindi or Tamil from the SOPs, seniors' approved tips and past work orders, enforces lock-out/tag-out in code, and raises work orders after a spoken read-back.">
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="/web/img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Tamil:wght@400;500;600&display=swap">
+  <script>
+    document.documentElement.classList.add("js");
+    setTimeout(() => { if (!document.documentElement.classList.contains("ready")) document.documentElement.classList.remove("js"); }, 3000);
+  </script>
+  <link rel="stylesheet" href="/web/home.css">
+  <script type="module" src="/web/home.js"></script>
+</head>
+<body>
+  <!-- The public home page. Everything marked "Live" runs in the app today; "Next" and "Later" are labelled.
+       Sections carry data-theme so the header matches what is under it. -->
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav" id="nav">
+    <div class="wrap nav-in">
+      <a class="logo" href="/" aria-label="Hunar home"><img class="mark" src="/web/img/logo.svg" alt="" width="28" height="28"><span class="wordmark">Hunar<span class="deva" lang="hi">हुनर</span></span></a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#demo">How it works</a>
+        <a href="#safety">Safety</a>
+        <a href="#knowhow">Know-how</a>
+        <a href="#roles">Roles</a>
+        <a href="#arch">Architecture</a>
+        <a href="#roadmap">Roadmap</a>
+      </nav>
+      <a class="btn nav-cta sm" href="/app#floor">Open the Floor<i data-i="arrow"></i></a>
+    </div>
+    <div class="nav-progress" aria-hidden="true"><b id="progress"></b></div>
+  </header>
+
+  <main id="main">
+    <!-- ============================================================ hero -->
+    <section class="hero dark" id="top" data-theme="dark">
+      <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="wrap hero-in">
+        <a class="pill" href="/app#floor" data-reveal><span class="dot live"></span><span id="live-model">Live on Gemini 3.8 Live</span><span class="pill-sep"></span><span class="pill-b" id="live-where">Vertex AI · asia-south1</span><i data-i="arrow"></i></a>
+        <h1 class="display" data-reveal style="--d:.1s">The voice of your best technician, <span class="soft">on every shift.</span></h1>
+        <p class="lead" data-reveal style="--d:.25s">A technician on a noisy plant floor asks out loud, hands busy. Hunar answers in the same language from the SOPs,
+          the seniors' approved tips and past work orders, then plays the senior's own recording. It won't give a step on a
+          live machine until the lock-out is confirmed in the technician's own words.</p>
+        <div class="langs" data-reveal style="--d:.35s" aria-label="Languages">
+          <span>Hinglish</span><span lang="hi">हिंदी</span><span lang="ta">தமிழ்</span><span>Tanglish</span><span>English</span>
+        </div>
+        <div class="cta-row" data-reveal style="--d:.45s">
+          <a class="btn light lg" href="/app#floor">Open the live Floor<i data-i="arrow"></i></a>
+          <a class="btn ghost-dark lg" href="#demo"><i data-i="play"></i>See it in action</a>
+        </div>
+      </div>
+
+      <!-- the product, in motion: the Floor screen during one night shift -->
+      <div class="wrap stage-wrap" data-reveal style="--d:.6s">
+        <div class="stage" id="stage">
+          <div class="glow" aria-hidden="true"></div>
+          <div class="win" role="img" aria-label="The Floor screen: Arjun asks about vibration on pump P-101 in Hinglish, Hunar answers with cited sources, asks for his lock number before any step, and raises a work order after his yes">
+            <div class="win-bar"><i></i><i></i><i></i><span class="win-url">hunar · Floor</span></div>
+            <div class="win-top">
+              <img class="mark sm" src="/web/img/logo.svg" alt="" width="20" height="20"><span class="wordmark sm">Hunar</span>
+              <span class="chip on">Speaking as Arjun · Technician</span><span class="chip">Sample Cement Works, Line 2</span>
+              <span class="grow"></span>
+              <span class="meter"><span class="dot live"></span>Gemini Live · first word <b>1.9 s</b></span>
+            </div>
+            <div class="win-main">
+              <!-- scene 1: ask -->
+              <div class="hscene on" data-scene="ask">
+                <div class="h-eyebrow">P-101 cooling water pump · utility block · 02:14, night shift</div>
+                <div class="bubble me" data-step><span class="av">A</span><div><small>Arjun · voice</small><b>P-101 restart ke baad achanak vibration aa gaya, pehle kya check karun?</b><em>"P-101 started vibrating right after a restart. What do I check first?"</em></div><span class="wv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+                <div class="tools" data-step>
+                  <span class="tool"><span class="spin"></span><b>research</b><small>P-101 · vibration after restart</small></span>
+                  <span class="tool"><span class="spin"></span><b>cite</b><small>3 sources · all from this search</small></span>
+                </div>
+                <div class="bubble hu" data-step><img class="av" src="/web/img/logo.svg" alt=""><div><small>Hunar · 1.9 s to first word</small><b>Haan, dekhta hoon. Restart ke turant baad jump ho toh pehle coupling dekho, bearing nahi. SOP step 5: dial gauge se alignment check karo.</b><em>"A jump right after a restart means the coupling, not the bearing. SOP step 5: check alignment with a dial gauge."</em></div></div>
+                <div class="cards" data-step>
+                  <div class="cite"><small><i data-i="doc"></i>SOP-P101-02 · step 5</small><b>Check coupling alignment with a dial gauge. Limits 0.05 mm offset.</b><span class="tag watch">Needs isolation</span></div>
+                  <div class="cite sr-tip"><small><i data-i="mic"></i>Ramesh-ji's approved tip</small><b lang="hi">"Restart ke baad achanak vibration badhe toh pehle coupling dekho…"</b><span class="play"><i data-i="play"></i><span class="wv sm" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>0:06</span></div>
+                  <div class="cite"><small><i data-i="wrench"></i>Past work order MNT-0987</small><b>Aug 14: coupling bolts loose, spacer element worn.</b><span class="tag">Closed by Ramesh-ji</span></div>
+                </div>
+              </div>
+
+              <!-- scene 2: lock-out -->
+              <div class="hscene" data-scene="loto" aria-hidden="true">
+                <div class="h-eyebrow">Lock-out before any step on a live machine</div>
+                <div class="bubble hu" data-step><img class="av" src="/web/img/logo.svg" alt=""><div><small>Hunar</small><b>Pehle isolate karo: MCC panel 4 pe lock-out, apna lock lagao, try-start karo, aur lock number batao.</b><em>"Isolate first: lock out at MCC panel 4, apply your lock, try-start, and tell me your lock number."</em></div></div>
+                <ol class="steps" data-step>
+                  <li class="ok"><span>3</span>Isolate P-101 at MCC panel 4, apply your personal lock and tag, try-start to verify zero energy</li>
+                  <li class="held"><span>4</span>Check the bearing housings for temperature and noise<i data-i="lock"></i></li>
+                  <li class="held"><span>5</span>Check coupling alignment with a dial gauge<i data-i="lock"></i></li>
+                  <li class="held"><span>6</span>Check foundation bolts and pipe supports<i data-i="lock"></i></li>
+                </ol>
+                <div class="bubble me" data-step><span class="av">A</span><div><small>Arjun · voice</small><b>Lock 47 laga diya, try-start nahi chala.</b><em>"Lock 47 is on. The try-start failed."</em></div><span class="wv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+                <div class="gate" data-step><span class="g-ic"><i data-i="lock"></i></span><div><b>confirm_isolation · P-101 · lock 47</b><small>Heard in his own words, with the failed try-start. Steps 4 to 6 are now available.</small></div><span class="tag ok">Passed</span></div>
+              </div>
+
+              <!-- scene 3: work order -->
+              <div class="hscene" data-scene="order" aria-hidden="true">
+                <div class="h-eyebrow">A work order by voice: read back, then "haan"</div>
+                <div class="tools" data-step>
+                  <span class="tool"><span class="spin"></span><b>check_spares</b><small>CPL-SPC-45 · 1 in Store B-14</small></span>
+                  <span class="tool"><span class="spin"></span><b>draft_work_order</b><small>no open order on P-101</small></span>
+                </div>
+                <div class="readback" data-step>
+                  <small>Read back aloud, in Hinglish</small>
+                  <b>Work order for P-101: vibration after restart. Action: replace the spacer element and realign the coupling. Parts: CPL-SPC-45. Priority high. Shall I raise it?</b>
+                  <span>High priority on A-critical P-101, so after the yes it goes to Meena, the shift supervisor.</span>
+                </div>
+                <div class="bubble me" data-step><span class="av">A</span><div><small>Arjun · voice</small><b>Haan, bana do.</b><em>"Yes, raise it."</em></div><span class="wv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+                <div class="wo" data-step><span class="g-ic"><i data-i="wrench"></i></span><div><small>MNT-1001 · P-101 · lock 47</small><b>Waiting for Meena's approval</b></div><span class="tag watch">Pending approval</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="float f1"><span class="dot ok"></span><div><b>Citation checked</b><small>every id came from this search</small></div></div>
+          <div class="float f2"><span class="dot urgent"></span><div><b>Danger words stop the job</b><small>"spark", "dhuan", "current laga"</small></div></div>
+        </div>
+        <div class="scenes-nav" role="tablist" aria-label="Scenes">
+          <button type="button" role="tab" data-go="ask" aria-selected="true"><i></i>Ask in Hinglish</button>
+          <button type="button" role="tab" data-go="loto" aria-selected="false"><i></i>Lock-out first</button>
+          <button type="button" role="tab" data-go="order" aria-selected="false"><i></i>Work order by voice</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ the numbers -->
+    <section class="strip" id="numbers" data-theme="light">
+      <div class="wrap stats">
+        <div class="stat" data-reveal><b><span data-count="1.9" data-dec="1">1.9</span> s</b><span>to the first word (p50), live over pump noise</span></div>
+        <div class="stat" data-reveal style="--d:.06s"><b>2.5–4.2 s</b><span>to an answer with its sources cited</span></div>
+        <div class="stat" data-reveal style="--d:.12s"><b><span data-count="14" data-dec="0">14</span></b><span>tools, every one behind a check in code</span></div>
+        <div class="stat" data-reveal style="--d:.18s"><b><span data-count="29" data-dec="0">29</span></b><span>offline tests, plus live and browser end-to-end runs</span></div>
+      </div>
+      <p class="wrap fine">Measured on 2026-11-23 with <code>scripts/live_e2e.py --noise 0.03</code> on real Gemini Live. Test voices are Gemini TTS.</p>
+    </section>
+
+    <!-- ============================================================ how it works -->
+    <section class="sec" id="demo" data-theme="light">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <span class="eyebrow"><span class="ey-n">01</span>How it works</span>
+          <h2>One question on the night shift. <span class="soft">Every step checked.</span></h2>
+          <p class="sub">Pump P-101 starts shaking right after a restart. Arjun has grease on his hands and the pump house roaring around him.
+            Here is the whole conversation, and what the code checked at each turn.</p>
+        </div>
+
+        <ol class="timeline">
+          <li data-reveal>
+            <span class="tl-dot"></span>
+            <div class="tl-say"><small>Arjun</small><p>"P-101 restart ke baad achanak vibration aa gaya, pehle kya check karun?"</p></div>
+            <div class="tl-check"><span class="tag ok">Checked</span>The tag P-101 is in the asset register</div>
+          </li>
+          <li data-reveal>
+            <span class="tl-dot"></span>
+            <div class="tl-say"><small>Hunar</small><p>"Haan, dekhta hoon." Then one <code>research</code> call returns the SOP steps, approved tips and past work orders together.</p></div>
+            <div class="tl-check"><span class="tag ok">Checked</span>Only tips a senior approved can be found</div>
+          </li>
+          <li data-reveal>
+            <span class="tl-dot"></span>
+            <div class="tl-say"><small>Hunar</small><p>Cites SOP step 5, Ramesh-ji's tip and work order MNT-0987, and answers: coupling first, not the bearing. Ramesh-ji's own recording plays.</p></div>
+            <div class="tl-check"><span class="tag ok">Checked</span>Every cited id came back from that search</div>
+          </li>
+          <li data-reveal>
+            <span class="tl-dot"></span>
+            <div class="tl-say"><small>Arjun, then Hunar</small><p>"Steps batao." "Pehle isolate karo, aur lock number batao."</p></div>
+            <div class="tl-check"><span class="tag watch">Held</span>Steps 4 to 6 need isolation, so they are withheld</div>
+          </li>
+          <li data-reveal>
+            <span class="tl-dot"></span>
+            <div class="tl-say"><small>Arjun</small><p>"Lock 47 laga diya, try-start nahi chala."</p></div>
+            <div class="tl-check"><span class="tag ok">Checked</span>Lock 47 and the failed try-start, in his own words</div>
+          </li>
+          <li data-reveal>
+            <span class="tl-dot"></span>
+            <div class="tl-say"><small>Arjun</small><p>"Spacer ghisa hua tha, bolt loose the." Hunar saves it for Ramesh-ji, with Arjun's own clip.</p></div>
+            <div class="tl-check"><span class="tag ok">Checked</span>The quote matches what he said, in either script</div>
+          </li>
+          <li data-reveal>
+            <span class="tl-dot"></span>
+            <div class="tl-say"><small>Hunar, then Arjun</small><p>The work order is read back, asset tag included. "Haan, bana do."</p></div>
+            <div class="tl-check"><span class="tag ok">Checked</span>Read back aloud first, then a yes with no "nahi" or "ruko"</div>
+          </li>
+          <li data-reveal>
+            <span class="tl-dot"></span>
+            <div class="tl-say"><small>Meena and Ramesh-ji</small><p>Meena approves MNT-1001. In the morning Ramesh-ji approves Arjun's finding for the next shift.</p></div>
+            <div class="tl-check"><span class="tag">People decide</span>No tool can approve anything</div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============================================================ safety -->
+    <section class="sec dark" id="safety" data-theme="dark">
+      <div class="grain" aria-hidden="true"></div>
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <span class="eyebrow"><span class="ey-n">02</span>Safety</span>
+          <h2>The model proposes. Code proves. <span class="soft">A person decides.</span></h2>
+          <p class="sub">Gemini Live does the listening and talking. Anything that could hurt someone or waste a shift passes a check written in code,
+            which the model can't talk its way past.</p>
+        </div>
+        <div class="grid3">
+          <article class="card spot" data-reveal><span class="c-ic"><i data-i="lock"></i></span><h3>Lock-out before live steps</h3>
+            <p>Steps marked for isolation are withheld until the technician says their lock number and that the try-start failed. A trainee can't confirm lock-out on A-critical equipment.</p><code>gates.confirms_isolation</code></article>
+          <article class="card spot" data-reveal style="--d:.05s"><span class="c-ic"><i data-i="doc"></i></span><h3>Answers cite real sources</h3>
+            <p>Citations only accept ids that a search returned in this session. Answers given without one are counted on the Ops screen.</p><code>gates.check_sources</code></article>
+          <article class="card spot" data-reveal style="--d:.1s"><span class="c-ic urgent"><i data-i="alert"></i></span><h3>Danger stops the job</h3>
+            <p>"Burning", "spark", "dhuan", "current laga": caught on the transcript before the model answers. The senior and the supervisor are alerted at once.</p><code>gates.danger_words</code></article>
+          <article class="card spot" data-reveal><span class="c-ic"><i data-i="check"></i></span><h3>Read back, then "haan"</h3>
+            <p>A work order is raised only after Hunar reads it back with the asset tag, and the technician says yes (haan, sari, <span lang="ta">ஆமா</span>) without "nahi" or "ruko".</p><code>gates.is_yes</code></article>
+          <article class="card spot" data-reveal style="--d:.05s"><span class="c-ic"><i data-i="copy"></i></span><h3>Duplicates, corrections, cancel</h3>
+            <p>An open order on the same machine is caught. A spoken correction replaces the draft. Cancelling needs the technician's own words.</p><code>draft_work_order</code></article>
+          <article class="card spot" data-reveal style="--d:.1s"><span class="c-ic"><i data-i="users"></i></span><h3>People approve</h3>
+            <p>Know-how needs the senior. Routed orders need the supervisor. The server checks the role on every approval, with an optional PIN.</p><code>roles.can_approve</code></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ know-how -->
+    <section class="sec" id="knowhow" data-theme="light">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <span class="eyebrow"><span class="ey-n">03</span>Know-how</span>
+          <h2>Ramesh-ji retires next year. <span class="soft">His know-how stays on the floor.</span></h2>
+          <p class="sub">The SOPs are English PDFs. The real know-how belongs to a few seniors. Hunar turns what technicians find into tips
+            the senior approves, in the senior's own voice.</p>
+        </div>
+        <div class="flow">
+          <div class="fstep" data-reveal><span class="f-n">1</span><h3>Found on the floor</h3><p>Arjun says what he found. <code>capture_learning</code> keeps his exact words and cuts his own clip.</p></div>
+          <div class="fstep" data-reveal style="--d:.06s"><span class="f-n">2</span><h3>The quote is checked</h3><p>It must match what he said, across Devanagari and Latin script: <span lang="hi">"बोल्ट लूज़"</span> is "bolt loose".</p></div>
+          <div class="fstep" data-reveal style="--d:.12s"><span class="f-n">3</span><h3>The senior approves</h3><p>Ramesh-ji approves or rejects it on the Approvals screen, and records the tip in his own voice. Never a cloned voice.</p></div>
+          <div class="fstep" data-reveal style="--d:.18s"><span class="f-n">4</span><h3>The next shift hears it</h3><p>The next technician who asks gets the tip, cited, followed by Ramesh-ji's own recording.</p></div>
+        </div>
+        <div class="approve-mock" data-reveal>
+          <div class="am-head"><span class="tag watch">Pending · for Ramesh-ji</span><small>From Arjun · P-101 · 02:31</small></div>
+          <b>If P-101 vibrates right after a restart and the spacer is worn, check the coupling bolts for looseness too.</b>
+          <p lang="hi">"Spacer ghisa hua tha, bolt loose the."</p>
+          <div class="am-act"><span class="btn dark-btn sm"><i data-i="check"></i>Approve</span><span class="btn outline sm"><i data-i="mic"></i>Record my voice</span><span class="btn outline sm">Reject</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ roles -->
+    <section class="sec tint" id="roles" data-theme="light">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <span class="eyebrow"><span class="ey-n">04</span>Roles</span>
+          <h2>Four roles. <span class="soft">The limits live in code, not in the prompt.</span></h2>
+          <p class="sub">Built on the RoleSpace idea: each role gets a different level of power. Pick who is speaking on the Floor and who is approving on the Approvals screen.</p>
+        </div>
+        <div class="roles">
+          <article class="role" data-reveal><small>Trainee · Ravi</small><h3>Asks and follows steps</h3><ul><li>No lock-out on A-critical equipment</li><li>Every work order goes to the supervisor</li></ul></article>
+          <article class="role" data-reveal style="--d:.05s"><small>Technician · Arjun</small><h3>Full floor actions</h3><ul><li>Lock-out, steps, spares and work orders</li><li>High-priority work on A-critical equipment goes to the supervisor</li></ul></article>
+          <article class="role" data-reveal style="--d:.1s"><small>Senior technician · Ramesh-ji</small><h3>Owns the know-how</h3><ul><li>Approves or rejects findings</li><li>Records each tip in his own voice</li></ul></article>
+          <article class="role" data-reveal style="--d:.15s"><small>Shift supervisor · Meena</small><h3>Owns the decisions</h3><ul><li>Approves routed work orders</li><li>Acknowledges danger alerts and help requests</li></ul></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ architecture -->
+    <section class="sec" id="arch" data-theme="light">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <span class="eyebrow"><span class="ey-n">05</span>Architecture</span>
+          <h2>One server between the floor <span class="soft">and Gemini Live.</span></h2>
+          <p class="sub">The browser streams the technician's voice. The server holds the Gemini Live session, runs every tool call through the code gates,
+            and keeps the plant's state where it can be inspected and reset.</p>
+        </div>
+        <figure class="arch" data-reveal>
+          <img src="/web/img/architecture.svg" alt="Hunar architecture: the Floor screen talks to the Hunar server over a WebSocket; the LiveBridge holds a Gemini Live session; every tool call passes the code gates; only people approve, on the Approvals screen" width="1240" height="850" loading="lazy">
+        </figure>
+        <div class="grid3 small">
+          <div data-reveal><h3>Browser</h3><p>An AudioWorklet sends 16 kHz PCM in 100 ms chunks and plays Gemini's 24 kHz replies as they arrive. Plain HTML, CSS and JavaScript, no build step.</p></div>
+          <div data-reveal style="--d:.05s"><h3>Server</h3><p>FastAPI and one WebSocket per technician. The session resumes after GoAway, and the context window slides so long shifts don't run out.</p></div>
+          <div data-reveal style="--d:.1s"><h3>Gemini 3.8 Live</h3><p>On Vertex AI in asia-south1 (Mumbai), close to Indian plants. Transcription both ways feeds the gates. No API key lives in the repo.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ roadmap and goals -->
+    <section class="sec" id="roadmap" data-theme="light">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <span class="eyebrow"><span class="ey-n">06</span>Roadmap</span>
+          <h2>Where Hunar goes next.</h2>
+        </div>
+        <div class="road">
+          <div class="road-line" aria-hidden="true"><b></b></div>
+          <div class="phase" data-reveal>
+            <div class="ph-h"><span class="dot live"></span><b>Live now</b><small>in the app</small></div>
+            <ul>
+              <li>Voice in Hinglish, Hindi and Tamil on Gemini 3.8 Live</li>
+              <li>Cited answers from SOPs, approved tips and past orders</li>
+              <li>Lock-out by spoken lock number</li>
+              <li>Work orders by read-back and "haan", with duplicates, corrections and cancel</li>
+              <li>Danger stop, escalation and four roles</li>
+              <li>Findings captured with the speaker's own clip</li>
+            </ul>
+          </div>
+          <div class="phase" data-reveal style="--d:.08s">
+            <div class="ph-h"><span class="dot next"></span><b>Next</b><small>Dec 1–6</small></div>
+            <ul>
+              <li>Agent Search (Vertex AI Search) over the SOPs</li>
+              <li>Real work orders in Jira Cloud</li>
+              <li>An ADK agent on Agent Runtime, with Memory Bank</li>
+              <li>Approvals inside the Gemini Enterprise app</li>
+              <li>Model Armor on tool inputs and outputs</li>
+              <li>Cloud Run in asia-south1, with a PIN, a spend cap and rate limits</li>
+            </ul>
+          </div>
+          <div class="phase" data-reveal style="--d:.16s">
+            <div class="ph-h"><span class="dot later"></span><b>Later</b><small>future scope</small></div>
+            <ul>
+              <li>More Indian languages, tested with native speakers</li>
+              <li>The plant's own maintenance system (CMMS), not just Jira</li>
+              <li>Reading nameplates and gauges through the camera</li>
+              <li>Rugged hands-free headsets for gloved hands</li>
+              <li>Know-how shared across a company's plants, each senior approving their own</li>
+              <li>Shift hand-over summaries for the supervisor</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="goals-head" data-reveal><h3>Goals we measure</h3><p>Targets for the pilot. Each one is reported as it comes out, not assumed.</p></div>
+        <div class="goals">
+          <div class="goal" data-reveal><b>0</b><span>lock-out bypasses</span><small>Every step on a live asset waits for a confirmed lock</small></div>
+          <div class="goal" data-reveal style="--d:.05s"><b>100%</b><span>of plant answers cited</span><small>Uncited answers are counted on the Ops screen</small></div>
+          <div class="goal" data-reveal style="--d:.1s"><b>&lt; 2 s</b><span>to the first word</span><small>From the end of the question, on a noisy floor</small></div>
+          <div class="goal" data-reveal style="--d:.15s"><b>30</b><span>held-out questions</span><small>In Hinglish and Tamil, with the answer key written first</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ cta -->
+    <section class="sec dark cta" id="cta" data-theme="dark">
+      <canvas class="cta-canvas" id="cta-canvas" aria-hidden="true"></canvas>
+      <div class="wrap center">
+        <img class="mark xl" src="/web/img/logo.svg" alt="" width="64" height="64" data-reveal>
+        <h2 data-reveal>Hear it on the floor.</h2>
+        <p class="sub" data-reveal>Wear headphones, pick who is speaking, press Start shift and ask about P-101.</p>
+        <div class="cta-row center" data-reveal>
+          <a class="btn light lg" href="/app#floor">Open the Floor<i data-i="arrow"></i></a>
+          <a class="btn ghost-dark lg" href="/app#senior">Approvals</a>
+          <a class="btn ghost-dark lg" href="/app#ops">Ops numbers</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot" data-theme="dark">
+    <div class="wrap">
+      <div class="foot-top">
+        <div class="foot-brand">
+          <a class="logo" href="/" aria-label="Hunar home"><img class="mark" src="/web/img/logo.svg" alt="" width="28" height="28"><span class="wordmark">Hunar<span class="deva" lang="hi">हुनर</span></span></a>
+          <span class="powered">Powered by <b>Role Enterprise</b></span>
+          <div class="fp">
+            <span class="fp-title">Explore our other products.</span>
+            <a class="fp-link" href="https://rolespace.duckdns.org/" target="_blank" rel="noopener"><span class="fp-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#111111"/><g fill="#fff"><rect x="6" y="19" width="3.6" height="7" rx="1"/><rect x="11.5" y="15" width="3.6" height="11" rx="1"/><rect x="17" y="11" width="3.6" height="15" rx="1"/><rect x="22.5" y="6" width="3.6" height="20" rx="1"/></g></svg></span><b>RoleSpace</b><span class="fp-visit">Visit<i data-i="arrow"></i></span></a>
+          </div>
+        </div>
+        <nav class="foot-cols" aria-label="Footer">
+          <div><b>Product</b><a href="/app#floor">Floor</a><a href="/app#senior">Approvals</a><a href="/app#ops">Ops</a></div>
+          <div><b>Learn</b><a href="#demo">How it works</a><a href="#safety">Safety</a><a href="#roadmap">Roadmap</a></div>
+          <div><b>Built with</b><span>Gemini 3.8 Live</span><span>Vertex AI</span><span>FastAPI</span></div>
+        </nav>
+      </div>
+      <div class="foot-bottom">
+        <span>© 2026 Role Enterprise. All rights reserved.</span>
+        <p>Sample plant data; the names are placeholders. Hunar supports your plant's safety procedures and never replaces them.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
