@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hunar</title>
+<meta name="description" content="A voice agent for plant technicians on Gemini Live: answers in Hinglish or Tamil from SOPs plus seniors' approved know-how, enforces lock-out/tag-out in code, and raises work orders after a spoken read-back.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true">ह</span>
+    <div><h1>Hunar</h1><p class="tagline">The voice of your best technician, on every shift</p></div>
+  </div>
+  <div class="top-meta">
+    <span id="plant" class="plant"></span>
+    <span id="conn" class="pill off">Gemini Live · offline</span>
+    <span id="latency" class="pill ghost" title="End of speech to first audio, measured on the server">– ms</span>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="floor" aria-selected="true">Floor<small>Technician</small></button>
+  <button role="tab" data-tab="senior">Approvals<small>Senior · Supervisor</small><b id="pending-count" class="count" hidden>0</b></button>
+  <button role="tab" data-tab="ops">Ops<small>Work orders · numbers</small></button>
+</nav>
+
+<main>
+  <!-- Floor: the technician talks, hands busy -->
+  <section id="floor" class="screen active" role="tabpanel">
+    <div class="floor">
+      <div class="voice">
+        <label class="who">Speaking as <select id="speaker"></select></label>
+        <div id="danger" class="danger" hidden></div>
+        <div id="loto" class="loto" hidden></div>
+        <button id="talk" class="talk" aria-pressed="false">
+          <span class="ring"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
+          <span id="talk-label">Start shift</span>
+        </button>
+        <p class="hint">Speak Hinglish, Hindi, Tamil or English. Interrupt any time.</p>
+        <div class="captions">
+          <p class="cap you" id="cap-you"></p>
+          <p class="cap ai" id="cap-ai"></p>
+        </div>
+        <p id="uncited" class="uncited" hidden>⚠ Answer without a source detected and logged. Don't act on it.</p>
+      </div>
+      <aside class="cards">
+        <div class="cards-head"><h2>On screen</h2><span>sources, safety and actions, as Hunar uses them</span></div>
+        <ol id="cards" class="card-list"><li class="empty">Cards appear here: the SOP step and senior tip behind each answer, lock-out status, spares, work orders.</li></ol>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Senior: approve what technicians learned; record your own voice -->
+  <section id="senior" class="screen" role="tabpanel">
+    <div class="section-head">
+      <h2>Approvals</h2>
+      <label class="who">Approving as <select id="approver"></select></label>
+      <p>Each role approves only what it is allowed to, checked on the server: the senior approves know-how and records their own voice (never a cloned voice); the shift supervisor approves routed work orders. Both see alerts.</p>
+    </div>
+    <h2 class="sub">Alerts</h2>
+    <ol id="alerts" class="kh-list"></ol>
+    <h2 class="sub">Work orders waiting for the supervisor</h2>
+    <ol id="wo-pending" class="kh-list"></ol>
+    <h2 class="sub">Findings waiting for the senior</h2>
+    <ol id="pending" class="kh-list"></ol>
+    <h2 class="sub">Approved know-how</h2>
+    <ol id="approved" class="kh-list approved"></ol>
+  </section>
+
+  <!-- Ops -->
+  <section id="ops" class="screen" role="tabpanel">
+    <div class="tiles" id="tiles"></div>
+    <h2 class="sub">Work orders</h2>
+    <div class="table-wrap"><table class="orders"><thead><tr><th>Key</th><th>Asset</th><th>Problem</th><th>Action</th><th>Parts</th><th>Priority</th><th>LOTO</th><th>Status</th></tr></thead><tbody id="orders"></tbody></table></div>
+    <h2 class="sub">Assets and SOPs</h2>
+    <div class="assets" id="assets"></div>
+    <button id="reset" class="ghost-btn">Reset demo data</button>
+  </section>
+</main>
+
+<audio id="clip" preload="none"></audio>
+<script type="module" src="/web/app.js"></script>
+</body>
+</html>

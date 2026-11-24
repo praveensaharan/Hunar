@@ -1,0 +1,291 @@
+"""Browser <-> server <-> Gemini Live.
+
+The browser streams 16 kHz mic audio and 1 fps camera frames over a WebSocket.
+The server holds the Gemini Live session (Vertex AI or the Gemini API), runs
+every tool call through code gates, keeps the speaker's audio so captured know-how
+carries their own recording, and measures time-to-first-audio.
+
+Messages from the browser:  {"t": "a", "d": b64 pcm16k} | {"t": "v", "d": b64 jpeg}
+                            {"t": "text", "text": ...} | {"t": "nudge"} | {"t": "stop"}
+Messages to the browser:    status, audio, in, out, tool, latency, interrupted, turn_end,
+                            error, plus tool events (claim, citation, routed, uncited).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import logging
+import time
+from typing import Any, Awaitable, Callable
+
+from google import genai
+from google.genai import types
+
+from .audio import IN_RATE, SpeechTimer
+from .turn import Turn
+
+log = logging.getLogger("bridge")
+
+Send = Callable[[dict], Awaitable[None]]
+Recv = Callable[[], Awaitable[dict | None]]
+
+NUDGE: dict[str, str] = {}
+
+
+class LiveBridge:
+    def __init__(
+        self,
+        *,
+        client: genai.Client,
+        model: str,
+        toolbox,
+        store,
+        send: Send,
+        recv: Recv,
+        voice: str | None = None,
+        vad_threshold: float = 0.015,
+        max_reconnects: int = 4,
+    ):
+        self.client = client
+        self.model = model
+        self.toolbox = toolbox
+        self.store = store
+        self._send = send
+        self._recv = recv
+        self.voice = voice
+        self.turn = Turn(mode=toolbox.mode)
+        self.timer = SpeechTimer(threshold=vad_threshold)
+        self.max_reconnects = max_reconnects
+
+        self.session = None
+        self.ready = asyncio.Event()
+        self.closed = False
+        self.handle: str | None = None
+        self.goaway = False
+        self.model_speaking = False
+        self.turn_started = False
+        self.spoke_this_turn = False
+        self.last_model_end = 0.0
+        self.exchange_end: float | None = None  # when the person finished the question being answered
+        self.await_grounded = False  # a citation passed; the next audio is the grounded answer
+        self.in_bytes = 0  # audio sent to Gemini (16 kHz)
+        self.out_bytes = 0  # audio received (24 kHz)
+
+    # ---- plumbing ----
+    async def emit(self, msg: dict) -> None:
+        try:
+            await self._send(msg)
+        except Exception:  # browser went away; the client pump will notice
+            self.closed = True
+
+    def live_config(self) -> types.LiveConnectConfig:
+        cfg = types.LiveConnectConfig(
+            response_modalities=[types.Modality.AUDIO],
+            system_instruction=self.toolbox.system_instruction(),
+            tools=[types.Tool(function_declarations=self.toolbox.declarations())],
+            input_audio_transcription=types.AudioTranscriptionConfig(),
+            output_audio_transcription=types.AudioTranscriptionConfig(),
+            session_resumption=types.SessionResumptionConfig(handle=self.handle),
+            context_window_compression=types.ContextWindowCompressionConfig(
+                sliding_window=types.SlidingWindow()
+            ),
+        )
+        if self.toolbox.proactive:
+            cfg.proactivity = types.ProactivityConfig(proactive_audio=True)
+        if self.voice:
+            cfg.speech_config = types.SpeechConfig(
+                voice_config=types.VoiceConfig(
+                    prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=self.voice)
+                )
+            )
+        return cfg
+
+    async def run(self) -> None:
+        tasks = [asyncio.create_task(self._from_client()), asyncio.create_task(self._gemini_loop())]
+        try:
+            await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            self.closed = True
+            for t in tasks:
+                t.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            self.store.log("usage", in_s=round(self.in_bytes / 32000, 1), out_s=round(self.out_bytes / 48000, 1))
+
+    # ---- browser -> Gemini ----
+    async def _from_client(self) -> None:
+        while not self.closed:
+            msg = await self._recv()
+            if msg is None or msg.get("t") == "stop":
+                self.closed = True
+                return
+            try:
+                await self._client_message(msg)
+            except Exception as e:  # a send during reconnect; drop the chunk
+                log.debug("dropped client message: %s", e)
+
+    async def _client_message(self, msg: dict) -> None:
+        t = msg.get("t")
+        if t == "a":
+            pcm = base64.b64decode(msg["d"])
+            self.turn.add_audio(pcm)
+            self.timer.feed(pcm, time.time())
+            if self.ready.is_set():
+                await self.session.send_realtime_input(
+                    audio=types.Blob(data=pcm, mime_type=f"audio/pcm;rate={IN_RATE}")
+                )
+                self.in_bytes += len(pcm)
+        elif t == "v" and self.ready.is_set():
+            await self.session.send_realtime_input(
+                video=types.Blob(data=base64.b64decode(msg["d"]), mime_type="image/jpeg")
+            )
+        elif t == "text" and self.ready.is_set():
+            await self._say(str(msg.get("text", ""))[:2000])
+        elif t == "nudge" and self.ready.is_set():
+            if not self.model_speaking and not self.timer.speaking and self.toolbox.mode in NUDGE:
+                await self._say(NUDGE[self.toolbox.mode])
+
+    async def _say(self, text: str) -> None:
+        await self.session.send_client_content(
+            turns=types.Content(role="user", parts=[types.Part(text=text)]), turn_complete=True
+        )
+
+    # ---- Gemini -> browser ----
+    async def _gemini_loop(self) -> None:
+        failures = 0
+        while not self.closed:
+            self.goaway = False
+            try:
+                async with self.client.aio.live.connect(model=self.model, config=self.live_config()) as s:
+                    self.session = s
+                    self.ready.set()
+                    await self.emit({"t": "status", "state": "connected", "resumed": bool(self.handle), "model": self.model})
+                    await self._pump(s)
+                    failures = 0
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                failures += 1
+                log.warning("live session error (%s): %s", failures, e)
+                await self.emit({"t": "error", "message": f"Gemini Live: {type(e).__name__}: {str(e)[:200]}"})
+                if failures > self.max_reconnects:
+                    await self.emit({"t": "status", "state": "failed"})
+                    return
+                await asyncio.sleep(min(8, 2**failures * 0.5))
+            finally:
+                self.ready.clear()
+                self.session = None
+            if not self.closed:
+                await self.emit({"t": "status", "state": "reconnecting"})
+
+    async def _pump(self, s) -> None:
+        while not self.closed and not self.goaway:
+            got = 0
+            async for m in s.receive():
+                got += 1
+                await self._on_message(m, s)
+                if self.goaway or self.closed:
+                    return
+            if got == 0:  # server closed the stream
+                return
+
+    async def _on_message(self, m: types.LiveServerMessage, s) -> None:
+        upd = m.session_resumption_update
+        if upd and upd.resumable and upd.new_handle:
+            self.handle = upd.new_handle
+        if m.go_away:
+            self.goaway = True
+            return
+        if m.tool_call and m.tool_call.function_calls:
+            self._mark_turn_start()
+            responses = [await self._tool(fc) for fc in m.tool_call.function_calls]
+            await s.send_tool_response(function_responses=responses)
+        sc = m.server_content
+        if not sc:
+            return
+        if sc.input_transcription and sc.input_transcription.text:
+            self.turn.add_heard(sc.input_transcription.text)
+            await self.emit({"t": "in", "text": sc.input_transcription.text})
+            for ev in getattr(self.toolbox, "on_heard", lambda _t: [])(self.turn):
+                if ev["t"] == "_say":  # code-detected danger: tell the model now, not after it finishes
+                    await self._say(ev["text"])
+                else:
+                    await self.emit(ev)
+        if sc.model_turn:
+            for p in sc.model_turn.parts or []:
+                if p.inline_data and p.inline_data.data:
+                    if not self.model_speaking:
+                        await self._first_audio()
+                    if self.await_grounded:
+                        await self._grounded_audio()
+                    self.out_bytes += len(p.inline_data.data)
+                    await self.emit(
+                        {
+                            "t": "audio",
+                            "d": base64.b64encode(p.inline_data.data).decode(),
+                            "mime": p.inline_data.mime_type or "audio/pcm;rate=24000",
+                        }
+                    )
+        if sc.output_transcription and sc.output_transcription.text:
+            self.turn.model_text += sc.output_transcription.text
+            await self.emit({"t": "out", "text": sc.output_transcription.text})
+        if sc.interrupted:
+            self.model_speaking = False
+            await self.emit({"t": "interrupted"})
+        if sc.turn_complete:
+            await self._turn_complete()
+
+    def _mark_turn_start(self) -> None:
+        self.turn_started = True
+
+    async def _first_audio(self) -> None:
+        self.model_speaking = True
+        self.turn_started = True
+        self.spoke_this_turn = True
+        now = time.time()
+        end = self.timer.last_end
+        # Only a fresh utterance that finished after the model last spoke counts.
+        if end and end > self.last_model_end and now - end < 20:
+            self.exchange_end = end
+            ms = round((now - end) * 1000)
+            self.store.log("latency", ms=ms, mode=self.toolbox.mode)
+            await self.emit({"t": "latency", "ms": ms})
+            self.timer.last_end = None
+
+    async def _grounded_audio(self) -> None:
+        """Time from the end of the question to the first audio after a passed citation."""
+        self.await_grounded = False
+        end = self.exchange_end or self.timer.last_end
+        if end and time.time() - end < 30:
+            ms = round((time.time() - end) * 1000)
+            self.store.log("grounded_latency", ms=ms)
+            await self.emit({"t": "grounded_latency", "ms": ms})
+
+    async def _turn_complete(self) -> None:
+        for ev in self.toolbox.on_turn_complete(self.turn):
+            await self.emit(ev)
+        await self.emit({"t": "turn_end", "text": self.turn.model_text})
+        self.turn.close()
+        self.model_speaking = False
+        self.turn_started = False
+        if self.spoke_this_turn:  # a tool-only turn doesn't end the wait for audio
+            self.last_model_end = time.time()
+        self.spoke_this_turn = False
+
+    async def _tool(self, fc: types.FunctionCall) -> types.FunctionResponse:
+        name, args = fc.name or "", dict(fc.args or {})
+        self.turn.add_tool(name)
+        try:
+            result: dict[str, Any] = await self.toolbox.handle(name, args, self.turn)
+        except Exception as e:
+            log.exception("tool %s failed", name)
+            result = {"ok": False, "error": f"tool failed: {type(e).__name__}"}
+        events = result.pop("_events", [])
+        if result.pop("_grounded", False):
+            self.await_grounded = True
+            if self.timer.last_end:  # no audio yet for this question: it ended at last_end
+                self.exchange_end = self.timer.last_end
+        await self.emit({"t": "tool", "name": name, "args": args, "result": result})
+        for ev in events:
+            await self.emit(ev)
+        return types.FunctionResponse(id=fc.id, name=name, response=result)

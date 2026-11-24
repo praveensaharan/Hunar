@@ -1,0 +1,6 @@
+[
+  {"key": "MNT-0987", "asset_tag": "P-101", "date": "2026-08-14", "problem": "Vibration 9.2 mm/s right after a restart", "finding": "Coupling bolts loose and spacer element worn", "action": "Replaced spacer element CPL-SPC-45, re-torqued bolts, realigned coupling", "closed_by": "Ramesh-ji"},
+  {"key": "MNT-0912", "asset_tag": "P-101", "date": "2026-05-02", "problem": "Bearing noise at drive end, housing 84 C", "finding": "Drive-end bearing pitted, grease dried out", "action": "Replaced bearing BRG-6309 at drive end, regreased", "closed_by": "Arjun"},
+  {"key": "MNT-0954", "asset_tag": "CV-204", "date": "2026-07-21", "problem": "Belt running off to the left near the tail pulley", "finding": "Seized return idler under the walkway, hidden behind the guard", "action": "Replaced idler IDL-1200, retrained belt", "closed_by": "Ramesh-ji"},
+  {"key": "MNT-0931", "asset_tag": "C-301", "date": "2026-06-10", "problem": "High discharge temperature alarm", "finding": "Cooler fins clogged with cement dust", "action": "Cleaned cooler fins, added to monthly checklist", "closed_by": "Arjun"}
+]

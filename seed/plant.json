@@ -1,0 +1,23 @@
+{
+  "_note": "Sample plant. Names are placeholders: before the demo, replace the senior with a real person who recorded and approved their own clips.",
+  "plant": "Sample Cement Works, Line 2",
+  "senior": {
+    "name": "Ramesh",
+    "honorific": "-ji",
+    "years": 22,
+    "role": "Senior maintenance technician"
+  },
+  "technician": {
+    "name": "Arjun",
+    "languages": [
+      "Hinglish",
+      "Tamil",
+      "Tanglish"
+    ]
+  },
+  "work_order_prefix": "MNT",
+  "supervisor": {
+    "name": "Meena",
+    "role": "Shift supervisor"
+  }
+}

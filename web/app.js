@@ -1,0 +1,378 @@
+// Hunar: technician voice screen, senior approvals, ops view.
+import { Player, Mic, b64 } from "/web/audio.js";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+const fmtTime = (ts) => ts ? new Date(ts * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+
+let state = { plant: null, know_how: [], work_orders: [], metrics: {}, assets: [], sops: [] };
+const player = new Player();
+let live = null;
+
+// ---------------- state ----------------
+async function refresh() {
+  const r = await fetch("/api/state");
+  if (!r.ok) return;
+  state = await r.json();
+  const s = state.plant.senior;
+  document.querySelectorAll(".senior-name").forEach((el) => (el.textContent = `${s.name}${s.honorific || ""}`));
+  $("plant").textContent = state.plant.plant;
+  fillSelect($("speaker"), state.people.filter((p) => ["technician", "trainee", "senior"].includes(p.role)), "hunar-speaker");
+  fillSelect($("approver"), state.people.filter((p) => ["senior", "supervisor"].includes(p.role)), "hunar-approver");
+  renderSenior();
+  renderOps();
+}
+
+function fillSelect(sel, people, key) {
+  if (sel.options.length) return;
+  for (const p of people) sel.add(new Option(`${p.name} · ${p.role_label}`, p.id));
+  try { const v = localStorage.getItem(key); if (v && people.some((p) => p.id === v)) sel.value = v; } catch {}
+  sel.onchange = () => { try { localStorage.setItem(key, sel.value); } catch {} renderSenior.sig = null; renderSenior(); };
+}
+
+// ---------------- clips ----------------
+const clipEl = $("clip");
+function playClip(name, btn) {
+  return new Promise((resolve) => {
+    if (!name) return resolve();
+    if (live?.mic) live.mic.muted = true; // the senior's recording must not be heard as the technician
+    document.querySelectorAll(".playing").forEach((b) => b.classList.remove("playing"));
+    btn?.classList.add("playing");
+    clipEl.src = `/api/clips/${encodeURIComponent(name)}`;
+    const done = () => { btn?.classList.remove("playing"); if (live?.mic) live.mic.muted = false; resolve(); };
+    clipEl.onended = done; clipEl.onerror = done;
+    clipEl.play().catch(done);
+  });
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-clip]");
+  if (b) playClip(b.dataset.clip, b);
+});
+
+// ---------------- floor ----------------
+function setConn(cls, text) { $("conn").className = `pill ${cls}`; $("conn").textContent = text; }
+
+function addCard(html, cls) {
+  const list = $("cards");
+  list.querySelector(".empty")?.remove();
+  const li = document.createElement("li");
+  li.className = `card ${cls}`;
+  li.innerHTML = html;
+  list.prepend(li);
+  return li;
+}
+
+function khCard(k) {
+  const clip = k.clip ? `<button class="play" data-clip="${esc(k.clip)}">${PLAY}${esc(k.said_by)}'s own voice · ${k.clip_seconds}s</button>` : '<span class="tag">no recording yet</span>';
+  return `<div class="kind">Senior know-how <span class="tag ok">approved by ${esc(k.approved_by)}</span>${k.synthetic_clip ? '<span class="tag synthetic">test voice</span>' : ""}</div>
+    <p>${esc(k.text)}</p><p class="quote">“${esc(k.quote)}”</p>${clip}`;
+}
+
+const floor = { you: "", ai: "", fresh: true, pendingClip: null, orders: new Map(), ack: null, grounded: null };
+function showLatency() {
+  const f = (ms) => (ms == null ? "–" : `${(ms / 1000).toFixed(1)}s`);
+  $("latency").textContent = `first word ${f(floor.ack)} · answer ${f(floor.grounded)}`;
+}
+const STATUS = {
+  draft: "waiting for spoken yes", pending_approval: "waiting for supervisor", raised: "raised",
+  cancelled: "cancelled", superseded: "replaced by a correction", rejected: "rejected by supervisor",
+};
+
+function onFloorMessage(m) {
+  switch (m.t) {
+    case "status":
+      if (m.state === "connected") setConn("on", `Gemini Live · ${state.live?.location || ""}`);
+      else if (m.state === "reconnecting") setConn("wait", "reconnecting…");
+      else if (m.state === "failed") setConn("off", "can't connect");
+      break;
+    case "audio": player.play(m.d, m.mime); break;
+    case "interrupted": player.stop(); break;
+    case "latency": floor.ack = m.ms; showLatency(); break;
+    case "grounded_latency": floor.grounded = m.ms; showLatency(); break;
+    case "in":
+      if (floor.fresh) { floor.you = ""; floor.ai = ""; $("cap-ai").textContent = ""; $("uncited").hidden = true; floor.fresh = false; }
+      floor.you += m.text; $("cap-you").textContent = floor.you; break;
+    case "out":
+      floor.ai += m.text; $("cap-ai").textContent = floor.ai; break;
+    case "turn_end":
+      floor.fresh = true;
+      if (floor.pendingClip && m.text) {
+        const [name, btn] = floor.pendingClip; floor.pendingClip = null;
+        player.drained().then(() => playClip(name, btn));
+      }
+      break;
+    case "citation":
+      for (const c of m.cards.slice().reverse()) {
+        if (c.kind === "history") {
+          addCard(`<div class="kind">Past work order <span class="key">${esc(c.key)}</span><span class="tag">${esc(c.date)}</span></div>
+            <p><b>${esc(c.problem)}</b></p><p>Found: ${esc(c.finding)}. Fix: ${esc(c.action)}.</p><small>closed by ${esc(c.closed_by)}</small>`, "history");
+        } else if (c.kind === "sop") {
+          addCard(`<div class="kind">SOP <span class="mono">${esc(c.id)}</span>${c.requires_isolation ? '<span class="tag lock">needs isolation</span>' : ""}</div>
+            <p><b>Step ${c.step}.</b> ${esc(c.text)}</p><small>${esc(c.title)}</small>`, "sop");
+        } else {
+          const li = addCard(khCard(c), "kh");
+          if (c.clip) floor.pendingClip = [c.clip, li.querySelector(".play")];
+        }
+      }
+      break;
+    case "loto": {
+      const el = $("loto");
+      el.hidden = false;
+      if (m.state === "isolated") {
+        el.className = "loto isolated"; el.textContent = `🔒 ${m.asset} isolated · lock ${m.lock} · zero energy confirmed by technician`;
+        addCard(`<div class="kind">Lock-out / tag-out <span class="tag ok">isolated</span></div><p>${esc(m.asset)}: lock <span class="key">${esc(m.lock)}</span>. Steps that need isolation are now unlocked.</p>`, "loto-ok");
+      } else {
+        el.className = "loto required"; el.textContent = `⛔ ${m.asset}: isolate first · lock-out/tag-out at the MCC, try-start, say your lock number`;
+        addCard(`<div class="kind">Lock-out / tag-out <span class="tag lock">required</span></div><p>Steps on ${esc(m.asset)} are withheld by code until the technician confirms isolation and says their lock number.</p>`, "loto-req");
+      }
+      break;
+    }
+    case "work_order": {
+      const o = m.order;
+      const parts = o.parts.map((p) => `<span class="mono">${esc(p.code)}</span>`).join(", ") || "none";
+      const extra = o.status === "pending_approval" ? `<p><small>${esc(o.approval_reason)}</small></p>` : (o.approved_by && o.status === "raised" ? `<p><small>approved by ${esc(o.approved_by)}</small></p>` : "");
+      const html = `<div class="kind">Work order <span class="key">${esc(o.key)}</span><span class="tag ${o.status === "raised" ? "ok" : ""}">${STATUS[o.status] || o.status}</span></div>
+        <p><b>${esc(o.asset_tag)}</b> · ${esc(o.problem)}</p><p>${esc(o.action)} · parts ${parts} · ${esc(o.priority)}${o.isolation_lock ? ` · lock ${esc(o.isolation_lock)}` : ""}${o.requested_by ? ` · by ${esc(o.requested_by)}` : ""}</p>${extra}`;
+      const existing = floor.orders.get(o.id);
+      if (existing) { existing.innerHTML = html; existing.className = `card wo ${o.status}`; $("cards").prepend(existing); }
+      else floor.orders.set(o.id, addCard(html, `wo ${o.status}`));
+      break;
+    }
+    case "learning": {
+      const k = m.know_how;
+      addCard(`<div class="kind">Captured learning <span class="tag">pending ${esc(state.plant.senior.name)}${esc(state.plant.senior.honorific || "")}'s approval</span></div>
+        <p>${esc(k.text)}</p><p class="quote">“${esc(k.quote)}”</p>`, "learn");
+      refresh();
+      break;
+    }
+    case "tool":
+      if (m.name === "check_spares" && m.result.ok) {
+        const rows = (m.result.results || []).map((p) => `<li><span class="mono">${esc(p.code)}</span> ${esc(p.part)}: <b>${p.qty}</b> in ${esc(p.location)}</li>`).join("");
+        addCard(`<div class="kind">Spares</div><ul>${rows || "<li>No matching part.</li>"}</ul>`, "spare");
+      }
+      break;
+    case "duplicate":
+      addCard(`<div class="kind">Duplicate caught <span class="key">${esc(m.key)}</span></div><p>${esc(m.asset)} already has an open order: ${esc(m.problem)}. No second order raised.</p>`, "dup");
+      break;
+    case "permission":
+      addCard(`<div class="kind">Role limit <span class="tag lock">${esc(m.role)}</span></div><p>${esc(m.text)}</p>`, "perm");
+      break;
+    case "danger": {
+      const el = $("danger");
+      el.hidden = false;
+      el.textContent = `STOP · "${m.word}" reported · senior and supervisor alerted`;
+      addCard(`<div class="kind">Danger alert <span class="tag lock">sent</span></div><p>${esc(m.alert.text)}</p>`, "alert");
+      break;
+    }
+    case "escalated":
+      addCard(`<div class="kind">Escalated to ${esc(state.plant.senior.name)}${esc(state.plant.senior.honorific || "")} <span class="tag lock">${esc(m.alert.kind)}</span></div><p>${esc(m.alert.text)}</p>`, "alert");
+      break;
+    case "uncited": $("uncited").hidden = false; break;
+    case "error": console.warn(m.message); break;
+  }
+}
+
+async function startShift() {
+  await player.unlock();
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  const ws = new WebSocket(`${proto}://${location.host}/ws/technician?user=${encodeURIComponent($("speaker").value || "")}`);
+  $("speaker").disabled = true; $("danger").hidden = true;
+  live = { ws, mic: null };
+  ws.onmessage = (ev) => onFloorMessage(JSON.parse(ev.data));
+  ws.onclose = () => { setConn("off", "Gemini Live · offline"); stopShift(); };
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  live.mic = new Mic((pcm) => { if (ws.readyState === 1) ws.send(JSON.stringify({ t: "a", d: b64(pcm) })); });
+  await live.mic.start();
+  $("talk").setAttribute("aria-pressed", "true");
+  $("talk-label").textContent = "Listening · tap to end";
+}
+function stopShift() {
+  if (!live) return;
+  try { live.ws.send(JSON.stringify({ t: "stop" })); } catch {}
+  live.mic?.stop(); player.stop();
+  try { live.ws.close(); } catch {}
+  live = null;
+  $("talk").setAttribute("aria-pressed", "false");
+  $("talk-label").textContent = "Start shift";
+  $("speaker").disabled = false;
+  refresh();
+}
+$("talk").onclick = async () => {
+  if (live) return stopShift();
+  try { await startShift(); }
+  catch (err) { $("cap-ai").textContent = `Could not start: ${err?.message || err}`; live = null; }
+};
+
+// ---------------- senior ----------------
+function pinHeader() {
+  const h = { "X-Approver": $("approver").value || "" };
+  try { const p = sessionStorage.getItem("senior-pin"); if (p) h["X-Approver-Pin"] = p; } catch {}
+  return h;
+}
+async function guarded(url, opts) {
+  let r = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), ...pinHeader() } });
+  if (r.status === 403) {
+    const p = prompt("Senior PIN");
+    if (p) { try { sessionStorage.setItem("senior-pin", p); } catch {} r = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), ...pinHeader(), "X-Approver-Pin": p } }); }
+  }
+  if (!r.ok && r.status !== 403) { const d = await r.clone().json().catch(() => ({})); if (d.detail) alert(d.detail); }
+  else if (r.status === 403) { const d = await r.clone().json().catch(() => ({})); if (d.detail && !/PIN/.test(d.detail)) alert(d.detail); }
+  return r;
+}
+
+function renderSenior() {
+  const alerts = state.alerts || [];
+  $("alerts").innerHTML = alerts.length ? alerts.slice(0, 8).map((a) => `
+    <li class="kh alert-item ${a.status}" data-alert="${a.id}">
+      <p class="text">${a.kind === "danger" ? "Danger: " : "Help needed: "}${esc(a.text)}</p>
+      <div class="meta"><span>${esc(a.reported_by)}</span>${a.asset_tag ? `<span class="mono">${esc(a.asset_tag)}</span>` : ""}<span>${fmtTime(a.created_at)}</span>
+      ${a.status === "open" ? '<button class="approve" data-ack>Acknowledge</button>' : `<span>acknowledged by ${esc(a.acknowledged_by)}</span>`}</div>
+    </li>`).join("") : '<li class="empty">No alerts.</li>';
+  const routed = (state.work_orders || []).filter((w) => w.status === "pending_approval");
+  $("wo-pending").innerHTML = routed.length ? routed.map((w) => `
+    <li class="kh" data-wo="${w.id}">
+      <p class="text"><span class="key">${esc(w.key)}</span> · ${esc(w.asset_tag)} · ${esc(w.problem)}</p>
+      <div class="meta"><span>${esc(w.action)}</span><span>priority ${esc(w.priority)}</span><span>requested by ${esc(w.requested_by)} (${esc(w.requested_role)})</span>${w.isolation_lock ? `<span>lock ${esc(w.isolation_lock)}</span>` : ""}</div>
+      <p class="quote">${esc(w.approval_reason)}</p>
+      <div class="actions"><button class="approve" data-wo-act="approve">Approve and raise</button><button class="reject" data-wo-act="reject">Reject</button></div>
+    </li>`).join("") : '<li class="empty">Nothing waiting.</li>';
+  const pending = state.know_how.filter((k) => k.status === "pending");
+  const approved = state.know_how.filter((k) => k.status === "approved");
+  const waiting = pending.length + routed.length + alerts.filter((a) => a.status === "open").length;
+  $("pending-count").hidden = !waiting; $("pending-count").textContent = waiting;
+  const sig = pending.map((k) => k.id).join("|");
+  if (sig !== renderSenior.sig && !document.activeElement?.closest?.("#pending")) {
+    renderSenior.sig = sig;
+    $("pending").innerHTML = pending.length ? pending.map((k) => `
+      <li class="kh" data-id="${k.id}">
+        <textarea aria-label="Finding (you can edit)">${esc(k.text)}</textarea>
+        <p class="quote">“${esc(k.quote)}” — ${esc(k.said_by)}</p>
+        <div class="meta">${k.clip ? `<button class="clipbtn" data-clip="${esc(k.clip)}">${PLAY}hear ${esc(k.said_by)} · ${k.clip_seconds}s</button>` : ""}<span class="mono">${esc(k.asset_tag)}</span><span>${fmtTime(k.created_at)}</span></div>
+        <div class="actions"><button class="approve" data-act="approve">Approve</button><button class="reject" data-act="reject">Reject</button></div>
+      </li>`).join("") : '<li class="empty">Nothing waiting.</li>';
+  }
+  if (!recorder.on) {
+    $("approved").innerHTML = approved.map((k) => `
+      <li class="kh" data-id="${k.id}">
+        <p class="text">${esc(k.text)}</p>
+        <p class="quote">“${esc(k.quote)}” — ${esc(k.said_by)}</p>
+        <div class="meta">
+          ${k.clip ? `<button class="clipbtn" data-clip="${esc(k.clip)}">${PLAY}recording · ${k.clip_seconds}s</button>` : '<span class="tag lock">no recording</span>'}
+          ${k.synthetic_clip ? '<span class="tag synthetic">test voice: re-record</span>' : ""}
+          <button class="rec" data-rec="${k.id}">${k.clip ? "Re-record my voice" : "Record my voice"}</button>
+          <span class="mono">${esc(k.asset_tag)}</span><span>approved by ${esc(k.approved_by)} · ${fmtTime(k.decided_at)}</span>
+        </div>
+      </li>`).join("") || '<li class="empty">None yet.</li>';
+  }
+}
+
+$("alerts").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-ack]");
+  if (!b) return;
+  b.disabled = true;
+  await guarded(`/api/alerts/${b.closest("[data-alert]").dataset.alert}/ack`, { method: "POST" });
+  refresh();
+});
+$("wo-pending").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-wo-act]");
+  if (!b) return;
+  b.disabled = true;
+  await guarded(`/api/work-orders/${b.closest("[data-wo]").dataset.wo}/${b.dataset.woAct}`, { method: "POST" });
+  refresh();
+});
+$("pending").addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-act]");
+  if (!btn) return;
+  const li = btn.closest("[data-id]");
+  btn.disabled = true;
+  const body = btn.dataset.act === "approve" ? { text: li.querySelector("textarea").value } : {};
+  await guarded(`/api/know-how/${li.dataset.id}/${btn.dataset.act}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  renderSenior.sig = null;
+  refresh();
+});
+
+// record the senior's own voice (16 kHz PCM -> WAV)
+const recorder = { on: false, chunks: [], mic: null, id: null, btn: null };
+function wav(chunks) {
+  const len = chunks.reduce((n, c) => n + c.byteLength, 0);
+  const buf = new ArrayBuffer(44 + len), v = new DataView(buf);
+  const w = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + len, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true); v.setUint32(28, 32000, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, len, true);
+  let o = 44; for (const c of chunks) { new Uint8Array(buf, o, c.byteLength).set(new Uint8Array(c)); o += c.byteLength; }
+  return new Blob([buf], { type: "audio/wav" });
+}
+$("approved").addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-rec]");
+  if (!btn) return;
+  if (!recorder.on) {
+    if (live) stopShift();
+    recorder.on = true; recorder.chunks = []; recorder.id = btn.dataset.rec; recorder.btn = btn;
+    recorder.mic = new Mic((pcm) => recorder.chunks.push(pcm));
+    try { await recorder.mic.start(); } catch (err) { recorder.on = false; alert(`Mic: ${err?.message || err}`); return; }
+    btn.classList.add("on"); btn.textContent = "Recording… tap to save";
+    return;
+  }
+  recorder.mic.stop(); recorder.on = false;
+  btn.textContent = "Saving…";
+  const r = await guarded(`/api/know-how/${recorder.id}/clip`, { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav(recorder.chunks) });
+  if (!r.ok) alert((await r.json().catch(() => ({}))).detail || "Could not save the recording");
+  refresh();
+});
+
+// ---------------- ops ----------------
+function renderOps() {
+  const m = state.metrics || {};
+  const sec = (ms) => (ms != null ? `${(ms / 1000).toFixed(1)}s` : "–");
+  const tiles = [
+    ["hero", sec(m.latency_p50_ms), `time to first word, p50 (${m.latency_samples ?? 0})`],
+    ["hero", sec(m.grounded_p50_ms), `time to grounded answer, p50 (${m.grounded_samples ?? 0})`],
+    ["", m.answers_cited ?? 0, "answers with a cited source"],
+    ["", m.answers_uncited ?? 0, "answers without a source (flagged)"],
+    ["", m.blocked_by_code ?? 0, "tool calls blocked by code gates"],
+    ["", m.isolations_confirmed ?? 0, "isolations confirmed by the technician"],
+    ["", m.work_orders_raised ?? 0, "work orders raised after a spoken yes"],
+    ["", `${m.learnings_approved ?? 0}/${m.learnings_captured ?? 0}`, "learnings approved / captured"],
+    ["", m.duplicates_caught ?? 0, "duplicate work orders caught"],
+    ["", `${m.corrections ?? 0} / ${m.cancellations ?? 0}`, "spoken corrections / cancellations"],
+    ["", `${m.approved_by_supervisor ?? 0}/${m.approvals_routed ?? 0}`, "supervisor approvals / routed"],
+    ["", `${m.danger_alerts ?? 0} / ${m.help_requests ?? 0}`, "danger alerts / help requests"],
+    ["", m.permission_blocks ?? 0, "actions blocked by role limits"],
+    ["", m.est_cost_per_answer_usd != null ? `$${m.est_cost_per_answer_usd}` : "–", `Live audio cost per answer (est., ${m.audio_in_min ?? 0} min in / ${m.audio_out_min ?? 0} min out)`],
+  ];
+  $("tiles").innerHTML = tiles.map(([c, v, l]) => `<div class="tile ${c}"><b>${v}</b><span>${l}</span></div>`).join("");
+  $("orders").innerHTML = state.work_orders.map((o) => `<tr>
+    <td class="key">${esc(o.key)}</td><td class="mono">${esc(o.asset_tag)}</td><td>${esc(o.problem)}</td><td>${esc(o.action)}</td>
+    <td>${o.parts.map((p) => `<span class="mono">${esc(p.code)}</span>`).join(", ") || "–"}</td><td>${esc(o.priority)}</td>
+    <td>${o.isolation_lock ? `lock ${esc(o.isolation_lock)}` : "–"}</td><td class="status ${o.status}">${esc(o.status)}</td></tr>`).join("")
+    || '<tr><td colspan="8" style="color:var(--muted)">No work orders yet.</td></tr>';
+  $("assets").innerHTML = state.assets.map((a) => `<div class="asset"><b>${esc(a.tag)}</b> ${esc(a.name)}<br><small>${esc(a.type)} · ${esc(a.area)} · ${esc(a.state)}</small>
+    <ul>${state.sops.filter((s) => s.applies === a.tag || s.applies === "all").map((s) => `<li><span class="mono">${esc(s.id)}</span> ${esc(s.title)}</li>`).join("")}</ul></div>`).join("");
+}
+
+$("reset").onclick = async () => {
+  if (!confirm("Reset work orders, captured learnings and numbers? Senior recordings for seed tips are kept.")) return;
+  await fetch("/api/reset", { method: "POST" });
+  $("cards").innerHTML = '<li class="empty">Cards appear here.</li>';
+  refresh();
+};
+
+// ---------------- tabs ----------------
+document.querySelectorAll("[data-tab]").forEach((btn) => btn.addEventListener("click", () => {
+  const tab = btn.dataset.tab;
+  if (tab !== "floor" && live) stopShift();
+  document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", b === btn ? "true" : "false"));
+  document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === tab));
+  try { localStorage.setItem("hunar-tab", tab); } catch {}
+  refresh();
+}));
+
+(async () => {
+  await refresh();
+  let tab = null;
+  try { tab = localStorage.getItem("hunar-tab"); } catch {}
+  document.querySelector(`[data-tab="${location.hash.slice(1) || tab || "floor"}"]`)?.click();
+  setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+})();

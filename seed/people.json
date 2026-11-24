@@ -1,0 +1,6 @@
+[
+  {"id": "arjun", "name": "Arjun", "role": "technician"},
+  {"id": "ravi", "name": "Ravi", "role": "trainee"},
+  {"id": "ramesh", "name": "Ramesh-ji", "role": "senior"},
+  {"id": "meena", "name": "Meena", "role": "supervisor"}
+]
