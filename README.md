@@ -10,7 +10,7 @@ step on a live machine until the lock-out is confirmed in the technician's own w
 <p align="center">
   <img alt="Runs on Gemini 3.8 Live" src="https://img.shields.io/badge/runs%20on-Gemini%203.8%20Live-0a0a0a">
   <img alt="Vertex AI, asia-south1" src="https://img.shields.io/badge/Vertex%20AI-asia--south1-0a0a0a">
-  <img alt="43 tests" src="https://img.shields.io/badge/tests-43%20passing-0a0a0a">
+  <img alt="48 tests" src="https://img.shields.io/badge/tests-48%20passing-0a0a0a">
   <img alt="Live end-to-end: pass" src="https://img.shields.io/badge/live%20e2e-pass-0a0a0a">
   <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-0a0a0a">
 </p>
@@ -27,7 +27,7 @@ Measured on 2026-11-23 on real Gemini Live, in Hinglish over pump noise (`script
 | Time to an answer with its sources cited, across runs | **2.5–4.2 s** |
 | Tools the model can call, each behind a check in code | **14** |
 | Roles with their own limits | **4** |
-| Offline tests (no network, no key) | **43 passing** |
+| Offline tests (no network, no key) | **48 passing** |
 | Live end-to-end run, and the real UI in headless Chromium | **pass** |
 
 The test voices are Gemini TTS. The numbers for a native speaker on a real floor are still to be measured (see
@@ -69,7 +69,7 @@ Every row below has been verified live (see [Quality and tests](#quality-and-tes
 
 ## Architecture
 
-![Hunar architecture: the Floor screen talks to the Hunar server over a WebSocket, the LiveBridge holds a Gemini Live session, every tool call passes the code gates, and only people approve, on the Approvals screen](web/img/architecture.svg)
+![Hunar architecture: the Floor screen streams audio over a WebSocket to the LiveBridge, which holds a Gemini Live session. Every tool call goes through the ToolBox and the code gates, which read the technician's own words from Turn, before anything reaches the Store. The danger stop scans every transcript chunk, raises an alert and sends a safety stop order to the model. Approvals arrive only from the Approvals screen, through the REST API and the role and PIN check. Planned pieces are shown dashed](docs/architecture.svg)
 
 One rule shapes the design: **the model proposes, code proves, a person decides.**
 - Gemini Live listens, talks and chooses which tools to call.
@@ -173,7 +173,8 @@ Know-how is simpler. A technician's finding starts as `pending`, and only the se
 | Method and path | What it does |
 |---|---|
 | `GET /` | The product page |
-| `GET /app` | The app: Floor, Approvals and Ops (`/app#floor`, `/app#senior`, `/app#ops`) |
+| `GET /app` | The app: Floor, Approvals and Ops (`/app#floor`, `/app#senior`, `/app#ops`). `?embed=floor` or `?embed=phone` is the trimmed view the demo frames, and `?theme=dark` pins the colours |
+| `GET /demo` | The demo view: the Floor and Approvals side by side, with a step-by-step guide |
 | `WS /ws/technician?user=<person id>` | One technician's voice session (messages below) |
 | `GET /api/health` | The model, the region and which kind of auth is in use |
 | `GET /api/state` | Plant, assets, SOPs, know-how, work orders, alerts, people, history and metrics |
@@ -242,7 +243,8 @@ lists the settings. Nothing is required when Application Default Credentials are
 
 | Open | For |
 |---|---|
-| `/` | The product page |
+| `/` | The product page: Hunar in one minute, one night shift, the gates, the comparison and the architecture |
+| `/demo` | The demo view: the Floor and Approvals side by side, with a guide that walks through the script one step at a time |
 | `/app#floor` | The technician's Floor screen |
 | `/app#senior` | Approvals, for the senior and the supervisor |
 | `/app#ops` | Work orders and the plant's numbers |
@@ -270,7 +272,7 @@ lists the settings. Nothing is required when Application Default Credentials are
 
 | Command | What it checks | Last result |
 |---|---|---|
-| `.venv/bin/python -m pytest -q` | 43 offline tests: tags, Hindi and Tamil digits, yes and no, danger and cancel words, cross-script quotes, roles, the LOTO gate (questions, "not yet", the machine's own number, reused words, the last two utterances), isolation steps withheld from searches and citation cards, the citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, the danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset | pass (2026-11-27) |
+| `.venv/bin/python -m pytest -q` | 48 offline tests: tags, Hindi and Tamil digits, yes and no, danger and cancel words, cross-script quotes, roles, the LOTO gate (questions, "not yet", the machine's own number, reused words, the last two utterances), isolation steps withheld from searches and citation cards, the citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, the danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset, the pages are served | pass (2026-11-29) |
 | `.venv/bin/python scripts/live_e2e.py --noise 0.03` | Real Gemini Live, Hinglish over pump noise. Ask (cites SOP + tip + past order), steps, LOTO with lock 47, spares, work order read-back, "haan", learning captured, duplicate caught, danger stop. Then a trainee session blocked from LOTO on P-101 | **PASS** (2026-11-23, before the lock-out changes of 11-27). First word about 1.9 s (p50). A cited answer took 2.5–4.2 s across runs |
 | `.venv/bin/python scripts/browser_check.py --noise 0.03` | The real UI in headless Chromium, with a fake mic playing the whole script | **PASS** (2026-11-23, before the lock-out changes of 11-27) |
 
@@ -370,12 +372,14 @@ hunar/
   config.py     settings and the Gemini client (Vertex AI, or an API key)
 web/
   home.html     the product page (home.css, home.js)
+  demo.html     the demo view: the Floor and the Approvals phone side by side
   index.html    the app: Floor, Approvals and Ops (app.js, audio.js, style.css)
   img/          the logo and the architecture diagram
 seed/           sample plant data: assets, SOPs, spares, past work orders, people, two seed tips
-tests/          43 offline tests; fakes.py is a scripted stand-in for Gemini Live
+tests/          48 offline tests; fakes.py is a scripted stand-in for Gemini Live
 scripts/        live_e2e.py and browser_check.py (end-to-end), build_deck.py (the submission deck)
-docs/           the submission deck and PDF, the form answers (SUBMISSION.md) and the plan (PLAN.md)
+docs/           the submission deck and PDF, the form answers (SUBMISSION.md), the plan (PLAN.md),
+                the architecture diagram (architecture.svg) and the team's Q&A prep (CROSS_QUESTIONS.html)
 ```
 
 ## About this entry

@@ -30,6 +30,10 @@ class Settings:
     vad_threshold: float
     allow_reset: bool
     approver_pin: str | None
+    jira_base_url: str | None = None
+    jira_email: str | None = None
+    jira_api_token: str | None = None
+    jira_project_key: str | None = None
 
 
 def _project() -> str | None:
@@ -59,6 +63,11 @@ def load_settings(**override) -> Settings:
         vad_threshold=float(os.getenv("VAD_THRESHOLD", "0.015")),
         allow_reset=os.getenv("HUNAR_ALLOW_RESET", "1") == "1",
         approver_pin=os.getenv("APPROVER_PIN") or None,
+        # Jira Cloud work orders (hunar/jira.py). All four set turns it on; any missing keeps orders local.
+        jira_base_url=os.getenv("JIRA_BASE_URL") or None,
+        jira_email=os.getenv("JIRA_EMAIL") or None,
+        jira_api_token=os.getenv("JIRA_API_TOKEN") or None,
+        jira_project_key=os.getenv("JIRA_PROJECT_KEY") or None,
     )
     values.update(override)
     return Settings(**values)

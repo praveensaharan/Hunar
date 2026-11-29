@@ -156,6 +156,10 @@ h2.sub { margin: 26px 0 10px; font-size: 16px; }
 .orders th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
 .orders tr:last-child td { border-bottom: 0; }
 .status { font-weight: 700; }
+.jira { color: var(--info); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.jira-line { margin: -4px 0 10px; color: var(--muted); font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.jira-line .ghost-btn { margin: 0; padding: 4px 10px; }
+.jira-failed { color: var(--stop); }
 .status.raised { color: var(--ok); }
 .status.draft { color: var(--accent); }
 .assets { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
@@ -163,6 +167,24 @@ h2.sub { margin: 26px 0 10px; font-size: 16px; }
 .asset b { font-family: var(--mono); }
 .asset ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
 .ghost-btn { margin-top: 18px; background: none; border: 1px solid var(--line); color: var(--muted); padding: 8px 14px; border-radius: 10px; }
+
+/* ---------- embedded in the demo view (/demo) ---------- */
+/* The demo page titles each frame itself, so the frames drop their own branding and long explanations. */
+[data-embed] main { padding: 16px 18px 24px; }
+[data-embed] .tagline, [data-embed] .plant { display: none; }
+[data-embed="floor"] .top { justify-content: flex-end; padding: 8px 16px; }
+[data-embed="floor"] .brand { display: none; }
+[data-embed="floor"] .tabs { display: none; }
+[data-embed="floor"] .talk { width: 156px; height: 156px; }
+[data-embed="floor"] .cards { min-height: 0; }
+[data-embed="floor"] .floor { grid-template-columns: minmax(0, 1fr) minmax(300px, 1.05fr); }
+@media (max-width: 680px) { [data-embed="floor"] .floor { grid-template-columns: minmax(0, 1fr); } }
+[data-embed="phone"] .top { display: none; }
+[data-embed="phone"] .tabs [data-tab="floor"] { display: none; }
+[data-embed="phone"] .section-head > h2, [data-embed="phone"] .section-head > p { display: none; }
+[data-embed="phone"] .section-head .who { margin: 0 0 4px; }
+[data-embed="phone"] h2.sub { margin-top: 20px; font-size: 14px; }
+[data-embed="phone"] .tiles { grid-template-columns: repeat(2, 1fr); }
 
 @media (max-width: 900px) {
   .floor { grid-template-columns: 1fr; }

@@ -10,6 +10,8 @@ Role limits (roles.py) are checked here, not in the prompt.
 
 from __future__ import annotations
 
+import asyncio
+
 from dataclasses import asdict
 from typing import Any
 
@@ -72,8 +74,9 @@ class ToolBox:
     mode = "technician"
     proactive = False
 
-    def __init__(self, store: Store, person: dict | None = None):
+    def __init__(self, store: Store, person: dict | None = None, jira=None):
         self.store = store
+        self.jira = jira  # hunar/jira.py JiraSync, or None when Jira is not configured
         self.person = person or store.person(None)
         self.role = self.person.get("role", "technician")
         self.isolated: dict[str, str] = {}  # asset tag -> lock number, this session only
@@ -189,7 +192,7 @@ class ToolBox:
                 continue
             asset = self._step_asset(sop, tag)
             view = self._step_view(sop, st, asset)
-            turn.offered.add(view["id"])
+            turn.offer(view["id"])
             self.step_asset[view["id"]] = asset
             out.append(view)
         return {"ok": True, "results": out}
@@ -200,7 +203,7 @@ class ToolBox:
         rows = [k for k in self.store.approved() if not tag or k.asset_tag == tag]
         rows.sort(key=lambda k: -gates.overlap(q, f"{k.text} {k.quote}"))
         for k in rows[:4]:
-            turn.offered.add(k.id)
+            turn.offer(k.id)
         return {"ok": True, "results": [
             {"id": k.id, "asset_tag": k.asset_tag, "text": k.text, "said_by": k.said_by, "approved_by": k.approved_by,
              "has_recording": bool(k.clip)} for k in rows[:4]
@@ -209,7 +212,7 @@ class ToolBox:
     async def _t_cite(self, args, turn):
         ids = [str(i) for i in (args.get("source_ids") or [])]
         known = self._known_ids()
-        ok, reason = gates.check_sources(ids, set(known), turn.offered)
+        ok, reason = gates.check_sources(ids, set(known), turn.offered_now(), earlier=set(turn.offered))
         if not ok:
             self.store.log("cite_blocked", ids=ids, reason=reason)
             return {"ok": False, "error": reason}
@@ -251,7 +254,7 @@ class ToolBox:
         past.sort(key=lambda h: h["date"], reverse=True)  # newest first, then best match
         past.sort(key=lambda h: -gates.overlap(q, f"{h['problem']} {h['finding']} {h['action']}"))
         for h in past[:4]:
-            turn.offered.add(h["key"])
+            turn.offer(h["key"])
         open_now = [{"key": w.key, "problem": w.problem, "status": w.status} for w in self.store.open_orders(asset["tag"])]
         self.store.log("history_searched", asset=asset["tag"], hits=len(past))
         return {"ok": True, "past_work_orders": past[:4], "open_work_orders": open_now,
@@ -282,7 +285,7 @@ class ToolBox:
                 withheld += 1
                 continue
             sid = f"{sop['id']}#{st['n']}"
-            turn.offered.add(sid)
+            turn.offer(sid)
             self.step_asset[sid] = asset["tag"]
             steps.append({"id": sid, "n": st["n"], "text": st["text"], "isolation_step": st["isolate"]})
         result = {"ok": True, "sop": sop["title"], "steps": steps}
@@ -394,11 +397,23 @@ class ToolBox:
                     "note": f"Sent to {sup} for approval ({why}). Tell the technician it is waiting for approval.",
                     "_events": [{"t": "work_order", "order": asdict(w)}]}
         w = self.store.raise_order(wid)
-        return {"ok": True, "key": w.key, "status": "raised", "_events": [{"t": "work_order", "order": asdict(w)}]}
+        result = {"ok": True, "key": w.key, "status": "raised"}
+        if self.jira:
+            # Wait briefly so Hunar can say the real Jira number; if Jira is slow the sync finishes in the background.
+            try:
+                w = await asyncio.wait_for(asyncio.to_thread(self.jira.sync, wid), timeout=5)
+            except asyncio.TimeoutError:
+                w = self.store.work_orders[wid]
+            result["key"] = w.key
+            result["jira"] = w.jira_key or "pending"
+            result["note"] = (f"Created in Jira as {w.jira_key}. Tell the technician the number." if w.jira_key else
+                              "Raised in Hunar. Jira has not answered yet; it will be sent again automatically.")
+        result["_events"] = [{"t": "work_order", "order": asdict(w)}]
+        return result
 
     async def _t_cancel_work_order(self, args, turn):
         ref = str(args.get("work_order_id", ""))
-        w = self.store.work_orders.get(ref) or next((x for x in self.store.work_orders.values() if x.key == ref), None)
+        w = self.store.work_orders.get(ref) or next((x for x in self.store.work_orders.values() if ref in (x.key, x.local_key)), None)
         if not w or w.id not in self.drafts:
             return {"ok": False, "error": "only work orders from this conversation can be cancelled by voice"}
         if w.status not in ("draft", "pending_approval", "raised"):
@@ -407,6 +422,8 @@ class ToolBox:
             self.store.log("cancel_blocked", id=w.id)
             return {"ok": False, "error": "the technician has not asked to cancel in their own words; confirm with them first"}
         w = self.store.set_order_status(w.id, "cancelled")
+        if self.jira and w.jira_key:
+            self.jira.sync_soon(w.id)  # comment on the Jira issue and move it to Done
         return {"ok": True, "key": w.key, "status": "cancelled", "_events": [{"t": "work_order", "order": asdict(w)}]}
 
     async def _t_escalate_to_senior(self, args, turn):

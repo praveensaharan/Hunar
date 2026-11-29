@@ -3,6 +3,11 @@
 A "segment" is everything the person said (text and audio) between two model
 turns. Tools see the open segment plus the last few closed ones, which is
 enough to verify a quote and cut the expert's own clip.
+
+A "question" starts each time the person really says something after the model
+finished or was talked over. Sources found by a search belong to the question
+they were found for, so an answer to a new question can't cite what was looked
+up for the one before it.
 """
 
 from __future__ import annotations
@@ -30,13 +35,14 @@ class Turn:
     closed: deque = field(default_factory=lambda: deque(maxlen=6))
     model_text: str = ""  # output transcription of the current model turn
     tools: list[str] = field(default_factory=list)  # tools called in the current model turn
-    # Tools called since the person last spoke. The Live API often ends a turn
+    # Tools that grounded an answer since the person last spoke. The Live API often ends a turn
     # after a tool call and speaks the answer in the next one, so grounding is
     # judged per exchange, not per model turn.
     exchange_tools: list[str] = field(default_factory=list)
     awaiting_person: bool = False
     _new_heard: str = ""
-    offered: set[str] = field(default_factory=set)  # claim ids search returned this session
+    question: int = 0  # the person's current question; a new one starts when they speak after the model's turn
+    offered: dict[str, int] = field(default_factory=dict)  # source id -> the question a search returned it for
     model_turns: int = 0
 
     def add_audio(self, pcm: bytes) -> None:
@@ -53,11 +59,25 @@ class Turn:
                 self.exchange_tools = []
                 self.awaiting_person = False
                 self._new_heard = ""
+                self.question += 1
         self.open.text += text
+
+    def offer(self, source_id: str) -> None:
+        """A search returned this source for the current question."""
+        self.offered[source_id] = self.question
+
+    def offered_now(self) -> set[str]:
+        """Sources returned for the question being answered now."""
+        return {i for i, q in self.offered.items() if q == self.question}
 
     def add_tool(self, name: str) -> None:
         self.tools.append(name)
-        self.exchange_tools.append(name)
+
+    def tool_done(self, name: str, ok: bool) -> None:
+        """A refused cite (say, of an earlier question's sources) doesn't ground the answer. Other refusals
+        do: a duplicate warning or a role limit is what the model then says."""
+        if ok or name != "cite":
+            self.exchange_tools.append(name)
 
     def heard_recent(self) -> str:
         return "".join(s.text for s in self.closed) + self.open.text

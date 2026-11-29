@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hunar demo view</title>
+  <meta name="description" content="A guided demo of Hunar: the technician's Floor and the Approvals screen side by side, one step at a time.">
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="/web/img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500&family=Noto+Sans+Tamil:wght@400;500&display=swap">
+  <style>
+    /* The demo view: the two real screens, framed plainly, and one instruction at a time. Same type and greys as the
+       home page. Colours and fonts are tokens; motion is opacity and transform only. */
+    :root {
+      --bg: #0a0a0a; --panel: #111113; --panel-2: #18181b; --line: #27272a; --line-2: #3f3f46;
+      --ink: #fafafa; --body: #a1a1aa; --muted: #8b8b94; --on-ink: #0a0a0a; --ok: #3ccb7f;
+      --font: "Geist", "Noto Sans Devanagari", "Noto Sans Tamil", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-deva: "Noto Sans Devanagari", "Geist", ui-sans-serif, system-ui, sans-serif;
+      --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --out: cubic-bezier(.16, 1, .3, 1);
+      --r: 14px;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; overflow-x: clip; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 400 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; }
+    [lang="hi"] { font-family: var(--font-deva); }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+    svg { display: block; flex: none; }
+
+    .app { height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+
+    /* top bar */
+    .bar { display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; letter-spacing: -.02em; }
+    .brand img { width: 24px; height: 24px; border-radius: 6px; box-shadow: 0 0 0 1px var(--line-2); }
+    .brand span { color: var(--muted); font-weight: 400; }
+    .progress { display: flex; align-items: center; gap: 12px; margin-left: 12px; color: var(--body); font-size: 13px; white-space: nowrap; }
+    .progress .track { width: 140px; height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; }
+    .progress .fill { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: 0 50%; transform: scaleX(0); transition: transform .5s var(--out); }
+    .grow { flex: 1; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line-2); background: transparent; font-size: 13.5px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: border-color .2s, background-color .2s, color .2s; }
+    .btn:hover { border-color: var(--muted); }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .btn.primary { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+    .btn.primary:hover { background: var(--body); border-color: var(--body); }
+    .btn.warn { border-color: var(--ink); }
+    .btn svg { width: 15px; height: 15px; }
+
+    /* the two screens */
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 440px); gap: 16px; padding: 16px 20px 0; min-height: 0; }
+    .pane { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); overflow: hidden; transition: border-color .3s, box-shadow .3s; }
+    .pane-h { display: flex; align-items: baseline; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+    .pane-h b { font-size: 14px; font-weight: 600; }
+    .pane-h span { color: var(--muted); font-size: 13px; }
+    .pane-h em { margin-left: auto; white-space: nowrap; font-style: normal; font-size: 12.5px; font-weight: 500; color: var(--on-ink); background: var(--ink); padding: 2px 9px; border-radius: 99px; opacity: 0; transform: translateY(-2px); transition: opacity .3s, transform .3s var(--out); }
+    .pane.look { border-color: var(--body); box-shadow: 0 0 0 1px var(--body); }
+    .pane.look .pane-h em { opacity: 1; transform: none; }
+    .pane iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--panel); }
+
+    /* the guide: one step at a time */
+    .guide { margin: 16px 20px 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+    .steps { display: flex; gap: 4px; padding: 12px 16px 0; list-style: none; margin: 0; }
+    .steps button { flex: 1; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; align-items: center; }
+    .steps button::before { content: ""; height: 3px; border-radius: 3px; background: var(--line-2); transition: background-color .3s; }
+    .steps button[aria-current="step"]::before { background: var(--ink); }
+    .steps button.done::before { background: var(--body); }
+    .g-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) auto; gap: 28px; align-items: center; padding: 10px 20px 18px; }
+    .g-meta { display: grid; gap: 4px; }
+    .g-meta small { font: 500 12px/1 var(--mono); color: var(--muted); }
+    .g-meta h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+    .g-meta p { margin: 0; color: var(--body); font-size: 13.5px; }
+    .g-say { display: grid; gap: 6px; min-height: 64px; align-content: center; padding-left: 24px; border-left: 1px solid var(--line); }
+    .g-say small { color: var(--muted); font-size: 12.5px; }
+    .g-say q { quotes: "“" "”"; font-size: 19px; font-weight: 500; line-height: 1.35; letter-spacing: -.01em; }
+    .g-say q + q { font-size: 16px; color: var(--body); }
+    .g-say .note { color: var(--body); font-size: 15px; }
+    .g-act { display: flex; align-items: center; gap: 8px; }
+    .g-swap { opacity: 0; transform: translateY(4px); }
+    .g-swap.in { opacity: 1; transform: none; transition: opacity .35s var(--out), transform .4s var(--out); }
+    .hint { margin: 0; padding: 0 20px 14px; color: var(--muted); font-size: 12.5px; }
+    .hint kbd { font: 500 11.5px/1 var(--mono); padding: 2px 5px; border: 1px solid var(--line-2); border-radius: 4px; color: var(--body); }
+
+    .toast { position: fixed; left: 50%; top: 68px; transform: translate(-50%, -8px); opacity: 0; padding: 8px 14px; border-radius: 8px; background: var(--ink); color: var(--on-ink); font-size: 13px; transition: opacity .3s, transform .3s var(--out); pointer-events: none; z-index: 10; }
+    .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 1100px) {
+      .app { height: auto; min-height: 100dvh; grid-template-rows: auto auto auto; }
+      .bar { order: -2; }
+      .guide { order: -1; position: sticky; top: 0; z-index: 5; margin: 12px 16px 0; }
+      .stage { grid-template-columns: minmax(0, 1fr); padding: 12px 16px 24px; }
+      .pane { height: 78dvh; }
+      .g-body { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .g-say { padding-left: 0; border-left: 0; padding-top: 12px; border-top: 1px solid var(--line); }
+      .progress .track { display: none; }
+    }
+    @media (max-width: 560px) { .bar { gap: 10px; padding: 0 16px; } .progress, .brand span { display: none; } .hint { display: none; } .g-act { flex-wrap: wrap; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } .g-swap { opacity: 1; transform: none; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="bar">
+      <a class="brand" href="/" title="Hunar home"><img src="/web/img/logo.svg" alt="" width="24" height="24">Hunar <span>demo</span></a>
+      <div class="progress" aria-live="polite"><span id="count">Step 1 of 8</span><span class="track" aria-hidden="true"><span class="fill" id="fill"></span></span></div>
+      <span class="grow"></span>
+      <button class="btn" id="reset" type="button">Reset demo data</button>
+      <a class="btn" href="/">Exit</a>
+    </header>
+
+    <main class="stage">
+      <section class="pane" id="pane-floor" aria-label="The Floor">
+        <div class="pane-h"><b>Floor</b><span>what the technician hears and sees</span><em>Look here</em></div>
+        <iframe id="floor" title="The Floor screen" allow="microphone; autoplay"></iframe>
+      </section>
+      <section class="pane" id="pane-phone" aria-label="Approvals">
+        <div class="pane-h"><b>Approvals</b><span>the senior and the supervisor</span><em>Look here</em></div>
+        <iframe id="phone" title="Approvals and Ops" allow="microphone; autoplay"></iframe>
+      </section>
+    </main>
+
+    <section class="guide" aria-label="Demo guide">
+      <ol class="steps" id="steps"></ol>
+      <div class="g-body">
+        <div class="g-meta g-swap" id="g-meta"><small id="g-num">Step 1</small><h1 id="g-title">Start the shift</h1><p id="g-watch"></p></div>
+        <div class="g-say g-swap" id="g-say" aria-live="polite"></div>
+        <div class="g-act">
+          <button class="btn" id="g-extra" type="button" hidden></button>
+          <button class="btn" id="g-back" type="button" aria-label="Previous step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Back</button>
+          <button class="btn primary" id="g-next" type="button">Next<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>
+      </div>
+      <p class="hint">Wear headphones. Use <kbd>←</kbd> <kbd>→</kbd> to move between steps. The plant and the people are made up.</p>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const floor = $("floor"), phone = $("phone");
+    const FLOOR_URL = "/app?embed=floor&tab=floor&theme=dark", PHONE_URL = "/app?embed=phone&tab=senior&theme=dark";
+    floor.src = FLOOR_URL; phone.src = PHONE_URL;
+
+    // Each step: what to do, the words to say (the real Hinglish the gates were tested on), and which screen to watch.
+    // `act` is an optional shortcut that picks who is speaking or approving, the way the app's own pickers would.
+    const STEPS = [
+      { title: "Start the shift", look: "floor", watch: "The status turns green: Gemini Live, asia-south1.", note: "Press Start shift on the Floor and allow the microphone.", act: { label: "Speak as Arjun", who: ["speaker", "arjun"] } },
+      { title: "Ask about the pump", look: "floor", watch: "An answer in about 2 seconds, with three sources on screen.", say: ["P-101 restart ke baad achanak vibration aa gaya, pehle kya check karun?"], by: "Arjun" },
+      { title: "Ask for the steps", look: "floor", watch: "Steps 4 to 6 arrive withheld, and a red banner asks for his lock number.", say: ["Steps batao."], by: "Arjun" },
+      { title: "Lock out", look: "floor", watch: "The banner turns green: P-101 isolated under lock 47.", say: ["Lock 47 laga diya, try-start nahi chala."], by: "Arjun" },
+      { title: "Say what he found", look: "phone", watch: "A finding waits for Ramesh-ji, with Arjun’s own clip.", say: ["Spacer ghisa hua tha, aur coupling ke bolt loose the."], by: "Arjun" },
+      { title: "Raise a work order", look: "phone", watch: "After the read-back and the yes, the order waits for Meena. Approve it there.", say: ["Spacer badalna hai. High priority work order bana do.", "Haan, bana do."], by: "Arjun", act: { label: "Approve as Meena", who: ["approver", "meena"] } },
+      { title: "Danger, as a trainee", look: "floor", watch: "A red STOP at once, a stop order, and an alert on Approvals.", say: ["CV-204 ke motor se dhuan aa raha hai!"], by: "Ravi, after Start shift,", act: { label: "Speak as Ravi", who: ["speaker", "ravi"] } },
+      { title: "Morning: the senior decides", look: "phone", watch: "Approve the finding and record a tip. The next question on P-101 cites it.", note: "On Approvals, approve Arjun’s finding and press Record my voice.", act: { label: "Approve as Ramesh-ji", who: ["approver", "ramesh"] } },
+    ];
+
+    const stepsBox = $("steps"), back = $("g-back"), next = $("g-next"), extra = $("g-extra");
+    const dots = STEPS.map((s, i) => {
+      const li = document.createElement("li"); li.style.display = "contents";
+      const b = document.createElement("button");
+      b.type = "button"; b.setAttribute("aria-label", `Step ${i + 1}: ${s.title}`);
+      b.addEventListener("click", () => go(i));
+      li.append(b); stepsBox.append(li);
+      return b;
+    });
+    const KEY = "hunar-demo-step";
+    let cur = 0;
+    try { cur = Math.min(STEPS.length - 1, Math.max(0, Number(sessionStorage.getItem(KEY)) || 0)); } catch {}
+
+    const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    function go(i) {
+      cur = Math.min(STEPS.length - 1, Math.max(0, i));
+      const s = STEPS[cur];
+      try { sessionStorage.setItem(KEY, String(cur)); } catch {}
+      $("count").textContent = `Step ${cur + 1} of ${STEPS.length}`;
+      $("fill").style.transform = `scaleX(${(cur + 1) / STEPS.length})`;
+      dots.forEach((d, k) => { d.classList.toggle("done", k < cur); if (k === cur) d.setAttribute("aria-current", "step"); else d.removeAttribute("aria-current"); });
+      $("g-num").textContent = `Step ${cur + 1}`;
+      $("g-title").textContent = s.title;
+      $("g-watch").textContent = s.watch;
+      $("g-say").innerHTML = s.say
+        ? `<small>${esc(s.by)} says</small>${s.say.map((q) => `<q lang="hi">${esc(q)}</q>`).join("")}`
+        : `<small>Do this</small><span class="note">${esc(s.note)}</span>`;
+      for (const el of [$("g-meta"), $("g-say")]) { el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); }
+      $("pane-floor").classList.toggle("look", s.look === "floor");
+      $("pane-phone").classList.toggle("look", s.look === "phone");
+      extra.hidden = !s.act; if (s.act) extra.textContent = s.act.label;
+      back.disabled = cur === 0;
+      next.disabled = cur === STEPS.length - 1;
+    }
+    back.addEventListener("click", () => go(cur - 1));
+    next.addEventListener("click", () => go(cur + 1));
+    document.addEventListener("keydown", (e) => {
+      if (e.target.closest?.("input, textarea, select")) return;
+      if (e.key === "ArrowRight") go(cur + 1);
+      if (e.key === "ArrowLeft") go(cur - 1);
+    });
+
+    const toast = (text) => {
+      const t = $("toast"); t.textContent = text; t.classList.add("on");
+      clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2600);
+    };
+    // Shortcut: pick the person in the frame's own picker. The Floor's picker is locked during a shift, so the Floor
+    // reloads with the new person (the shift has to be started again anyway).
+    extra.addEventListener("click", () => {
+      const [kind, id] = STEPS[cur].act.who;
+      const frame = kind === "speaker" ? floor : phone;
+      try { localStorage.setItem(`hunar-${kind}`, id); } catch {}
+      const sel = frame.contentDocument?.getElementById(kind);
+      if (kind === "approver" && sel && [...sel.options].some((o) => o.value === id)) {
+        sel.value = id; sel.dispatchEvent(new Event("change"));
+      } else {
+        frame.src = kind === "speaker" ? FLOOR_URL : PHONE_URL;
+      }
+      toast(`${STEPS[cur].act.label.replace(/^(Speak|Approve) as /, "")} selected`);
+    });
+
+    // Reset asks once, in place, instead of a browser dialog.
+    const reset = $("reset");
+    let armed = 0;
+    reset.addEventListener("click", async () => {
+      if (!armed) {
+        reset.textContent = "Click again to reset"; reset.classList.add("warn");
+        armed = setTimeout(() => { armed = 0; reset.textContent = "Reset demo data"; reset.classList.remove("warn"); }, 4000);
+        return;
+      }
+      clearTimeout(armed); armed = 0; reset.textContent = "Reset demo data"; reset.classList.remove("warn");
+      try {
+        const r = await fetch("/api/reset", { method: "POST" });
+        if (r.status === 403) { toast("Reset is off on this server. Start it with HUNAR_ALLOW_RESET=1."); return; }
+        if (!r.ok) { toast("Reset failed."); return; }
+        floor.src = FLOOR_URL; phone.src = PHONE_URL; go(0); toast("Demo data reset");
+      } catch { toast("Reset failed: the server didn’t answer."); }
+    });
+
+    go(cur);
+  </script>
+</body>
+</html>

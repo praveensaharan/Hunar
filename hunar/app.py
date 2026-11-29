@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import shutil
+import threading
 from dataclasses import asdict
 
 from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
@@ -16,6 +17,7 @@ from pydantic import BaseModel
 
 from .audio import duration_s, resample, trim_silence, wav_to_pcm
 from .bridge import LiveBridge
+from .jira import JiraSync, from_settings as jira_from_settings
 from .config import ROOT, Settings, load_settings, make_client
 from . import roles
 from .store import Store
@@ -31,9 +33,13 @@ class Decision(BaseModel):
     text: str | None = None
 
 
-def create(settings: Settings | None = None, live_client=None) -> FastAPI:
+def create(settings: Settings | None = None, live_client=None, jira_client=None) -> FastAPI:
     s = settings or load_settings()
     store = Store(s.data_dir, s.seed_dir)
+    # Jira Cloud work orders: a JiraClient passed in (tests), or one built from the four JIRA_* settings, or none.
+    jira = JiraSync(store, jira_client) if jira_client is not None else jira_from_settings(store, s)
+    if jira:
+        threading.Thread(target=jira.retry_all, daemon=True, name="jira-retry").start()  # anything left from last run
     clients: dict = {}
 
     def live():
@@ -45,6 +51,7 @@ def create(settings: Settings | None = None, live_client=None) -> FastAPI:
 
     app = FastAPI(title="Hunar")
     app.state.store = store
+    app.state.jira = jira
     app.mount("/web", StaticFiles(directory=WEB), name="web")
 
     @app.get("/")
@@ -57,14 +64,21 @@ def create(settings: Settings | None = None, live_client=None) -> FastAPI:
         """The app: Floor, Approvals and Ops screens."""
         return FileResponse(WEB / "index.html")
 
+    @app.get("/demo")
+    def demo():
+        """The demo view: the Floor and the Approvals phone side by side, with the script."""
+        return FileResponse(WEB / "demo.html")
+
     @app.get("/api/health")
     def health():
         return {"ok": True, "live_model": s.live_model, "live_location": s.live_location if not s.api_key else "gemini-api",
-                "auth": "api_key" if s.api_key else "vertex_adc", "project_set": bool(s.project)}
+                "auth": "api_key" if s.api_key else "vertex_adc", "project_set": bool(s.project),
+                "jira": {"enabled": bool(jira), "project": jira.project if jira else None}}
 
     @app.get("/api/state")
     def state():
         return {
+            "jira": {"enabled": bool(jira), "project": jira.project if jira else None, "url": jira.client.base if jira else None},
             "plant": store.plant,
             "assets": list(store.assets.values()),
             "sops": [{"id": x["id"], "title": x["title"], "applies": x["applies"], "steps": len(x["steps"])} for x in store.sops.values()],
@@ -147,11 +161,22 @@ def create(settings: Settings | None = None, live_client=None) -> FastAPI:
         try:
             if decision == "approve":
                 w = store.raise_order(wid, by=person["name"])
+                if jira:
+                    w = jira.sync(wid)  # the supervisor's yes is what sends a routed order to Jira
             else:
                 w = store.set_order_status(wid, "rejected", by=person["name"], allowed_from=("pending_approval",))
         except ValueError as e:
             raise HTTPException(409, str(e))
         return asdict(w)
+
+    @app.post("/api/jira/retry")
+    def jira_retry():
+        """Send again every raised order Jira has not taken yet, and close the issues of cancelled orders."""
+        if not jira:
+            raise HTTPException(404, "Jira is not configured")
+        n = jira.retry_all()
+        left = sum(1 for w in store.work_orders.values() if jira.needs_sync(w))
+        return {"ok": left == 0, "tried": n, "still_pending": left}
 
     @app.post("/api/alerts/{aid}/ack")
     def ack_alert(aid: str, x_approver_pin: str | None = Header(default=None), x_approver: str | None = Header(default=None)):
@@ -205,7 +230,7 @@ def create(settings: Settings | None = None, live_client=None) -> FastAPI:
             except (WebSocketDisconnect, RuntimeError):
                 return None
 
-        bridge = LiveBridge(client=live(), model=s.live_model, toolbox=ToolBox(store, person), store=store,
+        bridge = LiveBridge(client=live(), model=s.live_model, toolbox=ToolBox(store, person, jira=jira), store=store,
                             send=send, recv=recv, voice=s.voice, vad_threshold=s.vad_threshold)
         store.log("session_start", user=person["id"], role=person["role"])
         try:

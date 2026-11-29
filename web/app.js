@@ -1,6 +1,14 @@
 // Hunar: technician voice screen, senior approvals, ops view.
 import { Player, Mic, b64 } from "/web/audio.js";
 
+// The demo view (/demo) frames this page twice: ?embed=floor shows only the Floor, ?embed=phone only Approvals and Ops.
+// ?tab= picks the first screen. Embedded frames don't change the tab the full app remembers.
+const params = new URLSearchParams(location.search);
+const embed = ["floor", "phone"].includes(params.get("embed")) ? params.get("embed") : null;
+if (embed) document.documentElement.dataset.embed = embed;
+// ?theme=dark or ?theme=light pins the colour scheme (the demo view keeps both frames dark).
+if (["dark", "light"].includes(params.get("theme"))) document.documentElement.dataset.theme = params.get("theme");
+
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
@@ -74,6 +82,15 @@ function showLatency() {
   const f = (ms) => (ms == null ? "–" : `${(ms / 1000).toFixed(1)}s`);
   $("latency").textContent = `first word ${f(floor.ack)} · answer ${f(floor.grounded)}`;
 }
+// The Jira issue behind a raised order: a link once Jira has it, or what is happening while it does not.
+function jiraLine(o) {
+  if (o.jira_url) return `<p><a class="jira" href="${esc(o.jira_url)}" target="_blank" rel="noopener">Open ${esc(o.jira_key)} in Jira</a></p>`;
+  if (o.status === "raised" && state.jira?.enabled) {
+    return `<p><small>${o.jira_status === "failed" ? "Jira has not taken it yet. It will be sent again." : "Sending to Jira…"}</small></p>`;
+  }
+  return "";
+}
+
 const STATUS = {
   draft: "waiting for spoken yes", pending_approval: "waiting for supervisor", raised: "raised",
   cancelled: "cancelled", superseded: "replaced by a correction", rejected: "rejected by supervisor",
@@ -87,7 +104,10 @@ function onFloorMessage(m) {
       else if (m.state === "failed") setConn("off", "can't connect");
       break;
     case "audio": player.play(m.d, m.mime); break;
-    case "interrupted": player.stop(); break;
+    case "interrupted":
+      // The technician talked over the answer: drop the rest of it, and the senior's recording it cited,
+      // so nothing from the old question plays or stays in the captions while the new one is answered.
+      player.stop(); floor.pendingClip = null; floor.fresh = true; break;
     case "latency": floor.ack = m.ms; showLatency(); break;
     case "grounded_latency": floor.grounded = m.ms; showLatency(); break;
     case "in":
@@ -133,7 +153,7 @@ function onFloorMessage(m) {
       const parts = o.parts.map((p) => `<span class="mono">${esc(p.code)}</span>`).join(", ") || "none";
       const extra = o.status === "pending_approval" ? `<p><small>${esc(o.approval_reason)}</small></p>` : (o.approved_by && o.status === "raised" ? `<p><small>approved by ${esc(o.approved_by)}</small></p>` : "");
       const html = `<div class="kind">Work order <span class="key">${esc(o.key)}</span><span class="tag ${o.status === "raised" ? "ok" : ""}">${STATUS[o.status] || o.status}</span></div>
-        <p><b>${esc(o.asset_tag)}</b> · ${esc(o.problem)}</p><p>${esc(o.action)} · parts ${parts} · ${esc(o.priority)}${o.isolation_lock ? ` · lock ${esc(o.isolation_lock)}` : ""}${o.requested_by ? ` · by ${esc(o.requested_by)}` : ""}</p>${extra}`;
+        <p><b>${esc(o.asset_tag)}</b> · ${esc(o.problem)}</p><p>${esc(o.action)} · parts ${parts} · ${esc(o.priority)}${o.isolation_lock ? ` · lock ${esc(o.isolation_lock)}` : ""}${o.requested_by ? ` · by ${esc(o.requested_by)}` : ""}</p>${extra}${jiraLine(o)}`;
       const existing = floor.orders.get(o.id);
       if (existing) { existing.innerHTML = html; existing.className = `card wo ${o.status}`; $("cards").prepend(existing); }
       else floor.orders.set(o.id, addCard(html, `wo ${o.status}`));
@@ -343,8 +363,18 @@ function renderOps() {
     ["", m.est_cost_per_answer_usd != null ? `$${m.est_cost_per_answer_usd}` : "–", `Live audio cost per answer (est., ${m.audio_in_min ?? 0} min in / ${m.audio_out_min ?? 0} min out)`],
   ];
   $("tiles").innerHTML = tiles.map(([c, v, l]) => `<div class="tile ${c}"><b>${v}</b><span>${l}</span></div>`).join("");
+  const jl = $("jira-line");
+  if (jl) {
+    const j = state.jira || {};
+    const waiting = state.work_orders.filter((o) => o.status === "raised" && !o.jira_key).length;
+    jl.hidden = !j.enabled;
+    if (j.enabled) {
+      jl.innerHTML = `Raised orders go to Jira project <a class="jira" href="${esc(j.url)}/jira/software/projects/${esc(j.project)}/boards" target="_blank" rel="noopener">${esc(j.project)}</a>.`
+        + (waiting ? ` ${waiting} not sent yet. <button type="button" class="ghost-btn" id="jira-retry">Send again</button>` : "");
+    }
+  }
   $("orders").innerHTML = state.work_orders.map((o) => `<tr>
-    <td class="key">${esc(o.key)}</td><td class="mono">${esc(o.asset_tag)}</td><td>${esc(o.problem)}</td><td>${esc(o.action)}</td>
+    <td class="key">${o.jira_url ? `<a class="jira" href="${esc(o.jira_url)}" target="_blank" rel="noopener">${esc(o.key)}</a>` : esc(o.key)}${o.local_key ? `<br><small>${esc(o.local_key)}</small>` : ""}${o.jira_status === "failed" ? '<br><small class="jira-failed">not in Jira yet</small>' : ""}</td><td class="mono">${esc(o.asset_tag)}</td><td>${esc(o.problem)}</td><td>${esc(o.action)}</td>
     <td>${o.parts.map((p) => `<span class="mono">${esc(p.code)}</span>`).join(", ") || "–"}</td><td>${esc(o.priority)}</td>
     <td>${o.isolation_lock ? `lock ${esc(o.isolation_lock)}` : "–"}</td><td class="status ${o.status}">${esc(o.status)}</td></tr>`).join("")
     || '<tr><td colspan="8" style="color:var(--muted)">No work orders yet.</td></tr>';
@@ -365,7 +395,7 @@ document.querySelectorAll("[data-tab]").forEach((btn) => btn.addEventListener("c
   if (tab !== "floor" && live) stopShift();
   document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", b === btn ? "true" : "false"));
   document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === tab));
-  try { localStorage.setItem("hunar-tab", tab); } catch {}
+  if (!embed) try { localStorage.setItem("hunar-tab", tab); } catch {}
   refresh();
 }));
 
@@ -373,6 +403,16 @@ document.querySelectorAll("[data-tab]").forEach((btn) => btn.addEventListener("c
   await refresh();
   let tab = null;
   try { tab = localStorage.getItem("hunar-tab"); } catch {}
-  document.querySelector(`[data-tab="${location.hash.slice(1) || tab || "floor"}"]`)?.click();
+  const first = embed === "floor" ? "floor" : params.get("tab") || location.hash.slice(1) || (embed ? "senior" : tab) || "floor";
+  document.querySelector(`[data-tab="${first}"]`)?.click();
   setInterval(() => { if (!document.hidden) refresh(); }, 5000);
 })();
+
+// Ops: send again whatever Jira has not taken yet
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("#jira-retry");
+  if (!b) return;
+  b.disabled = true; b.textContent = "Sending…";
+  try { await fetch("/api/jira/retry", { method: "POST" }); } catch {}
+  refresh();
+});

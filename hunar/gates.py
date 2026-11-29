@@ -226,13 +226,18 @@ def confirms_isolation(lock_number: str, heard: str, assets=None) -> tuple[bool,
 
 
 # ---------- citations ----------
-def check_sources(ids: list[str], known: set[str], offered: set[str]) -> tuple[bool, str]:
+def check_sources(ids: list[str], known: set[str], offered: set[str], earlier: set[str] = frozenset()) -> tuple[bool, str]:
+    """`offered`: ids a search returned for the current question. `earlier`: ids returned for any question."""
     if not ids:
         return False, "cite at least one source id"
     unknown = [i for i in ids if i not in known]
     if unknown:
         return False, f"unknown source ids {unknown}; cite only ids returned by search"
     unseen = [i for i in ids if i not in offered]
+    stale = [i for i in unseen if i in earlier]
+    if stale:
+        return False, (f"{stale} were found for an earlier question, not this one. Answer only the new question: "
+                       "call research for it first, then cite what that returns")
     if unseen:
         return False, f"{unseen} were not returned by a search in this conversation; search first"
     return True, "ok"
