@@ -1,0 +1,20 @@
+# What `gcloud run deploy --source .` uploads to Cloud Build. The Dockerfile only copies requirements.txt, hunar/,
+# web/ and seed/; everything else stays on this machine. Never upload secrets or local state.
+.env
+.env.*
+.git/
+.gitignore
+.gcloudignore
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+.claude/
+.hallmark/
+data/
+docs/
+tests/
+scripts/
+*.pptx
+*.pdf
