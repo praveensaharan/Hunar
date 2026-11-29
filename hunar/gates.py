@@ -96,20 +96,132 @@ def is_yes(text: str) -> bool:
     return bool(_YES.search(text or "")) and not _NO.search(text or "")
 
 
-# Words a technician uses when confirming isolation and zero energy.
-_ZERO_ENERGY = re.compile(
-    r"zero energy|try[- ]?start|start nahi|start nahin|nahi chala|nahi hua|didn'?t start|not start|no start|"
-    r"isolate|isolated|lock laga|lock lagaya|lock lag|lock kar|locked|tag laga|lock pott|lock potta|"
-    r"start aagala|start agala|odala|ஓடல|லாக்|ஐசோலேட்|लॉक|आइसोलेट|स्टार्ट नहीं",
+# ---------- lock-out confirmation, in the technician's own words ----------
+# Python's \w splits Devanagari at vowel signs (लॉक -> ल, क), so a word here takes in the whole Devanagari and Tamil
+# blocks. Punctuation is kept as a boundary.
+_WORD = re.compile(r"[\wऀ-ॣ०-ॿ஀-௿]+|[,;:!?।॥]|\.(?!\d)")
+_BREAK, _ZERO, _ASSET = "__break__", "__zero__", "__asset__"
+
+_LOCK_WORDS = {"lock", "locks", "lok", "taala", "tala", "ताला", "लॉक", "லாக்", "லாக்கு"}
+_ISOLATE_WORDS = {"isolate", "isolated", "isolation", "आइसोलेट", "ஐசோலேட்"}
+_FILLERS = {"number", "no", "nambar", "numbar", "nmbr", "num", "ka", "ki", "ke", "wala", "waala", "vala", "mera", "meri",
+            "my", "is", "hai", "नंबर", "का", "की", "वाला", "मेरा", "है", "நம்பர்", "என்"}
+# Said right after "lock" or "isolate", these mean it is not done yet, or it is a question.
+_NOT_DONE = {"nahi", "nahin", "nai", "nhi", "not", "yet", "haven", "hasn", "kaise", "kya", "kyun", "karun", "karu", "karoon",
+             "karna", "karni", "karunga", "karungi", "karenge", "lagaun", "lagaunga", "lagaungi", "lagaoon", "lagana",
+             "lagani", "lagao", "padega", "padegi", "should", "how", "agar", "if", "eppadi", "pannanum", "pannanuma",
+             "podanum", "podanuma", "podu", "illa", "illai",
+             "नहीं", "नही", "कैसे", "क्या", "करूं", "करूँ", "करना", "लगाना", "लगाऊं", "लगाऊँ", "लगाओ", "अगर",
+             "எப்படி", "பண்ணனும்", "போடணும்", "போடு", "இல்லை"}
+_NOT_DONE_PAIRS = {("laga", "do"), ("kar", "do"), ("लगा", "दो"), ("कर", "दो")}
+# Said just before "lock" or "isolate", these make it a question.
+_ASKING = {"how", "should", "kaise", "kya", "agar", "if", "eppadi", "कैसे", "क्या", "अगर", "எப்படி"}
+
+_NAHI = r"(?:nahi|nahin|nai|nhi|नहीं|नही)"
+# A failed try-start (or zero energy confirmed). Saying "isolate" or "try start" alone is not enough.
+_START_FAILED = re.compile(
+    r"(?:try[\s-]*)?(?:start|स्टार्ट)\s+" + _NAHI + r"(?!\s+(?:karna|karo|karenge|karunga|karungi|करना|करो))"
+    r"(?:\s+(?:hua|hui|chala|chali|ho\s+raha|hota|हुआ|हुई|चला))?"
+    r"|" + _NAHI + r"\s+(?:chala|chali|chalu\s+hua|चला|चली)|chalu\s+" + _NAHI + r"|चालू\s+नहीं"
+    r"|\b(?:did|does|would|will)(?:n'?t|\s+not)\s+start|\bwon'?t\s+start|\bnot\s+start(?:ing|ed)?|\bno\s+start"
+    r"|\bstart\s+(?:aagala|agala|aagalai|aagale)|\boa?dalai?\b|ஸ்டார்ட்\s*ஆகல|ஓடல"
+    r"|zero\s+energy\s+(?:hai|confirmed|verified|check\s+kiya|check\s+kar\s+liya|ho\s+gaya|है)",
     re.I,
 )
 
 
-def confirms_isolation(lock_number: str, heard: str) -> tuple[bool, str]:
-    if not said_number(lock_number, heard):
-        return False, "the technician has not said this lock number; ask them to say their lock number"
-    if not _ZERO_ENERGY.search(heard or ""):
-        return False, "the technician has not confirmed isolation and a failed try-start; ask them to confirm zero energy"
+def _token_digits(token: str) -> str | None:
+    if token.isdigit():
+        return "".join(str(unicodedata.digit(c)) for c in token)
+    return _DIGIT_WORDS.get(token)
+
+
+def _digits(text: str) -> str:
+    return "".join(d for t in _WORD.findall(unicodedata.normalize("NFKC", text or "").lower()) if (d := _token_digits(t)))
+
+
+def _lockout_tokens(heard: str, assets) -> list[str]:
+    """The words of `heard`, with equipment tags, failed-start phrases and punctuation turned into markers."""
+    t = unicodedata.normalize("NFKC", heard or "").lower()
+    t = re.sub(r"\bno\.\s*", "no ", t)  # "lock no. 47"
+    t = _START_FAILED.sub(f" {_ZERO} ", t)
+    prefixes: dict[str, set[int]] = {}
+    for tag in assets or ():
+        m = re.match(r"([a-z]+)-(\d+)$", tag.lower())
+        if m:
+            prefixes.setdefault(m.group(1), set()).add(int(m.group(2)))
+            t = re.sub(rf"(?<![a-z]){m.group(1)}[\s\-_]*0*{int(m.group(2))}(?!\d)", f" {_ASSET} ", t)
+    # any other tag written as one word (p-109, cv204), so its digits never read as a lock number
+    t = re.sub(r"(?<![a-z])([a-z]{1,3})[\-_]?\d{1,4}(?!\d)", lambda m: m.group(0) if m.group(1) in _LOCK_WORDS else f" {_ASSET} ", t)
+    raw = [_BREAK if w in ",;:!?।॥." else w for w in _WORD.findall(t)]
+    # a tag spelt out ("P one zero one")
+    out, i = [], 0
+    while i < len(raw):
+        nums = prefixes.get(raw[i])
+        if nums:
+            j, ds = i + 1, ""
+            while j < len(raw) and (d := _token_digits(raw[j])) is not None:
+                ds, j = ds + d, j + 1
+            if ds and int(ds) in nums:
+                out.append(_ASSET)
+                i = j
+                continue
+        out.append(raw[i])
+        i += 1
+    return out
+
+
+def _lock_numbers(tokens: list[str]) -> set[str]:
+    """Numbers said right next to the word "lock" (before or after it, skipping "number", "ka", "mera"...)."""
+    found = set()
+    for i, tok in enumerate(tokens):
+        if tok not in _LOCK_WORDS:
+            continue
+        for step in (1, -1):
+            j, ds = i + step, []
+            while 0 <= j < len(tokens) and tokens[j] in _FILLERS:
+                j += step
+            while 0 <= j < len(tokens) and (d := _token_digits(tokens[j])) is not None:
+                ds.append(d)
+                j += step
+            if ds:
+                found.add("".join(ds if step > 0 else reversed(ds)))
+    return found
+
+
+def _not_done_yet(tokens: list[str]) -> bool:
+    """A question, or "not yet", around the word "lock" or "isolate"."""
+    for i, tok in enumerate(tokens):
+        if tok not in _LOCK_WORDS and tok not in _ISOLATE_WORDS:
+            continue
+        after = []
+        for t in tokens[i + 1 : i + 5]:
+            if t in (_BREAK, _ZERO):
+                break
+            after.append(t)
+        before = []
+        for t in reversed(tokens[max(0, i - 3) : i]):
+            if t in (_BREAK, _ZERO):
+                break
+            before.append(t)
+        if any(t in _NOT_DONE for t in after) or any(t in _ASKING for t in before):
+            return True
+        if any(pair in _NOT_DONE_PAIRS for pair in zip(after, after[1:])):
+            return True
+    return False
+
+
+def confirms_isolation(lock_number: str, heard: str, assets=None) -> tuple[bool, str]:
+    """The technician said, as done: this lock number next to the word "lock", and a failed try-start.
+    `assets` (the tags in the register) keeps an equipment number from passing as a lock number."""
+    want = _digits(lock_number)
+    tokens = _lockout_tokens(heard, assets)
+    if len(want) < 2 or want not in _lock_numbers(tokens):
+        return False, "the technician has not said this lock number; ask them to say \"lock number\" and their number"
+    if _ZERO not in tokens:
+        return False, "the technician has not confirmed a failed try-start; ask them to try-start and confirm zero energy"
+    if _not_done_yet(tokens):
+        return False, "that sounds like a question or not done yet; ask them to confirm once the lock is on and the try-start failed"
     return True, "ok"
 
 

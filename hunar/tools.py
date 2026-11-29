@@ -80,6 +80,7 @@ class ToolBox:
         self.drafts: dict[str, dict] = {}  # work order id -> {turn, readback_turn}
         self.danger_segments: set[int] = set()  # segments already alerted
         self.dup_warned: dict[str, int] = {}  # asset tag -> model turn when the duplicate warning was given
+        self.step_asset: dict[str, str] = {}  # SOP step id -> the asset it was found for (for SOPs that apply to all)
 
     def declarations(self) -> list[types.FunctionDeclaration]:
         return TOOLS
@@ -137,6 +138,22 @@ class ToolBox:
         self.store.log("asset_blocked", tag=raw)
         return None, {"ok": False, "error": f"no asset '{raw}' in the register; ask the technician to repeat the tag", "known_tags": near}
 
+    @staticmethod
+    def _step_asset(sop: dict, tag: str = "") -> str:
+        """The asset an SOP step is about: the SOP's own asset, else the one it was looked up for."""
+        return sop["applies"] if sop["applies"] != "all" else (tag or "")
+
+    def _step_view(self, sop: dict, st: dict, asset: str) -> dict:
+        """An SOP step as the model and the screen may see it. A step that needs isolation keeps its id
+        (so it can be cited) but not its text, until that asset is isolated in this session."""
+        locked = bool(st["loto"]) and asset not in self.isolated
+        view = {"id": f"{sop['id']}#{st['n']}", "sop": sop["title"], "step": st["n"],
+                "requires_isolation": locked, "text": None if locked else st["text"]}
+        if locked:
+            view["withheld"] = (f"Withheld until {asset or 'the equipment'} is isolated. Tell the technician to isolate at "
+                                "the MCC, apply their personal lock, try-start to verify zero energy, and say their lock number.")
+        return view
+
     def _known_ids(self) -> dict[str, dict]:
         ids = {}
         for sop in self.store.sops.values():
@@ -170,12 +187,11 @@ class ToolBox:
         for score, sop, st in hits[:6]:
             if score <= 0:
                 continue
-            sid = f"{sop['id']}#{st['n']}"
-            turn.offered.add(sid)
-            out.append({
-                "id": sid, "sop": sop["title"], "step": st["n"], "text": st["text"],
-                "requires_isolation": st["loto"] and not (tag and tag in self.isolated),
-            })
+            asset = self._step_asset(sop, tag)
+            view = self._step_view(sop, st, asset)
+            turn.offered.add(view["id"])
+            self.step_asset[view["id"]] = asset
+            out.append(view)
         return {"ok": True, "results": out}
 
     async def _t_search_know_how(self, args, turn):
@@ -202,10 +218,10 @@ class ToolBox:
         for i in ids:
             item = known[i]
             if item["kind"] == "sop":
-                applies = item["sop"]["applies"]
-                cards.append({"kind": "sop", "id": i, "title": item["sop"]["title"], "step": item["step"]["n"],
-                              "text": item["step"]["text"],
-                              "requires_isolation": item["step"]["loto"] and applies not in self.isolated})
+                sop = item["sop"]
+                view = self._step_view(sop, item["step"], self._step_asset(sop, self.step_asset.get(i, "")))
+                cards.append({"kind": "sop", "id": i, "title": sop["title"], "step": view["step"],
+                              "text": view["text"], "requires_isolation": view["requires_isolation"]})
             elif item["kind"] == "history":
                 cards.append({"kind": "history", **item["history"]})
             else:
@@ -256,6 +272,9 @@ class ToolBox:
         asset, err = self._asset(args.get("asset_tag"))
         if err:
             return err
+        if sop["applies"] not in ("all", asset["tag"]):
+            self.store.log("steps_blocked", asset=asset["tag"], sop=sop["id"], reason="sop for another asset")
+            return {"ok": False, "error": f"{sop['id']} is for {sop['applies']}, not {asset['tag']}; use the SOP for this asset"}
         isolated = asset["tag"] in self.isolated
         steps, withheld = [], 0
         for st in sop["steps"]:
@@ -264,6 +283,7 @@ class ToolBox:
                 continue
             sid = f"{sop['id']}#{st['n']}"
             turn.offered.add(sid)
+            self.step_asset[sid] = asset["tag"]
             steps.append({"id": sid, "n": st["n"], "text": st["text"], "isolation_step": st["isolate"]})
         result = {"ok": True, "sop": sop["title"], "steps": steps}
         if withheld:
@@ -283,11 +303,15 @@ class ToolBox:
         if not allowed:
             return self._blocked(why, asset=asset["tag"])
         lock = str(args.get("lock_number", ""))
-        heard = turn.open.text + " " + " ".join(s.text for s in list(turn.closed)[-2:])
-        ok, reason = gates.confirms_isolation(lock, heard)
+        # Only the technician's last two utterances count, and words that already confirmed one lock-out don't count again.
+        recent = [s for s in turn.segments() if s.text.strip()][-2:]
+        fresh = [s for s in recent if not s.confirmed_isolation]
+        ok, reason = gates.confirms_isolation(lock, " . ".join(s.text for s in fresh), self.store.assets)
         if not ok:
             self.store.log("isolation_blocked", asset=asset["tag"], reason=reason)
             return {"ok": False, "error": reason}
+        for s in fresh:
+            s.confirmed_isolation = True
         digits = gates.digits_spoken(lock) or lock
         self.isolated[asset["tag"]] = digits
         self.store.log("isolation_confirmed", asset=asset["tag"], lock=digits)

@@ -20,6 +20,7 @@ class Segment:
     text: str = ""
     pcm: bytearray = field(default_factory=bytearray)
     after_turn: int = 0  # how many model turns had finished when this person started speaking
+    confirmed_isolation: bool = False  # these words already confirmed one lock-out; they can't confirm another
 
 
 @dataclass

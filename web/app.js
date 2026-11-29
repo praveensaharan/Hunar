@@ -109,7 +109,7 @@ function onFloorMessage(m) {
             <p><b>${esc(c.problem)}</b></p><p>Found: ${esc(c.finding)}. Fix: ${esc(c.action)}.</p><small>closed by ${esc(c.closed_by)}</small>`, "history");
         } else if (c.kind === "sop") {
           addCard(`<div class="kind">SOP <span class="mono">${esc(c.id)}</span>${c.requires_isolation ? '<span class="tag lock">needs isolation</span>' : ""}</div>
-            <p><b>Step ${c.step}.</b> ${esc(c.text)}</p><small>${esc(c.title)}</small>`, "sop");
+            <p><b>Step ${c.step}.</b> ${c.text == null ? "<i>Withheld until this equipment is isolated and the lock number is said.</i>" : esc(c.text)}</p><small>${esc(c.title)}</small>`, "sop");
         } else {
           const li = addCard(khCard(c), "kh");
           if (c.clip) floor.pendingClip = [c.clip, li.querySelector(".play")];
