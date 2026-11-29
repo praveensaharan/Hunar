@@ -559,7 +559,7 @@
         <p class="cmp-swipe">Swipe the table sideways to see every category.</p>
         <div class="cmp-key"><span><span class="mk y"><i data-i="check"></i></span>Typically yes</span><span><span class="mk p"></span>Partly</span><span><span class="mk n"><i data-i="minus"></i></span>No public evidence found</span></div>
         <div class="cmp-honest">
-          <div data-reveal><h3>Where others are ahead</h3><p>CMMS suites already block a work order until an isolation permit is approved, and run assets and spares at plant scale. Hunar is a voice layer for the floor; its roadmap connects to Jira first, then to the plant’s CMMS.</p></div>
+          <div data-reveal><h3>Where others are ahead</h3><p>CMMS suites already block a work order until an isolation permit is approved, and run assets and spares at plant scale. Hunar is a voice layer for the floor: it already raises work orders in Jira Cloud, and the plant’s CMMS is next.</p></div>
           <div data-reveal style="--d:.06s"><h3>Voice alone isn’t new</h3><p>Some CMMS apps already fill a work order by voice and confirm it on screen. Hunar’s difference is the spoken read-back with the asset tag, and a yes heard in the technician’s own words.</p></div>
           <div data-reveal style="--d:.12s"><h3>What we add to Gemini</h3><p>The languages come from Gemini Live. What Hunar adds is the gates: code that holds the steps, checks the yes and stops the job, in whichever language it was said.</p></div>
         </div>
@@ -595,9 +595,10 @@
             <div class="core-gates" aria-label="Gates"><span>find_asset</span><span>check_sources</span><span>confirms_isolation</span><span>danger_words</span><span>is_yes</span><span>read_back_spoken</span><span>check_quote</span><span>says_cancel</span><span>can_isolate</span><span>order_route</span><span>can_approve</span></div>
           </div>
           <div class="map-col">
-            <h3>Google Cloud</h3>
+            <h3>Cloud services</h3>
             <div class="m-card model"><b><i data-i="spark"></i>Gemini 3.8 Live</b><span>listens, talks and picks the tools; native audio with transcription both ways</span><small>sees the audio, transcripts and tool results; approves nothing</small></div>
             <div class="m-card"><b><i data-i="globe"></i>Vertex AI, asia-south1</b><span>Mumbai, close to Indian plants; Application Default Credentials</span><small>no API key in the repo</small></div>
+            <div class="m-card"><b><i data-i="wrench"></i>Jira Cloud</b><span>a raised work order becomes a Task; cancelling closes it</span><small>sees the order, never the audio</small></div>
             <div class="m-card next"><b><i data-i="search"></i>Agent Search</b><span>Vertex AI Search over the SOPs in Cloud Storage, in place of word overlap</span><small>planned for Dec 1 to 6</small></div>
             <div class="m-card next"><b><i data-i="shield"></i>Model Armor</b><span>on tool inputs and outputs</span><small>planned for Dec 1 to 6</small></div>
           </div>
@@ -624,7 +625,7 @@
         </div>
         <div class="runs" data-reveal>
           <div class="run run-h"><span></span><span>Command</span><span>What it checks</span><span>Last result</span></div>
-          <div class="run"><span class="ok-dot"><i data-i="check"></i></span><code>pytest -q</code><p>44 offline tests: tags, Hindi and Tamil digits, yes and no, danger words, cross-script quotes, roles, the lock-out gate, withheld steps, citations, duplicates and approvals.</p><span class="res"><span class="tag ok">pass</span><small>2026-11-29</small></span></div>
+          <div class="run"><span class="ok-dot"><i data-i="check"></i></span><code>pytest -q</code><p>54 offline tests: tags, Hindi and Tamil digits, yes and no, danger words, cross-script quotes, roles, the lock-out gate, withheld steps, citations, duplicates, approvals and Jira work orders.</p><span class="res"><span class="tag ok">pass</span><small>2026-11-29</small></span></div>
           <div class="run"><span class="ok-dot"><i data-i="check"></i></span><code>scripts/live_e2e.py --noise 0.03</code><p>Real Gemini Live, Hinglish over pump noise: a cited answer, lock-out with lock 47, a read-back and “haan”, a finding, a duplicate, a danger stop and a blocked trainee.</p><span class="res"><span class="tag ok">pass</span><small>first word about <span data-count="1.9" data-dec="1">1.9</span> s (p50), cited answer 2.5 to 4.2 s, on 2026-11-23</small></span></div>
           <div class="run"><span class="ok-dot"><i data-i="check"></i></span><code>scripts/browser_check.py</code><p>The real UI in headless Chromium, with a fake microphone playing the whole script.</p><span class="res"><span class="tag ok">pass</span><small>2026-11-23</small></span></div>
         </div>
@@ -647,7 +648,7 @@
     <section class="sec" id="roadmap" data-theme="light" data-time="12:00" aria-labelledby="road-title">
       <div class="wrap">
         <div class="sec-head" data-reveal>
-                    <h2 id="road-title">Live now. Jira next. <span class="soft">The plant’s CMMS after.</span></h2>
+                    <h2 id="road-title">Jira today. <span class="soft">The plant’s CMMS next.</span></h2>
         </div>
         <div class="road" data-reveal>
           <div class="road-line" aria-hidden="true"><b></b></div>
@@ -660,13 +661,13 @@
               <li>Work orders by read-back and “haan”, with duplicates, corrections and cancel</li>
               <li>Danger stop, escalation and four roles</li>
               <li>Findings captured with the speaker’s own clip</li>
+              <li>Raised work orders created in Jira Cloud</li>
             </ul>
           </div>
           <div class="phase">
             <div class="ph-h"><b>Next</b><small>Dec 1 to 6</small></div>
             <ul>
               <li>Agent Search (Vertex AI Search) over the SOPs</li>
-              <li>Real work orders in Jira Cloud</li>
               <li>An ADK agent on Agent Runtime, with Memory Bank</li>
               <li>Approvals inside the Gemini Enterprise app</li>
               <li>Model Armor on tool inputs and outputs</li>
