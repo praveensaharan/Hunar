@@ -43,6 +43,54 @@ def test_isolation_needs_lock_number_and_zero_energy():
     assert not gates.confirms_isolation("47", "")[0]
 
 
+def test_isolation_accepts_natural_confirmations():
+    for heard in (
+        "Lock 47 laga diya, try-start nahi chala.",
+        "Lock number 47 laga diya, try start kiya, start nahi hua",
+        "lock 47, try start nahi chala, ab kya karun",  # a follow-up question after the confirmation is fine
+        "47 number ka lock laga diya, start nahi hua",
+        "naalu ezhu lock pottachu, start aagala",
+        "Lock number चार सात लगा दिया, try start किया, start नहीं हुआ।",
+        "P-101 isolate kar diya, lock 47 lagaya, try start kiya par start nahi hua",
+    ):
+        assert gates.confirms_isolation("47", heard, ASSETS)[0], heard
+
+
+def test_isolation_refuses_questions_and_not_done_yet():
+    for lock, heard in (
+        ("101", "P-101 ko isolate kaise karun?"),
+        ("12", "ek do minute ruko, abhi isolate nahi kiya"),
+        ("47", "lock 47 abhi nahi lagaya, start nahi hua"),
+        ("47", "lock 47 lagaun? start nahi ho raha"),
+        ("47", "abhi lock 47 lagana hai, phir try start karunga"),
+        ("47", "lock 47 laga diya, isolate nahi kiya, start nahi hua"),
+        ("47", "how do I isolate, my lock is 47, the pump did not start"),
+    ):
+        assert not gates.confirms_isolation(lock, heard, ASSETS)[0], heard
+
+
+def test_isolation_lock_number_is_not_the_asset_number():
+    for heard in ("P-101 vibration, start nahi hua",
+                  "P-101 ka lock laga diya, try start nahi chala",
+                  "P one zero one ka lock laga diya, start nahi hua"):
+        assert not gates.confirms_isolation("101", heard, ASSETS)[0], heard
+    # a lock that happens to share digits with the asset is fine when said as the lock
+    assert gates.confirms_isolation("101", "P-101 pe lock 101 laga diya, start nahi hua", ASSETS)[0]
+
+
+def test_isolation_lock_number_must_match_exactly():
+    assert not gates.confirms_isolation("47", "lock 147 laga diya, start nahi hua", ASSETS)[0]
+    assert not gates.confirms_isolation("4", "lock 4 laga diya, start nahi hua", ASSETS)[0]  # too short to trust
+    assert gates.confirms_isolation("char saat", "lock 47 laga diya, start nahi hua", ASSETS)[0]
+
+
+def test_isolation_needs_a_failed_try_start():
+    for heard in ("lock 47 laga diya", "lock 47 laga diya, try start karunga", "lock 47 laga diya, zero energy check karna hai",
+                  "maine lock 47 dala hai", "lock 47 laga do, abhi start nahi karna"):
+        assert not gates.confirms_isolation("47", heard, ASSETS)[0], heard
+    assert gates.confirms_isolation("47", "lock 47 laga diya, zero energy confirmed", ASSETS)[0]
+
+
 def test_sources_must_be_known_and_offered():
     assert gates.check_sources(["A"], {"A"}, {"A"})[0]
     assert not gates.check_sources([], {"A"}, {"A"})[0]

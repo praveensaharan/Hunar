@@ -10,7 +10,7 @@ step on a live machine until the lock-out is confirmed in the technician's own w
 <p align="center">
   <img alt="Runs on Gemini 3.8 Live" src="https://img.shields.io/badge/runs%20on-Gemini%203.8%20Live-0a0a0a">
   <img alt="Vertex AI, asia-south1" src="https://img.shields.io/badge/Vertex%20AI-asia--south1-0a0a0a">
-  <img alt="29 tests" src="https://img.shields.io/badge/tests-29%20passing-0a0a0a">
+  <img alt="43 tests" src="https://img.shields.io/badge/tests-43%20passing-0a0a0a">
   <img alt="Live end-to-end: pass" src="https://img.shields.io/badge/live%20e2e-pass-0a0a0a">
   <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-0a0a0a">
 </p>
@@ -27,7 +27,7 @@ Measured on 2026-11-23 on real Gemini Live, in Hinglish over pump noise (`script
 | Time to an answer with its sources cited, across runs | **2.5–4.2 s** |
 | Tools the model can call, each behind a check in code | **14** |
 | Roles with their own limits | **4** |
-| Offline tests (no network, no key) | **29 passing** |
+| Offline tests (no network, no key) | **43 passing** |
 | Live end-to-end run, and the real UI in headless Chromium | **pass** |
 
 The test voices are Gemini TTS. The numbers for a native speaker on a real floor are still to be measured (see
@@ -58,7 +58,7 @@ Every row below has been verified live (see [Quality and tests](#quality-and-tes
 |---|---|---|
 | **Ask** | The technician speaks. Gemini 3.8 Live (Vertex AI, asia-south1 Mumbai) answers in the same language, starting with a short "haan, dekhta hoon" | — |
 | **Know** | `research` checks the asset tag and returns SOP steps, seniors' approved tips and **past work orders** in one round trip. `cite` then shows them on screen, and Ramesh-ji's own recording plays | The tag must be in the register. Only approved tips are searchable. Cited ids must have come back from a search |
-| **Stay safe** | `get_steps` walks the procedure. `confirm_isolation` records the lock | Steps on a live asset are withheld until the technician says their lock number and that the try-start failed |
+| **Stay safe** | `get_steps` walks the procedure. `confirm_isolation` records the lock | Steps on a live asset are withheld until the technician says their lock number and that the try-start failed. Before that, searches and citation cards carry the step's number but not its text |
 | **Danger stop** | "Burning", "spark", "dhuan", "current laga" and similar words stop the job | Detected in code on the transcript, before the model answers. It alerts the senior and supervisor and tells the model to give a stop order |
 | **Hand-off** | `escalate_to_senior` when nothing approved answers, or the technician asks for help | It doesn't page twice if a danger alert already went out |
 | **Act** | `check_spares`, `draft_work_order`, then a read-back, then `confirm_work_order` | The model must say the asset tag aloud, *then* the technician must say yes (haan, sari, ஆமா…) with no "nahi" or "ruko" |
@@ -141,7 +141,7 @@ sequenceDiagram
 | The asset tag is real | `gates.find_asset` | Any tool call on a tag that isn't in the register. The model is told to ask again |
 | Answers cite real sources | `gates.check_sources`, in `cite` | Ids that no search returned in this session |
 | Only approved know-how | `store.approved()`, in `search_know_how` | Pending or rejected tips never reach the model |
-| Lock-out before live steps | `gates.confirms_isolation` and `roles.can_isolate`, in `confirm_isolation` and `get_steps` | Steps marked for isolation, until the technician says their lock number and that the try-start failed |
+| Lock-out before live steps | `gates.confirms_isolation` and `roles.can_isolate`, in `confirm_isolation`; the withheld step text in `research`, `search_sop`, `cite` and `get_steps` | The text of steps marked for isolation, spoken or on screen, until the technician says, as done, "lock" with their lock number and that the try-start failed, in their last two utterances. A question, "not yet", the machine's own number, a number that only contains the lock number, or words that already confirmed another lock-out don't count. `get_steps` also refuses an SOP written for a different machine |
 | Read-back, then yes | `gates.read_back_spoken` when a turn completes, then `gates.is_yes`, in `confirm_work_order` | An order the technician didn't hear read back and agree to |
 | No duplicates | `store.open_orders`, in `draft_work_order` | A second open order on the same asset, unless the technician answered the warning |
 | Cancel in their own words | `gates.says_cancel`, in `cancel_work_order` | Cancelling without the technician's own cancel words |
@@ -268,11 +268,11 @@ lists the settings. Nothing is required when Application Default Credentials are
 
 ## Quality and tests
 
-| Command | What it checks | Last result (2026-11-23) |
+| Command | What it checks | Last result |
 |---|---|---|
-| `.venv/bin/python -m pytest -q` | 29 offline tests: tags, Hindi and Tamil digits, yes and no, danger and cancel words, cross-script quotes, roles, the LOTO gate, the citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, the danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset | pass |
-| `.venv/bin/python scripts/live_e2e.py --noise 0.03` | Real Gemini Live, Hinglish over pump noise. Ask (cites SOP + tip + past order), steps, LOTO with lock 47, spares, work order read-back, "haan", learning captured, duplicate caught, danger stop. Then a trainee session blocked from LOTO on P-101 | **PASS.** First word about 1.9 s (p50). A cited answer took 2.5–4.2 s across runs |
-| `.venv/bin/python scripts/browser_check.py --noise 0.03` | The real UI in headless Chromium, with a fake mic playing the whole script | **PASS** |
+| `.venv/bin/python -m pytest -q` | 43 offline tests: tags, Hindi and Tamil digits, yes and no, danger and cancel words, cross-script quotes, roles, the LOTO gate (questions, "not yet", the machine's own number, reused words, the last two utterances), isolation steps withheld from searches and citation cards, the citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, the danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset | pass (2026-11-27) |
+| `.venv/bin/python scripts/live_e2e.py --noise 0.03` | Real Gemini Live, Hinglish over pump noise. Ask (cites SOP + tip + past order), steps, LOTO with lock 47, spares, work order read-back, "haan", learning captured, duplicate caught, danger stop. Then a trainee session blocked from LOTO on P-101 | **PASS** (2026-11-23, before the lock-out changes of 11-27). First word about 1.9 s (p50). A cited answer took 2.5–4.2 s across runs |
+| `.venv/bin/python scripts/browser_check.py --noise 0.03` | The real UI in headless Chromium, with a fake mic playing the whole script | **PASS** (2026-11-23, before the lock-out changes of 11-27) |
 
 The offline tests run the real bridge against `tests/fakes.py`, a scripted stand-in for Gemini Live passed in through
 `create(live_client=...)`.
@@ -281,8 +281,9 @@ The test voices are Gemini TTS, for testing only. **The demo needs a native Hind
 will hear fake Hinglish at once.
 
 **Known live behaviour:**
-- The model sometimes answers "steps batao" from SOP steps it already has, instead of calling `get_steps`. The
-  lock-out gate still holds.
+- Until 2026-11-27 the model sometimes answered "steps batao" from SOP steps a search had already returned,
+  instead of calling `get_steps`. Searches and citation cards no longer carry the text of steps that need
+  isolation, so this can't give away an isolation step any more. Not yet re-checked live.
 - The acknowledgement before tools isn't always spoken first.
 
 ## Safety and privacy
@@ -372,7 +373,7 @@ web/
   index.html    the app: Floor, Approvals and Ops (app.js, audio.js, style.css)
   img/          the logo and the architecture diagram
 seed/           sample plant data: assets, SOPs, spares, past work orders, people, two seed tips
-tests/          29 offline tests; fakes.py is a scripted stand-in for Gemini Live
+tests/          43 offline tests; fakes.py is a scripted stand-in for Gemini Live
 scripts/        live_e2e.py and browser_check.py (end-to-end), build_deck.py (the submission deck)
 docs/           the submission deck and PDF, the form answers (SUBMISSION.md) and the plan (PLAN.md)
 ```
