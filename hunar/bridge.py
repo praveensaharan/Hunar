@@ -9,6 +9,11 @@ Messages from the browser:  {"t": "a", "d": b64 pcm16k} | {"t": "v", "d": b64 jp
                             {"t": "text", "text": ...} | {"t": "nudge"} | {"t": "stop"}
 Messages to the browser:    status, audio, in, out, tool, latency, interrupted, turn_end,
                             error, plus tool events (claim, citation, routed, uncited).
+
+A new question supersedes the one before it. When the person talks over an answer,
+that answer ends there; what they say next is a new question, and sources found
+for the old one can't be cited for it. Tool calls Gemini cancels because of the
+interruption give back the sources they found.
 """
 
 from __future__ import annotations
@@ -69,6 +74,8 @@ class LiveBridge:
         self.last_model_end = 0.0
         self.exchange_end: float | None = None  # when the person finished the question being answered
         self.await_grounded = False  # a citation passed; the next audio is the grounded answer
+        self.cut = False  # the person talked over the answer; it was closed then, not at turn_complete
+        self.call_offers: dict[str, dict[str, int | None]] = {}  # tool call id -> sources it offered (and what they were before)
         self.in_bytes = 0  # audio sent to Gemini (16 kHz)
         self.out_bytes = 0  # audio received (24 kHz)
 
@@ -196,6 +203,8 @@ class LiveBridge:
         if m.go_away:
             self.goaway = True
             return
+        if m.tool_call_cancellation and m.tool_call_cancellation.ids:
+            self._cancelled(m.tool_call_cancellation.ids)
         if m.tool_call and m.tool_call.function_calls:
             self._mark_turn_start()
             responses = [await self._tool(fc) for fc in m.tool_call.function_calls]
@@ -204,7 +213,10 @@ class LiveBridge:
         if not sc:
             return
         if sc.input_transcription and sc.input_transcription.text:
+            question = self.turn.question
             self.turn.add_heard(sc.input_transcription.text)
+            if self.turn.question != question:  # a new question: the last one's citation doesn't time this answer
+                self.await_grounded = False
             await self.emit({"t": "in", "text": sc.input_transcription.text})
             for ev in getattr(self.toolbox, "on_heard", lambda _t: [])(self.turn):
                 if ev["t"] == "_say":  # code-detected danger: tell the model now, not after it finishes
@@ -232,8 +244,16 @@ class LiveBridge:
         if sc.interrupted:
             self.model_speaking = False
             await self.emit({"t": "interrupted"})
+            # The person talked over the answer. Gemini drops the rest of it, so close the turn now:
+            # what they say next starts a new question instead of joining the old one.
+            if not self.cut:
+                await self._turn_complete()
+                self.cut = True
         if sc.turn_complete:
-            await self._turn_complete()
+            # After a cut, Gemini's turn_complete for the cut answer has nothing left to close.
+            if not (self.cut and not self.turn.model_text and not self.turn.tools and not self.spoke_this_turn):
+                await self._turn_complete()
+            self.cut = False
 
     def _mark_turn_start(self) -> None:
         self.turn_started = True
@@ -272,14 +292,31 @@ class LiveBridge:
             self.last_model_end = time.time()
         self.spoke_this_turn = False
 
+    def _cancelled(self, ids: list[str]) -> None:
+        """Gemini cancelled these calls (the person talked over them): their sources can't be cited."""
+        for cid in ids:
+            for sid, before in self.call_offers.pop(cid, {}).items():
+                if before is None:
+                    self.turn.offered.pop(sid, None)
+                else:
+                    self.turn.offered[sid] = before
+        self.store.log("tool_cancelled", ids=list(ids))
+
     async def _tool(self, fc: types.FunctionCall) -> types.FunctionResponse:
         name, args = fc.name or "", dict(fc.args or {})
         self.turn.add_tool(name)
+        before = dict(self.turn.offered)
         try:
             result: dict[str, Any] = await self.toolbox.handle(name, args, self.turn)
         except Exception as e:
             log.exception("tool %s failed", name)
             result = {"ok": False, "error": f"tool failed: {type(e).__name__}"}
+        offered = {sid: before.get(sid) for sid, q in self.turn.offered.items() if before.get(sid) != q}
+        if offered and fc.id:
+            self.call_offers[fc.id] = offered
+            if len(self.call_offers) > 32:  # only calls still in flight can be cancelled
+                self.call_offers.pop(next(iter(self.call_offers)))
+        self.turn.tool_done(name, result.get("ok") is not False)
         events = result.pop("_events", [])
         if result.pop("_grounded", False):
             self.await_grounded = True

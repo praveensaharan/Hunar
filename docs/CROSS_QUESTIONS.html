@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>Hunar Cross-Questions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500&family=Noto+Sans+Tamil:wght@400;500&display=swap">
+<style>
+/* Layout: one 1040px reading column under a sticky section bar. Reference sections first, then the Q&A drill list.
+   Follows Hunar's own product page: Geist, zinc greys, black for the brand, colour only for status. */
+:root {
+  --ink: #0a0a0a; --body: #3f3f46; --muted: #71717a; --faint: #a1a1aa;
+  --bg: #fafafa; --surface: #ffffff; --sunk: #f4f4f5; --line: #e4e4e7; --line-strong: #d4d4d8;
+  --ok: #067647; --ok-soft: #ecfdf3; --watch: #b54708; --watch-soft: #fffaeb; --urgent: #b42318; --urgent-soft: #fef3f2;
+  --pitch-bg: #0a0a0a; --pitch-fg: #fafafa; --pitch-muted: #a1a1aa; --pitch-line: #27272a;
+  --font: "Geist", "Noto Sans Devanagari", "Noto Sans Tamil", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --r: 8px; --r-lg: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: #fafafa; --body: #d4d4d8; --muted: #a1a1aa; --faint: #71717a;
+    --bg: #0b0b0c; --surface: #141417; --sunk: #1c1c20; --line: #27272a; --line-strong: #3f3f46;
+    --ok: #47cd89; --ok-soft: rgba(7, 148, 85, .16); --watch: #fdb022; --watch-soft: rgba(220, 104, 3, .16);
+    --urgent: #f97066; --urgent-soft: rgba(217, 45, 32, .16);
+    --pitch-bg: #1c1c20; --pitch-fg: #fafafa; --pitch-muted: #a1a1aa; --pitch-line: #3f3f46;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ink: #fafafa; --body: #d4d4d8; --muted: #a1a1aa; --faint: #71717a;
+  --bg: #0b0b0c; --surface: #141417; --sunk: #1c1c20; --line: #27272a; --line-strong: #3f3f46;
+  --ok: #47cd89; --ok-soft: rgba(7, 148, 85, .16); --watch: #fdb022; --watch-soft: rgba(220, 104, 3, .16);
+  --urgent: #f97066; --urgent-soft: rgba(217, 45, 32, .16);
+  --pitch-bg: #1c1c20; --pitch-fg: #fafafa; --pitch-muted: #a1a1aa; --pitch-line: #3f3f46;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; -webkit-font-smoothing: antialiased; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.6 var(--font); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+h1, h2, h3, p, ul, ol { margin: 0; }
+h1, h2, h3 { text-wrap: balance; letter-spacing: -.02em; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+a:hover { text-decoration-color: currentColor; }
+code { font-family: var(--mono); font-size: .86em; background: var(--sunk); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; overflow-wrap: anywhere; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+
+.wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* sticky section bar */
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.bar .wrap { display: flex; align-items: center; gap: 20px; height: 52px; }
+.brand { display: flex; align-items: baseline; gap: 6px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
+.brand .deva { font: 500 13px/1 "Noto Sans Devanagari", var(--font); color: var(--muted); }
+.bar nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.bar nav::-webkit-scrollbar { display: none; }
+.bar nav a { flex: none; padding: 6px 10px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--muted); text-decoration: none; }
+.bar nav a:hover { color: var(--ink); background: var(--sunk); }
+
+/* hero */
+header.top { padding-block: 48px 32px; }
+.eyebrow { font: 500 12px/1 var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+header.top h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.1; font-weight: 600; margin-top: 14px; max-width: 18ch; }
+header.top .lede { margin-top: 14px; color: var(--body); max-width: 64ch; font-size: 16px; }
+.nums { margin-top: 28px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; }
+.nums div { padding: 14px 16px; border-left: 1px solid var(--line); min-width: 0; }
+.nums div:first-child { border-left: 0; }
+.nums b { display: block; font-size: 22px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.nums span { display: block; font-size: 12px; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+@media (max-width: 760px) {
+  .nums { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .nums div:nth-child(4) { border-left: 0; }
+  .nums div:nth-child(n+4) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 420px) {
+  .nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nums div { border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
+  .nums div:nth-child(odd) { border-left: 0; }
+  .nums div:nth-child(-n+2) { border-top: 0; }
+}
+
+/* sections */
+section { padding-block: 40px; border-top: 1px solid var(--line); }
+.sec-head { display: grid; gap: 8px; margin-bottom: 24px; }
+.sec-head h2 { font-size: 26px; font-weight: 600; line-height: 1.2; }
+.sec-head p { color: var(--body); max-width: 68ch; }
+h3 { font-size: 16px; font-weight: 600; }
+
+/* pitch */
+.pitch-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 820px) { .pitch-grid { grid-template-columns: minmax(0, 1fr); } }
+.pitch { background: var(--pitch-bg); color: var(--pitch-fg); border-radius: var(--r-lg); padding: 28px; display: grid; gap: 16px; }
+.pitch .eyebrow { color: var(--pitch-muted); }
+.pitch p { font-size: 17px; line-height: 1.6; }
+.pitch .rule { border-top: 1px solid var(--pitch-line); padding-top: 14px; font-size: 14px; color: var(--pitch-muted); }
+.pitch .rule b { color: var(--pitch-fg); font-weight: 600; }
+.rules { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 22px; display: grid; gap: 12px; }
+.rules ol { padding-left: 20px; display: grid; gap: 10px; color: var(--body); font-size: 14px; }
+.rules li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+.rules li b { color: var(--ink); font-weight: 600; }
+
+/* tables */
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-top: 1px solid var(--line); }
+thead th { border-top: 0; font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: .02em; background: var(--sunk); white-space: nowrap; }
+td { color: var(--body); }
+td:first-child { color: var(--ink); font-weight: 500; }
+td.why { min-width: 260px; }
+.stack td:nth-child(2) { min-width: 220px; }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 999px; font: 500 12px/1 var(--font); white-space: nowrap; }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.pill.built { color: var(--ok); background: var(--ok-soft); }
+.pill.planned { color: var(--watch); background: var(--watch-soft); }
+.pill.gap { color: var(--urgent); background: var(--urgent-soft); }
+
+/* flow */
+.flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); margin-bottom: 20px; overflow: hidden; }
+.flow div { padding: 18px 20px; border-left: 1px solid var(--line); min-width: 0; }
+.flow div:first-child { border-left: 0; }
+.flow b { display: block; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.flow span { display: block; margin-top: 4px; font-size: 13.5px; color: var(--body); }
+.flow .who { font: 500 11px/1 var(--mono); color: var(--muted); letter-spacing: .04em; text-transform: uppercase; margin-bottom: 8px; }
+@media (max-width: 640px) { .flow { grid-template-columns: minmax(0, 1fr); } .flow div { border-left: 0; border-top: 1px solid var(--line); } .flow div:first-child { border-top: 0; } }
+
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.card p { font-size: 14px; color: var(--body); }
+.card .matters { font-size: 13.5px; color: var(--ink); }
+.card .ref { font: 400 12px/1.4 var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+
+/* differentiation */
+.position { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px 22px; margin-bottom: 20px; font-size: 16px; line-height: 1.55; }
+.position b { font-weight: 600; }
+.sub { margin-block: 28px 12px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sub p { color: var(--muted); font-size: 13px; }
+.matrix th:not(:first-child), .matrix td:not(:first-child) { text-align: center; }
+.matrix thead th { white-space: normal; min-width: 96px; line-height: 1.3; vertical-align: bottom; }
+.matrix thead th:first-child { min-width: 170px; }
+.matrix tr.us td { background: var(--sunk); }
+.matrix tr.us td:first-child { font-weight: 600; }
+.m { font-size: 15px; line-height: 1; }
+.m.full { color: var(--ink); }
+.m.part { color: var(--muted); }
+.m.none { color: var(--faint); }
+.legend { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+
+/* Q&A */
+.tools { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 52px); z-index: 4; background: var(--bg); padding-block: 12px; display: grid; gap: 10px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip { font: 500 13px/1 var(--font); height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--body); cursor: pointer; }
+.chip:hover { border-color: var(--line-strong); color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.search { flex: 1 1 220px; min-width: 0; height: 34px; padding: 0 12px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 400 14px var(--font); }
+.search::placeholder { color: var(--faint); }
+.btn { height: 34px; padding: 0 12px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 500 13px var(--font); cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: var(--line-strong); }
+.meta { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.meta b { color: var(--ink); font-weight: 600; }
+
+.qa { border-bottom: 1px solid var(--line); }
+.qa summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 14px 4px; }
+.qa summary::-webkit-details-marker { display: none; }
+.qa summary:hover .qt { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.qn { font: 500 12px/1 var(--mono); color: var(--faint); font-variant-numeric: tabular-nums; }
+.qt { font-size: 15.5px; font-weight: 500; line-height: 1.45; }
+.tag { font: 500 11.5px/1 var(--font); color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; white-space: nowrap; }
+.qa.done .qt { color: var(--muted); }
+.qa.done .qn::after { content: " ✓"; color: var(--ok); }
+.ans { padding: 0 4px 18px 48px; display: grid; gap: 10px; max-width: 760px; }
+.ans p, .ans li { color: var(--body); font-size: 14.5px; }
+.ans ul { padding-left: 18px; display: grid; gap: 4px; }
+.ans .push { border-left: 2px solid var(--line-strong); padding-left: 12px; }
+.ans .push b, .ans .avoid b { color: var(--ink); font-weight: 600; }
+.ans .avoid { border-left: 2px solid var(--urgent); padding-left: 12px; }
+.got { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; width: fit-content; }
+.got input { width: 16px; height: 16px; accent-color: var(--ok); margin: 0; }
+@media (max-width: 560px) { .qa summary { grid-template-columns: 28px minmax(0, 1fr); } .qa summary .tag { grid-column: 2; justify-self: start; } .ans { padding-left: 4px; } }
+.empty { padding: 28px 4px; color: var(--muted); }
+
+/* gaps */
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 720px) { .two { grid-template-columns: minmax(0, 1fr); } }
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px; display: grid; gap: 12px; align-content: start; }
+.list ul { display: grid; gap: 10px; padding: 0; list-style: none; }
+.list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 14px; color: var(--body); }
+.list li b { color: var(--ink); font-weight: 600; }
+
+.sources { columns: 2 320px; column-gap: 32px; font-size: 13px; color: var(--body); padding-left: 18px; }
+.sources li { break-inside: avoid; margin-bottom: 6px; }
+.sources .grp { list-style: none; margin-left: -18px; font: 500 11.5px/1 var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-top: 14px; margin-bottom: 8px; }
+.sources .grp:first-child { margin-top: 0; }
+footer { padding-block: 28px 56px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+
+/* architecture diagram */
+.arch { margin: 0; }
+.arch-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); padding: 16px; }
+.arch svg { display: block; width: 100%; min-width: 780px; height: auto; }
+.arch text { font-family: var(--font); }
+.arch .bx { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.2; }
+.arch .srv { fill: var(--sunk); stroke: var(--line-strong); stroke-width: 1.2; }
+.arch .ext { fill: var(--ink); }
+.arch .gate { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 1.6; }
+.arch .warn { fill: var(--urgent-soft); stroke: var(--urgent); stroke-width: 1.4; }
+.arch .plan { fill: var(--surface); stroke: var(--faint); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.arch .ln { fill: none; stroke: var(--body); stroke-width: 1.3; }
+.arch .ln-w { fill: none; stroke: var(--urgent); stroke-width: 1.4; }
+.arch .mk { fill: var(--body); }
+.arch .mk-w { fill: var(--urgent); }
+.arch .t { fill: var(--ink); font-size: 13.5px; font-weight: 600; }
+.arch .s { fill: var(--muted); font-size: 11.5px; }
+.arch .lb { fill: var(--body); font-size: 11px; font-weight: 500; }
+.arch .lb-w { fill: var(--urgent); font-size: 11px; font-weight: 600; }
+.arch .et { fill: var(--bg); font-size: 13.5px; font-weight: 600; }
+.arch .es { fill: var(--faint); font-size: 11.5px; }
+.arch .h { fill: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .08em; }
+.arch figcaption { margin-top: 12px; color: var(--body); font-size: 14px; max-width: 76ch; }
+.paths { margin-top: 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 640px) { .paths { grid-template-columns: minmax(0, 1fr); } }
+.paths div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px 18px; display: grid; gap: 6px; min-width: 0; }
+.paths b { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.paths b::before { content: ""; width: 18px; height: 0; border-top: 2px solid var(--body); flex: none; }
+.paths .p-safe b::before { border-top-color: var(--urgent); }
+.paths .p-gate b::before { border-top-color: var(--ok); }
+.paths p { font-size: 14px; color: var(--body); }
+</style>
+
+<div class="bar">
+  <div class="wrap">
+    <div class="brand">Hunar <span class="deva">हुनर</span></div>
+    <nav aria-label="Sections">
+      <a href="#pitch">Pitch</a>
+      <a href="#stack">Tech stack</a>
+      <a href="#arch">Architecture</a>
+      <a href="#hood">Under the hood</a>
+      <a href="#different">How we differ</a>
+      <a href="#questions">Cross-questions</a>
+      <a href="#gaps">Gaps</a>
+      <a href="#sources">Sources</a>
+    </nav>
+  </div>
+</div>
+
+<main class="wrap">
+  <header class="top">
+    <div class="eyebrow">Team prep · Build with Gemini, PS01 · 29 Nov 2026</div>
+    <h1>Answers to the questions your team will ask</h1>
+    <p class="lede">What Hunar is, what it runs on, how the parts connect, what the code does that a plain voice bot doesn't, how it compares with what's on the market, and 50 cross-questions with answers you can say out loud. Everything here comes from the code on <code>feat/product-home-page</code> and a web search done today.</p>
+    <div class="nums" aria-label="Numbers to remember">
+      <div><b>~1.9 s</b><span>first spoken word (p50)</span></div>
+      <div><b>2.5–4.2 s</b><span>answer with sources</span></div>
+      <div><b>14</b><span>tools, each behind a code check</span></div>
+      <div><b>4</b><span>roles with their own limits</span></div>
+      <div><b>43</b><span>offline tests passing</span></div>
+      <div><b>~$0.02</b><span>Live audio cost per answer (estimate)</span></div>
+    </div>
+  </header>
+
+  <!-- ============================================================ PITCH -->
+  <section id="pitch">
+    <div class="sec-head">
+      <h2>The 30-second answer</h2>
+      <p>Learn this one by heart. Most cross-questions are a zoom into one sentence of it.</p>
+    </div>
+    <div class="pitch-grid">
+      <div class="pitch">
+        <div class="eyebrow">Say this</div>
+        <p>Hunar is a live voice assistant for maintenance technicians on Indian plant floors. A technician asks out loud in Hinglish or Tamil, hands busy, and Hunar answers in the same language from the plant's SOPs, past work orders and tips that senior technicians have approved. It shows the sources on screen and plays the senior's own recorded voice.</p>
+        <p>It won't give a step on a live machine until the technician says their lock number. It raises work orders by voice after reading them back and hearing "haan". And anything a technician discovers becomes shared knowledge only after a senior approves it.</p>
+        <div class="rule"><b>The one rule:</b> the model proposes, code proves, a person decides.</div>
+      </div>
+      <div class="rules">
+        <h3>Five rules for answering</h3>
+        <ol>
+          <li><b>Say "today" or "planned" every time.</b> Teammates and judges will check which parts are built.</li>
+          <li><b>Say "word-overlap search", not "RAG" or "vector database".</b> Search is simple keyword matching today. Agent Search is next week.</li>
+          <li><b>Say "live-tested in Hinglish, with synthetic voices".</b> Tamil is handled in the code but not yet tested live with a native speaker.</li>
+          <li><b>Quote competitors' numbers as "the vendor says".</b> Almost every figure out there is vendor marketing.</li>
+          <li><b>Say Hunar "supports" the plant's lock-out procedure.</b> Never say it replaces it or guarantees safety.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ STACK -->
+  <section id="stack">
+    <div class="sec-head">
+      <h2>What we use, and why</h2>
+      <p>Green is running in the prototype today. Amber is in the Dec 1–6 plan in <code>docs/PLAN.md</code>.</p>
+    </div>
+    <div class="tbl">
+      <table class="stack">
+        <thead><tr><th>Layer</th><th>What</th><th>Why this choice</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Voice model</td><td>Gemini 3.8 Live, native audio in and out, on Vertex AI (Gemini Enterprise Agent Platform), region asia-south1 (Mumbai)</td><td class="why">One model hears and speaks, so there is no speech-to-text, LLM, text-to-speech chain adding delay. Handles mixed Hinglish, lets the technician interrupt, and calls tools in the middle of the conversation. Mumbai keeps latency low and data in India.</td><td><span class="pill built">Built</span></td></tr>
+          <tr><td>Live session features</td><td>Input and output transcription, function calling, session resumption, sliding-window context compression</td><td class="why">Transcripts are what the safety checks read. Resumption and compression keep a session alive across a long shift and dropped connections.</td><td><span class="pill built">Built</span></td></tr>
+          <tr><td>SDK</td><td><code>google-genai</code> 2.25 (Python)</td><td class="why">Google's official SDK for both Vertex AI and the Gemini API, so we can switch with one setting.</td><td><span class="pill built">Built</span></td></tr>
+          <tr><td>Server</td><td>Python 3.12, FastAPI 0.142, Uvicorn, WebSockets, Pydantic</td><td class="why">One WebSocket per technician carries audio both ways. FastAPI also serves the approval API and the three screens.</td><td><span class="pill built">Built</span></td></tr>
+          <tr><td>Audio</td><td>Browser AudioWorklet: mic resampled to 16 kHz PCM, sent in 100 ms chunks; Gemini's 24 kHz replies play as they arrive. NumPy on the server for loudness, timing, trimming, WAV</td><td class="why">Small chunks keep the conversation feeling live. The server-side speech timer is how we measure time to first word.</td><td><span class="pill built">Built</span></td></tr>
+          <tr><td>Safety checks ("gates")</td><td>Plain Python: regular expressions, Unicode normalisation, <code>difflib</code> string matching</td><td class="why">Deterministic, readable and unit-tested. A check that unlocks a safety step should be code you can read, not another model's opinion.</td><td><span class="pill built">Built</span></td></tr>
+          <tr><td>Search</td><td>Word overlap over English SOP steps, approved tips and past work orders</td><td class="why">Enough for a 3-SOP demo and fully predictable. The model turns the Hinglish question into English keywords.</td><td><span class="pill built">Built</span></td></tr>
+          <tr><td>Storage</td><td>JSON files in <code>data/</code>, an append-only <code>events.jsonl</code>, clips in <code>data/clips/</code>; <code>seed/</code> is read-only</td><td class="why">The demo state can be opened, inspected and reset. <code>events.jsonl</code> feeds every number on the Ops screen.</td><td><span class="pill built">Built</span></td></tr>
+          <tr><td>Front end</td><td>Plain HTML, CSS and JavaScript, no build step. Screens: Floor, Approvals, Ops, plus a product page</td><td class="why">Loads instantly and has nothing to break on demo day.</td><td><span class="pill built">Built</span></td></tr>
+          <tr><td>Access control</td><td>Application Default Credentials (no key in the repo). Approval calls need an <code>X-Approver</code> role header and an optional <code>APPROVER_PIN</code></td><td class="why">No secrets in git. Only the senior approves know-how and only the supervisor approves work orders, checked on the server.</td><td><span class="pill built">Built</span></td></tr>
+          <tr><td>Testing</td><td>pytest (43 tests with a scripted fake Gemini Live), <code>live_e2e.py</code> on real Gemini Live with pump noise, Playwright headless Chromium with a fake mic</td><td class="why">The real bridge and tools run offline in tests, so every gate is checked without the network or a key.</td><td><span class="pill built">Built</span></td></tr>
+          <tr><td>Deploy</td><td>Dockerfile for Cloud Run (port 8080)</td><td class="why">Ready, not yet deployed. Needs <code>APPROVER_PIN</code>, a spend cap and rate limits first.</td><td><span class="pill planned">Planned</span></td></tr>
+          <tr><td>Search, next</td><td>Agent Search (Vertex AI Search) over SOP files in Cloud Storage</td><td class="why">Real document search at plant scale. The SOP step ids stay, so the citation check keeps working.</td><td><span class="pill planned">Planned</span></td></tr>
+          <tr><td>Agent platform</td><td>ADK agent on Agent Runtime, with Sessions and Memory Bank</td><td class="why">Memory across shifts ("Arjun worked on P-101 yesterday") and more Gemini Enterprise depth for judging.</td><td><span class="pill planned">Planned</span></td></tr>
+          <tr><td>Work orders, real</td><td>Jira Cloud (or ServiceNow) issue created only after the gate passes</td><td class="why">Shows the agent acting in a real system, not a JSON file.</td><td><span class="pill planned">Planned</span></td></tr>
+          <tr><td>Approvals in Gemini Enterprise</td><td>Approval card or Workflow Builder step in the Gemini Enterprise app</td><td class="why">Human approval inside Google's own enterprise app. The Live voice front end stays ours, because that app has no real-time voice.</td><td><span class="pill planned">Planned</span></td></tr>
+          <tr><td>Guardrails</td><td>Model Armor on tool inputs and outputs</td><td class="why">Prompt-injection screening on top of the code gates.</td><td><span class="pill planned">Planned</span></td></tr>
+          <tr><td>Evaluation</td><td>30 held-out questions in Hinglish and Tamil, answer key written first</td><td class="why">Real accuracy numbers: correct citation, correct refusal, lock-out never bypassed.</td><td><span class="pill planned">Planned</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============================================================ ARCHITECTURE -->
+  <section id="arch">
+    <div class="sec-head">
+      <h2>Architecture</h2>
+      <p>Use this when someone asks "how does it actually work?" Trace one path with your finger while you talk. On a phone, scroll the diagram sideways.</p>
+    </div>
+    <figure class="arch">
+      <div class="arch-wrap">
+        <svg viewBox="0 0 1000 750" role="img" aria-label="Hunar architecture. The Floor screen streams audio over a WebSocket to the LiveBridge, which holds a Gemini Live session. Every tool call Gemini makes goes to the ToolBox and through the code gates, which read the technician's own words from Turn, before anything reaches the Store. A danger stop scans every transcript chunk, raises an alert and sends a safety stop order to the model. Approvals arrive only from the Approvals screen, through the REST API and a role and PIN check. Planned additions are Agent Search, Jira or ServiceNow, ADK with Memory Bank, Model Armor and the Gemini Enterprise app.">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk"/></marker>
+            <marker id="ahw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-w"/></marker>
+          </defs>
+
+          <!-- outside the server: people and the model -->
+          <rect class="bx" x="58" y="20" width="280" height="84" rx="10"/>
+          <text class="t" x="72" y="48">Floor screen</text>
+          <text class="s" x="72" y="70">technician · push to talk, headphones</text>
+          <text class="s" x="72" y="88">mic 16 kHz · speaker 24 kHz · camera</text>
+
+          <rect class="ext" x="372" y="20" width="280" height="84" rx="10"/>
+          <text class="et" x="386" y="48">Gemini 3.8 Live</text>
+          <text class="es" x="386" y="70">Vertex AI · asia-south1 (Mumbai)</text>
+          <text class="es" x="386" y="88">listens, speaks, picks which tool</text>
+
+          <rect class="bx" x="688" y="20" width="280" height="84" rx="10"/>
+          <text class="t" x="702" y="48">Approvals + Ops screens</text>
+          <text class="s" x="702" y="70">senior and supervisor approve</text>
+          <text class="s" x="702" y="88">alerts and the plant's numbers</text>
+
+          <!-- the server -->
+          <rect class="srv" x="20" y="180" width="960" height="460" rx="14"/>
+          <text class="t" x="70" y="622">Hunar server<tspan class="s" dx="10">FastAPI + WebSockets · Python 3.12 · one Gemini Live session per technician · every event logged</tspan></text>
+
+          <!-- row B -->
+          <rect class="bx" x="70" y="230" width="255" height="76" rx="8"/>
+          <text class="t" x="84" y="256">LiveBridge</text>
+          <text class="s" x="84" y="277">relays audio both ways</text>
+          <text class="s" x="84" y="294">resumes session · times replies</text>
+
+          <rect class="bx" x="385" y="230" width="255" height="76" rx="8"/>
+          <text class="t" x="399" y="256">ToolBox · 14 tools</text>
+          <text class="s" x="399" y="277">Know · Safe · Act · Learn</text>
+          <text class="s" x="399" y="294">a tool call is only a request</text>
+
+          <rect class="bx" x="700" y="230" width="255" height="76" rx="8"/>
+          <text class="t" x="714" y="256">REST API</text>
+          <text class="s" x="714" y="277">state · approve · reject</text>
+          <text class="s" x="714" y="294">record voice · acknowledge alerts</text>
+
+          <!-- row C -->
+          <rect class="bx" x="70" y="360" width="255" height="110" rx="8"/>
+          <text class="t" x="84" y="386">Turn</text>
+          <text class="s" x="84" y="407">what the technician said,</text>
+          <text class="s" x="84" y="424">as text and audio,</text>
+          <text class="s" x="84" y="441">kept for the last 6 turns</text>
+
+          <rect class="gate" x="385" y="360" width="255" height="110" rx="8"/>
+          <text class="t" x="399" y="386">Code gates</text>
+          <text class="s" x="399" y="407">tag is in the asset register</text>
+          <text class="s" x="399" y="423">cited ids came from a search</text>
+          <text class="s" x="399" y="439">lock number + failed try-start</text>
+          <text class="s" x="399" y="455">read back aloud, then a real yes</text>
+
+          <rect class="bx" x="700" y="360" width="255" height="110" rx="8"/>
+          <text class="t" x="714" y="386">Roles + PIN</text>
+          <text class="s" x="714" y="407">only the senior approves know-how</text>
+          <text class="s" x="714" y="424">only the supervisor approves orders</text>
+          <text class="s" x="714" y="441">no tool can approve anything</text>
+
+          <!-- row D -->
+          <rect class="warn" x="70" y="516" width="255" height="76" rx="8"/>
+          <text class="t" x="84" y="542">Danger stop</text>
+          <text class="s" x="84" y="563">scans every transcript chunk</text>
+          <text class="s" x="84" y="580">before the model answers</text>
+
+          <rect class="bx" x="385" y="516" width="570" height="76" rx="8"/>
+          <text class="t" x="399" y="542">Store</text>
+          <text class="s" x="399" y="563">seed/ plant data, read-only · data/ live state as JSON</text>
+          <text class="s" x="399" y="580">events.jsonl feeds the Ops numbers · data/clips/ real recorded voices</text>
+
+          <!-- voice path -->
+          <line class="ln" x1="150" y1="104" x2="150" y2="230" marker-start="url(#ah)" marker-end="url(#ah)"/>
+          <text class="lb" x="160" y="130">WebSocket</text>
+          <text class="lb" x="160" y="145">audio + camera in</text>
+          <text class="lb" x="160" y="160">reply audio + events out</text>
+
+          <polyline class="ln" points="420,104 420,205 270,205 270,230" marker-start="url(#ah)" marker-end="url(#ah)"/>
+          <text class="lb" x="430" y="130">Live API</text>
+          <text class="lb" x="430" y="145">audio + transcripts</text>
+          <text class="lb" x="430" y="160">tool calls + results</text>
+
+          <!-- approval path -->
+          <line class="ln" x1="827.5" y1="104" x2="827.5" y2="230" marker-start="url(#ah)" marker-end="url(#ah)"/>
+          <text class="lb" x="838" y="130">approve · reject</text>
+          <text class="lb" x="838" y="145">record voice</text>
+          <text class="lb" x="838" y="160">polls state every 5 s</text>
+
+          <line class="ln" x1="827.5" y1="306" x2="827.5" y2="360" marker-end="url(#ah)"/>
+          <text class="lb" x="838" y="337">who is approving?</text>
+
+          <line class="ln" x1="827.5" y1="470" x2="827.5" y2="516" marker-end="url(#ah)"/>
+          <text class="lb" x="838" y="497">approved changes</text>
+
+          <!-- action path -->
+          <line class="ln" x1="325" y1="258" x2="385" y2="258" marker-end="url(#ah)"/>
+          <text class="lb" x="355" y="251" text-anchor="middle">call</text>
+          <line class="ln" x1="385" y1="284" x2="325" y2="284" marker-end="url(#ah)"/>
+          <text class="lb" x="355" y="299" text-anchor="middle">result</text>
+
+          <line class="ln" x1="197.5" y1="306" x2="197.5" y2="360" marker-end="url(#ah)"/>
+          <text class="lb" x="208" y="337">transcripts + audio</text>
+
+          <line class="ln" x1="512.5" y1="306" x2="512.5" y2="360" marker-end="url(#ah)"/>
+          <text class="lb" x="523" y="337">every call is checked</text>
+
+          <line class="ln" x1="325" y1="415" x2="385" y2="415" marker-end="url(#ah)"/>
+          <text class="lb" x="355" y="408" text-anchor="middle">own words</text>
+
+          <line class="ln" x1="512.5" y1="470" x2="512.5" y2="516" marker-end="url(#ah)"/>
+          <text class="lb" x="523" y="497">only if the check passes</text>
+
+          <!-- safety path -->
+          <line class="ln-w" x1="197.5" y1="470" x2="197.5" y2="516" marker-end="url(#ahw)"/>
+          <text class="lb-w" x="208" y="497">every chunk</text>
+
+          <line class="ln-w" x1="325" y1="554" x2="385" y2="554" marker-end="url(#ahw)"/>
+          <text class="lb-w" x="355" y="547" text-anchor="middle">alert</text>
+
+          <polyline class="ln-w" points="70,560 42,560 42,280 70,280" marker-end="url(#ahw)"/>
+          <text class="lb-w" text-anchor="middle" transform="translate(36 420) rotate(-90)">[SAFETY] stop order to the model</text>
+
+          <!-- planned -->
+          <text class="h" x="20" y="668">PLANNED · DEC 1–6</text>
+          <rect class="plan" x="20" y="680" width="180" height="58" rx="8"/>
+          <text class="t" x="32" y="704">Agent Search</text>
+          <text class="s" x="32" y="723">replaces word-overlap search</text>
+          <rect class="plan" x="215" y="680" width="180" height="58" rx="8"/>
+          <text class="t" x="227" y="704">Jira / ServiceNow</text>
+          <text class="s" x="227" y="723">real work orders</text>
+          <rect class="plan" x="410" y="680" width="180" height="58" rx="8"/>
+          <text class="t" x="422" y="704">ADK + Memory Bank</text>
+          <text class="s" x="422" y="723">memory across shifts</text>
+          <rect class="plan" x="605" y="680" width="180" height="58" rx="8"/>
+          <text class="t" x="617" y="704">Model Armor</text>
+          <text class="s" x="617" y="723">screens tool inputs, outputs</text>
+          <rect class="plan" x="800" y="680" width="180" height="58" rx="8"/>
+          <text class="t" x="812" y="704">Gemini Enterprise app</text>
+          <text class="s" x="812" y="723">senior approves there</text>
+        </svg>
+      </div>
+      <figcaption>Gemini Live sits outside the server and can only ask. Every tool call it makes comes back through the ToolBox and the code gates, which read the technician's own words from Turn, before anything reaches the Store. Approvals take a separate path that only people on the Approvals screen can use. Dashed boxes are planned, not built.</figcaption>
+    </figure>
+    <div class="paths">
+      <div><b>Voice path</b><p>Floor screen to LiveBridge to Gemini Live and back. Audio streams both ways in 100 ms chunks; the bridge resumes the session if it drops.</p></div>
+      <div class="p-gate"><b>Action path</b><p>Gemini asks for a tool. The ToolBox runs a code gate, reading what the technician actually said from Turn. Only a passed check changes the Store.</p></div>
+      <div class="p-safe"><b>Safety path</b><p>Every transcript chunk goes to the danger stop first. A hit writes an alert and sends a <code>[SAFETY]</code> stop order to the model through the bridge.</p></div>
+      <div><b>Approval path</b><p>Only the Approvals screen, through the REST API and the role and PIN check. No tool can take this path, so the model can never approve anything.</p></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ UNDER THE HOOD -->
+  <section id="hood">
+    <div class="sec-head">
+      <h2>What we do under the hood that a plain voice bot doesn't</h2>
+      <p>Anyone can connect a microphone to Gemini. These twelve things are the actual work. Each card says where it lives in the code, so you can open it if someone asks to see it.</p>
+    </div>
+    <div class="flow">
+      <div><div class="who">Gemini Live</div><b>The model proposes</b><span>It listens, talks and chooses which tool to call. A tool call is a request.</span></div>
+      <div><div class="who">Python gates</div><b>Code proves</b><span>Every tool runs a check before anything is shown, saved or raised. A failed check returns <code>ok: false</code> and nothing happens.</span></div>
+      <div><div class="who">Approvals screen</div><b>A person decides</b><span>Only the senior approves know-how and only the supervisor approves orders. No tool can approve.</span></div>
+    </div>
+    <div class="cards">
+      <article class="card">
+        <h3>Lock-out read from the technician's own words</h3>
+        <p>The lock-out check ignores what the model claims and reads the transcript of the technician's last two utterances. It needs their lock number next to the word "lock" (or taala, लॉक, லாக்) and a failed try-start ("start nahi hua", "won't start"). Questions, "not yet", the machine's own number and reused words are refused. Hindi and Tamil number words count.</p>
+        <p class="matters">The model cannot confirm lock-out on the technician's behalf.</p>
+        <div class="ref">gates.confirms_isolation · tools._t_confirm_isolation</div>
+      </article>
+      <article class="card">
+        <h3>Locked steps are withheld from the model</h3>
+        <p>Steps that need isolation keep their id and number but lose their text in search results, citation cards and <code>get_steps</code> until that machine is isolated in this session.</p>
+        <p class="matters">The model can mention "step 5" but cannot read it out, because it never received the text.</p>
+        <div class="ref">tools._step_view · tools._t_get_steps</div>
+      </article>
+      <article class="card">
+        <h3>Citations checked against this session</h3>
+        <p><code>cite</code> accepts only source ids that a search returned in this conversation. Any spoken answer of 60+ characters with no grounding tool behind it is flagged "uncited" and counted on Ops.</p>
+        <p class="matters">The model can't invent a source, and ungrounded talk gets measured.</p>
+        <div class="ref">gates.check_sources · gates.is_uncited_answer</div>
+      </article>
+      <article class="card">
+        <h3>Danger stop runs before the model answers</h3>
+        <p>Every chunk of the technician's transcript is scanned for words like burning, spark, dhuan, current laga, धुआं, புகை. A hit raises an alert to the senior and supervisor and pushes a <code>[SAFETY]</code> stop order to the model. Once per utterance; escalation never pages twice.</p>
+        <p class="matters">Safety doesn't wait for the model to decide it's important.</p>
+        <div class="ref">ToolBox.on_heard · gates.danger_words</div>
+      </article>
+      <article class="card">
+        <h3>Read-back, then a real "yes"</h3>
+        <p>A work order is raised only if the model's own spoken output contained the asset number, and the technician's words after that read-back contain a yes (haan, sari, ஆமா, हाँ) with no "nahi", "ruko" or "wait".</p>
+        <p class="matters">No order the technician didn't hear and agree to.</p>
+        <div class="ref">gates.read_back_spoken · gates.is_yes</div>
+      </article>
+      <article class="card">
+        <h3>Duplicates, corrections, cancel</h3>
+        <p>An open order on the same machine blocks a new one. <code>force_new</code> counts only after the technician answered that warning. A new draft for the same machine replaces the old one (a spoken correction). Cancel needs the technician's own cancel words.</p>
+        <p class="matters">The messy real-world cases, handled by voice.</p>
+        <div class="ref">tools._t_draft_work_order · gates.says_cancel</div>
+      </article>
+      <article class="card">
+        <h3>Quotes matched across scripts</h3>
+        <p>When a technician teaches something, the saved quote must match what they said. Speech-to-text may write "बोल्ट लूज़" while the model writes "bolt loose", so both are reduced to a consonant skeleton and compared. Their own audio clip is cut from that utterance.</p>
+        <p class="matters">The model can't put words in a technician's mouth.</p>
+        <div class="ref">gates.skeleton · gates.check_quote · Turn</div>
+      </article>
+      <article class="card">
+        <h3>Real voices, never cloned</h3>
+        <p>The senior records each approved tip in their own voice on the Approvals screen, and it plays after Hunar's answer. Uploads are checked: 16-bit PCM WAV, 1–30 s of speech, under 2 MB.</p>
+        <p class="matters">Technicians trust Ramesh-ji's voice, and the know-how stays in it after they retire.</p>
+        <div class="ref">app.py clip upload · store.set_clip</div>
+      </article>
+      <article class="card">
+        <h3>Roles enforced in code and on the API</h3>
+        <p>Trainee, technician, senior, supervisor. A trainee can't lock out A-critical equipment and every trainee order goes to the supervisor. High-priority work on A-critical equipment goes to the supervisor. Approval calls check the <code>X-Approver</code> role and optional PIN.</p>
+        <p class="matters">Limits hold even if the model is persuaded otherwise.</p>
+        <div class="ref">roles.can_isolate · roles.order_route · roles.can_approve</div>
+      </article>
+      <article class="card">
+        <h3>Engineered for speed</h3>
+        <p>One <code>research</code> call returns the asset, SOP steps, approved tips and past work orders together, cutting round trips from 5 to 2. The model says "haan, dekhta hoon" while it looks things up. Two clocks are measured: first word and cited answer.</p>
+        <p class="matters">The technician never stands in silence.</p>
+        <div class="ref">tools._t_research · bridge._first_audio · bridge._grounded_audio</div>
+      </article>
+      <article class="card">
+        <h3>Built to last a shift</h3>
+        <p>Keeps the session-resumption handle, reconnects up to 4 times with backoff on GoAway or a dropped stream, and uses sliding-window context compression. Google documents audio-only Live sessions at about 15 minutes without compression and connections at about 10 minutes.</p>
+        <p class="matters">Long shifts and bad Wi-Fi don't end the conversation.</p>
+        <div class="ref">bridge.live_config · bridge._gemini_loop</div>
+      </article>
+      <article class="card">
+        <h3>Testable without the cloud</h3>
+        <p>A scripted stand-in for Gemini Live is injected with <code>create(live_client=...)</code>, so the 43 offline tests run the real bridge and tools. On top: a live run with pump noise and a headless browser run with a fake microphone.</p>
+        <p class="matters">Every safety rule has a test you can run in seconds.</p>
+        <div class="ref">tests/fakes.py · scripts/live_e2e.py · scripts/browser_check.py</div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============================================================ DIFFERENT -->
+  <section id="different">
+    <div class="sec-head">
+      <h2>How we differ from what's out there</h2>
+      <p>From a web search on 29 Nov 2026. Most of these pieces exist somewhere. What we didn't find is all of them in one live voice conversation, in mixed Indian languages, with the safety rules enforced in code.</p>
+    </div>
+    <div class="position"><b>One-liner:</b> Other tools give technicians a better screen. Hunar gives them a senior they can talk to in their own language, who shows where every answer came from and won't skip lock-out.</div>
+
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Category</th><th>Examples</th><th>What they do well</th><th>What we do that they don't (as far as we found)</th></tr></thead>
+        <tbody>
+          <tr><td>Maintenance software (CMMS) with AI</td><td>UpKeep (Nova, Voice Fill), MaintainX CoPilot, Fluke eMaint</td><td class="why">Work orders, assets, inventory. UpKeep creates work orders by talking; MaintainX answers from OEM manuals and work-order history and turns voice notes (up to 2 min) into summaries; Fluke builds SOPs from manuals and takes voice input.</td><td class="why">English-first and screen-first. No live conversation in mixed Hindi or Tamil, no lock-out gate before steps, no senior's own voice. We'd plug into a CMMS, not replace it.</td></tr>
+          <tr><td>Connected-worker platforms</td><td>Augmentir, Poka, Tulip</td><td class="why">Digital work instructions and training. Poka captures tribal knowledge mainly on video. Augmentir has a knowledge-capture agent that turns an expert's voice note, photo or video into a reviewable standard.</td><td class="why">Closest to our "learn and approve" loop, but tablet apps you tap and read. We're a hands-free conversation with safety checks in code.</td></tr>
+          <tr><td>Big industrial copilots</td><td>Siemens Industrial Copilot, Microsoft Copilot in Dynamics 365 Guides and Field Service</td><td class="why">Deep machine-data access in their own ecosystems. Siemens says pilots cut reactive maintenance time about 25%. Microsoft's Guides copilot started on HoloLens 2.</td><td class="why">Tied to their stack and price point. Nothing found on Hinglish or Tamil voice, or on a mid-size Indian plant floor.</td></tr>
+          <tr><td>Voice assistants built for one customer</td><td>HCLTech rail maintenance voice assistant, SymphonyAI frontline worker agent</td><td class="why">Voice-only maintenance checklists in the field; HCLTech reports 30% lower maintenance cost (vendor figure).</td><td class="why">Custom projects, not a product for Indian plants. No evidence of code-mixed Indian languages or expert-voice playback.</td></tr>
+          <tr><td>Indian-language voice AI</td><td>Sarvam voice agents, Gnani, Bhashini, Salesforce Agentforce Voice (Hindi)</td><td class="why">Strong Indian speech. Sarvam covers 11 Indian languages for voice agents. Mostly built for call centres and customer service.</td><td class="why">They're a voice layer. They don't know the plant, raise work orders or enforce lock-out. A possible component, not a competitor.</td></tr>
+          <tr><td>General assistants</td><td>Gemini app, ChatGPT voice</td><td class="why">Fluent, fast, multilingual.</td><td class="why">Know nothing about this plant, can't cite its SOPs, can't act, and will guess. The value is the plant data, the gates and the approvals, not the voice.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sub"><h3>Capability check</h3><p>Scroll sideways on a phone</p></div>
+    <div class="tbl">
+      <table class="matrix">
+        <thead><tr>
+          <th>Product</th><th>Live voice conversation</th><th>Mixed Hinglish or Tamil voice</th><th>Answers from your plant's docs, with sources</th><th>Lock-out enforced before steps</th><th>Work order by voice</th><th>Expert capture with approval</th>
+        </tr></thead>
+        <tbody>
+          <tr class="us"><td>Hunar</td><td><span class="m full" aria-label="yes">●</span></td><td><span class="m full" aria-label="yes">●</span>*</td><td><span class="m full" aria-label="yes">●</span></td><td><span class="m full" aria-label="yes">●</span></td><td><span class="m full" aria-label="yes">●</span></td><td><span class="m full" aria-label="yes">●</span></td></tr>
+          <tr><td>UpKeep Nova + Voice Fill</td><td><span class="m part" aria-label="partly">◐</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m part" aria-label="partly">◐</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m full" aria-label="yes">●</span></td><td><span class="m none" aria-label="none found">–</span></td></tr>
+          <tr><td>MaintainX CoPilot</td><td><span class="m part" aria-label="partly">◐</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m full" aria-label="yes">●</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m part" aria-label="partly">◐</span></td><td><span class="m none" aria-label="none found">–</span></td></tr>
+          <tr><td>Fluke eMaint AI</td><td><span class="m part" aria-label="partly">◐</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m full" aria-label="yes">●</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m full" aria-label="yes">●</span></td><td><span class="m none" aria-label="none found">–</span></td></tr>
+          <tr><td>Augmentir</td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m part" aria-label="partly">◐</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m full" aria-label="yes">●</span></td></tr>
+          <tr><td>Poka</td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m part" aria-label="partly">◐</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m part" aria-label="partly">◐</span></td></tr>
+          <tr><td>Siemens Industrial Copilot</td><td><span class="m part" aria-label="partly">◐</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m full" aria-label="yes">●</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m none" aria-label="none found">–</span></td></tr>
+          <tr><td>Sarvam voice agents</td><td><span class="m full" aria-label="yes">●</span></td><td><span class="m full" aria-label="yes">●</span></td><td><span class="m part" aria-label="partly">◐</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m none" aria-label="none found">–</span></td></tr>
+          <tr><td>Gemini app / ChatGPT voice</td><td><span class="m full" aria-label="yes">●</span></td><td><span class="m full" aria-label="yes">●</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m none" aria-label="none found">–</span></td><td><span class="m none" aria-label="none found">–</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="legend">● documented &nbsp;·&nbsp; ◐ partly, or in a different form (voice notes instead of conversation, video instead of voice, a platform you'd build on) &nbsp;·&nbsp; – nothing found in public material. * Hinglish is live-tested with synthetic voices; Tamil is in the code but not yet live-tested. Vendors ship fast, so check a vendor's own site before quoting them to judges.</p>
+  </section>
+
+  <!-- ============================================================ QUESTIONS -->
+  <section id="questions">
+    <div class="sec-head">
+      <h2>50 cross-questions</h2>
+      <p>Read the question, answer it out loud, then open it to check. Tick "Practiced" when you can say it without looking. Your ticks stay in this browser only.</p>
+    </div>
+    <div class="tools">
+      <div class="row" role="group" aria-label="Filter by topic">
+        <button class="chip" data-cat="all" aria-pressed="true">All</button>
+        <button class="chip" data-cat="problem" aria-pressed="false">Problem</button>
+        <button class="chip" data-cat="tech" aria-pressed="false">Tech</button>
+        <button class="chip" data-cat="safety" aria-pressed="false">Safety and trust</button>
+        <button class="chip" data-cat="product" aria-pressed="false">Product</button>
+        <button class="chip" data-cat="competition" aria-pressed="false">Competition</button>
+        <button class="chip" data-cat="gaps" aria-pressed="false">Gaps</button>
+        <button class="chip" data-cat="hackathon" aria-pressed="false">Hackathon</button>
+      </div>
+      <div class="row">
+        
+        <input id="q-search" class="search" type="search" aria-label="Search questions" placeholder="Search questions and answers, e.g. lock, Tamil, cost" autocomplete="off">
+        <button class="btn" id="toggle-all" type="button">Open all</button>
+        <span class="meta" id="q-meta"><b>50</b> shown · <b id="done-count">0</b> of 50 practiced</span>
+      </div>
+    </div>
+
+    <div id="qa-list">
+
+<!-- PROBLEM -->
+<details class="qa" data-cat="problem" id="q1"><summary><span class="qn">01</span><span class="qt">What problem are we actually solving?</span><span class="tag">Problem</span></summary><div class="ans">
+<p>Three problems on Indian plant floors at once. The SOPs are English PDFs, but technicians think and speak in Hinglish or Tamil and work with greasy hands in loud areas. The real know-how sits in the heads of a few seniors who are retiring. And a voice assistant that guesses, or gives a step on a running machine, can hurt someone. On top of that, raising a work order means walking to a terminal.</p>
+<label class="got"><input type="checkbox" id="got-q1"> Practiced</label></div></details>
+
+<details class="qa" data-cat="problem" id="q2"><summary><span class="qn">02</span><span class="qt">Is this a real problem? Do we have numbers?</span><span class="tag">Problem</span></summary><div class="ans">
+<ul>
+<li>Lock-out/tag-out was #4 on OSHA's most-cited list for FY2025 (2,562 federal citations in the final data, per Relia; about 4,771 counting state programs, per a Zentri analysis).</li>
+<li>OSHA estimates that following the lock-out standard prevents about 120 deaths and 50,000 injuries a year in the US.</li>
+<li>India, NCRB 2024: 742 factory and machine accidents with 660 deaths (Dataful's analysis). Older DGFASLI data: about 3 deaths a day in registered factories (2017–2020).</li>
+<li>Knowledge loss: a Plant Engineering survey says 72% of maintenance professionals are 50 or older. In a MaintainX survey, 68% of teams that already lost people put knowledge capture as a top priority.</li>
+</ul>
+<p class="push"><b>If pushed:</b> the lock-out numbers are US; for India we have national accident totals, not maintenance-specific ones. Say that plainly.</p>
+<label class="got"><input type="checkbox" id="got-q2"> Practiced</label></div></details>
+
+<details class="qa" data-cat="problem" id="q3"><summary><span class="qn">03</span><span class="qt">Who is the user, and who pays?</span><span class="tag">Problem</span></summary><div class="ans">
+<p>The user is the maintenance technician on the floor, plus the trainee, the senior and the shift supervisor. The buyer would be the plant's maintenance or reliability head, or the plant manager, who cares about downtime, safety incidents and losing seniors' know-how.</p>
+<p class="push"><b>If pushed:</b> per-plant or per-seat SaaS is the likely model. We haven't validated pricing yet.</p>
+<label class="got"><input type="checkbox" id="got-q3"> Practiced</label></div></details>
+
+<details class="qa" data-cat="problem" id="q4"><summary><span class="qn">04</span><span class="qt">Why voice? Why not a simple app with buttons?</span><span class="tag">Problem</span></summary><div class="ans">
+<p>Gloves, grease, noise, and both hands on the job. Many technicians speak more comfortably than they read English. Voice is the only interface that doesn't make them stop working. The screen is still there for the sources, the lock-out status and the work order.</p>
+<label class="got"><input type="checkbox" id="got-q4"> Practiced</label></div></details>
+
+<details class="qa" data-cat="problem" id="q5"><summary><span class="qn">05</span><span class="qt">Why a cement plant? Does it only work there?</span><span class="tag">Problem</span></summary><div class="ans">
+<p>Cement is our demo scene: loud, hot, safety-critical, lots of pumps and conveyors. Nothing in the code is cement-specific. Any plant with an asset register, SOPs and a few seniors (steel, power, pharma, FMCG) can use it by swapping the data in <code>seed/</code>.</p>
+<label class="got"><input type="checkbox" id="got-q5"> Practiced</label></div></details>
+
+<!-- TECH -->
+<details class="qa" data-cat="tech" id="q6"><summary><span class="qn">06</span><span class="qt">Why Gemini Live instead of speech-to-text, then an LLM, then text-to-speech?</span><span class="tag">Tech</span></summary><div class="ans">
+<p>Gemini Live hears and speaks in one model, so there's no three-step chain adding delay. Our first word comes in about 1.9 s. It handles mixed Hinglish naturally, lets the technician interrupt mid-answer, and calls our tools inside the live conversation. It's also the core of the hackathon: Gemini Enterprise capability is 25% of judging.</p>
+<label class="got"><input type="checkbox" id="got-q6"> Practiced</label></div></details>
+
+<details class="qa" data-cat="tech" id="q7"><summary><span class="qn">07</span><span class="qt">Walk me through one question, end to end.</span><span class="tag">Tech</span></summary><div class="ans">
+<ul>
+<li>The browser turns the mic into 16 kHz audio and sends 100 ms chunks over a WebSocket to our FastAPI server (the LiveBridge).</li>
+<li>The bridge streams it to Gemini Live and gets back a live transcript. Our danger check runs on that transcript first.</li>
+<li>Gemini says "haan, dekhta hoon" and calls <code>research</code> (asset + SOP + tips + past orders), then <code>cite</code> with the ids it uses. Our code checks both.</li>
+<li>Citation cards appear on screen, the answer plays at 24 kHz, then the senior's recording plays.</li>
+<li>When the turn ends, the code checks whether a read-back was spoken and whether the answer was uncited.</li>
+</ul>
+<label class="got"><input type="checkbox" id="got-q7"> Practiced</label></div></details>
+
+<details class="qa" data-cat="tech" id="q8"><summary><span class="qn">08</span><span class="qt">What are the 14 tools?</span><span class="tag">Tech</span></summary><div class="ans">
+<ul>
+<li><b>Know:</b> research, lookup_asset, search_sop, search_know_how, search_history, cite</li>
+<li><b>Stay safe:</b> get_steps, confirm_isolation, escalate_to_senior</li>
+<li><b>Act:</b> check_spares, draft_work_order, confirm_work_order, cancel_work_order</li>
+<li><b>Learn:</b> capture_learning</li>
+</ul>
+<p>None of them can approve anything. Approval exists only on the Approvals screen.</p>
+<label class="got"><input type="checkbox" id="got-q8"> Practiced</label></div></details>
+
+<details class="qa" data-cat="tech" id="q9"><summary><span class="qn">09</span><span class="qt">Is this RAG? Which vector database do we use?</span><span class="tag">Tech</span></summary><div class="ans">
+<p>Not yet. Today search is plain word overlap over English SOP steps, approved tips and past work orders. That's enough for a 3-SOP demo and completely predictable. The model translates the Hinglish question into English keywords when it calls <code>research</code>. Next week, <code>search_sop</code> moves to Agent Search (Vertex AI Search) over SOP files in Cloud Storage, keeping the same step ids so the citation check still works.</p>
+<p class="avoid"><b>Don't say:</b> "vector database" or "embeddings". We don't have them.</p>
+<label class="got"><input type="checkbox" id="got-q9"> Practiced</label></div></details>
+
+<details class="qa" data-cat="tech" id="q10"><summary><span class="qn">10</span><span class="qt">How fast is it, and how did you make it fast?</span><span class="tag">Tech</span></summary><div class="ans">
+<p>First word about 1.9 s (p50) from the end of the question; an answer with sources in 2.5–4.2 s. Measured on 23 Nov on real Gemini Live, Hinglish over pump noise. Two tricks: the model speaks a short acknowledgement before calling tools, and one <code>research</code> call returns everything at once, which cut round trips from 5 to 2.</p>
+<p class="push"><b>If pushed:</b> those runs used synthetic Gemini TTS voices. Numbers for a native speaker on a real floor aren't measured yet.</p>
+<label class="got"><input type="checkbox" id="got-q10"> Practiced</label></div></details>
+
+<details class="qa" data-cat="tech" id="q11"><summary><span class="qn">11</span><span class="qt">What does it cost to run?</span><span class="tag">Tech</span></summary><div class="ans">
+<p>About $0.02 of Gemini Live audio per answer, our estimate from the usage log and Live audio pricing. The bridge logs seconds of audio in and out for every session, so the Ops screen can show cost per answer.</p>
+<p class="push"><b>If pushed:</b> it's an estimate. Live pricing changes by model version; re-check against the current Vertex AI pricing page before quoting it to judges.</p>
+<label class="got"><input type="checkbox" id="got-q11"> Practiced</label></div></details>
+
+<details class="qa" data-cat="tech" id="q12"><summary><span class="qn">12</span><span class="qt">What happens on a long shift, or when the network drops?</span><span class="tag">Tech</span></summary><div class="ans">
+<p>Google documents audio-only Live sessions at about 15 minutes without compression, and connections at about 10 minutes. We turn on sliding-window context compression so the context never fills, keep the session-resumption handle, and reconnect up to 4 times with backoff when Gemini sends GoAway or the stream drops. The screen shows "reconnecting".</p>
+<label class="got"><input type="checkbox" id="got-q12"> Practiced</label></div></details>
+
+<details class="qa" data-cat="tech" id="q13"><summary><span class="qn">13</span><span class="qt">Does it work offline or on a weak network?</span><span class="tag">Tech</span></summary><div class="ans">
+<p>No, it needs the network today. On the roadmap: cache SOP steps and approved tips on the device so lock-out guidance never waits on the network.</p>
+<label class="got"><input type="checkbox" id="got-q13"> Practiced</label></div></details>
+
+<details class="qa" data-cat="tech" id="q14"><summary><span class="qn">14</span><span class="qt">Why asia-south1?</span><span class="tag">Tech</span></summary><div class="ans">
+<p>It's Google's Mumbai region. Lower latency for Indian plants, and processing stays in India, which is one of the first questions plant IT will ask. <code>us-central1</code> is the fallback via one setting.</p>
+<label class="got"><input type="checkbox" id="got-q14"> Practiced</label></div></details>
+
+<details class="qa" data-cat="tech" id="q15"><summary><span class="qn">15</span><span class="qt">Where is the data stored? Will that scale?</span><span class="tag">Tech</span></summary><div class="ans">
+<p>For the demo, JSON files in <code>data/</code>, an append-only <code>events.jsonl</code> for metrics, and audio clips in <code>data/clips/</code>. The original plant data in <code>seed/</code> is never written, so Reset is instant. It won't scale to many plants; production moves to a database and the plant's CMMS.</p>
+<label class="got"><input type="checkbox" id="got-q15"> Practiced</label></div></details>
+
+<details class="qa" data-cat="tech" id="q16"><summary><span class="qn">16</span><span class="qt">Why plain HTML and JavaScript, no React?</span><span class="tag">Tech</span></summary><div class="ans">
+<p>Three screens, no build step, loads instantly, nothing to break before a demo. The hard work is on the server and in the audio worklet, not in UI state.</p>
+<label class="got"><input type="checkbox" id="got-q16"> Practiced</label></div></details>
+
+<details class="qa" data-cat="tech" id="q17"><summary><span class="qn">17</span><span class="qt">How do you test a voice app?</span><span class="tag">Tech</span></summary><div class="ans">
+<p>Three levels. 43 offline pytest tests run the real bridge against a scripted fake Gemini Live (<code>tests/fakes.py</code>), so every gate is tested with no network. <code>live_e2e.py</code> runs the whole story on real Gemini Live with pump noise mixed in. <code>browser_check.py</code> drives the real UI in headless Chromium with a fake microphone.</p>
+<label class="got"><input type="checkbox" id="got-q17"> Practiced</label></div></details>
+
+<details class="qa" data-cat="tech" id="q18"><summary><span class="qn">18</span><span class="qt">Are we really on "Gemini Enterprise"?</span><span class="tag">Tech</span></summary><div class="ans">
+<p>Yes. Gemini Enterprise Agent Platform is what Vertex AI became when Google relaunched it in April 2026, and we run Gemini Live on it. The Gemini Enterprise <i>app</i>, where office users work, has no real-time voice, so our Live front end stays our own web app. Putting the senior's approvals inside that app is in the plan.</p>
+<label class="got"><input type="checkbox" id="got-q18"> Practiced</label></div></details>
+
+<details class="qa" data-cat="tech" id="q19"><summary><span class="qn">19</span><span class="qt">Does it use the camera?</span><span class="tag">Tech</span></summary><div class="ans">
+<p>The browser already sends one camera frame a second into the session. Reading nameplates, gauges and tags from it is future scope; we don't claim it today.</p>
+<label class="got"><input type="checkbox" id="got-q19"> Practiced</label></div></details>
+
+<!-- SAFETY -->
+<details class="qa" data-cat="safety" id="q20"><summary><span class="qn">20</span><span class="qt">What if the AI hallucinates?</span><span class="tag">Safety and trust</span></summary><div class="ans">
+<p>Three layers. The prompt forbids general knowledge for plant advice. <code>cite</code> accepts only source ids a search returned in this session, so a source can't be invented. And any answer of 60+ characters with no grounding tool behind it is flagged "uncited" and counted on Ops.</p>
+<p class="push"><b>If pushed:</b> the model could still paraphrase a cited step badly when speaking. That's why the citation card shows the real text on screen, and why the held-out evaluation is next.</p>
+<label class="got"><input type="checkbox" id="got-q20"> Practiced</label></div></details>
+
+<details class="qa" data-cat="safety" id="q21"><summary><span class="qn">21</span><span class="qt">Can someone trick the model into giving a step on a live machine?</span><span class="tag">Safety and trust</span></summary><div class="ans">
+<p>It doesn't have the text to give. Steps that need isolation are stripped of their text in search results, citation cards and <code>get_steps</code> until <code>confirm_isolation</code> succeeds. And that check reads the technician's own transcript, not the model's arguments. A clever prompt can change what the model wants; it can't change what the code hands it.</p>
+<label class="got"><input type="checkbox" id="got-q21"> Practiced</label></div></details>
+
+<details class="qa" data-cat="safety" id="q22"><summary><span class="qn">22</span><span class="qt">How exactly does lock-out confirmation work?</span><span class="tag">Safety and trust</span></summary><div class="ans">
+<p>In the technician's last two utterances, the code needs:</p>
+<ul>
+<li>their lock number (2+ digits) right next to "lock", "taala", "लॉक" or "லாக்";</li>
+<li>a failed try-start: "start nahi hua", "try-start nahi chala", "won't start", "zero energy hai".</li>
+</ul>
+<p>It refuses: a question ("lock kaise lagaun?"), "not yet", the machine's own number (P-101's "101" is masked out), a number that only contains the lock number, and words that already confirmed a different lock-out. Hindi and Tamil number words count (saat, ezhu). A trainee can't confirm on A-critical equipment at all.</p>
+<label class="got"><input type="checkbox" id="got-q22"> Practiced</label></div></details>
+
+<details class="qa" data-cat="safety" id="q23"><summary><span class="qn">23</span><span class="qt">What if the technician lies and says "lock 47" without locking?</span><span class="tag">Safety and trust</span></summary><div class="ans">
+<p>We can't see the lock. Hunar supports the plant's lock-out procedure; it doesn't replace it. What it adds: the technician must say it explicitly, in their own words, and every confirmation is logged with who, when and which lock. Trainees are blocked on critical machines. Later we can check the number against the plant's lock or permit register, or use the camera.</p>
+<label class="got"><input type="checkbox" id="got-q23"> Practiced</label></div></details>
+
+<details class="qa" data-cat="safety" id="q24"><summary><span class="qn">24</span><span class="qt">What if speech recognition mishears the lock number?</span><span class="tag">Safety and trust</span></summary><div class="ans">
+<p>Usually the check fails and Hunar asks them to say it again, so it fails safe. The edge case: if the transcript consistently turns 47 into 57, the code records 57. The safety act (lock on, try-start failed) was still confirmed in their words; only the audit number is wrong. Fix for production: read the number back, or match it against the lock register.</p>
+<label class="got"><input type="checkbox" id="got-q24"> Practiced</label></div></details>
+
+<details class="qa" data-cat="safety" id="q25"><summary><span class="qn">25</span><span class="qt">Danger words: what about false alarms, like "aag" in a normal sentence?</span><span class="tag">Safety and trust</span></summary><div class="ans">
+<p>We lean toward false alarms on purpose. A needless stop costs a few seconds; a missed one can cost a hand. The check runs in code on every transcript chunk before the model answers, alerts once per utterance, and escalation won't page the senior twice for the same event.</p>
+<label class="got"><input type="checkbox" id="got-q25"> Practiced</label></div></details>
+
+<details class="qa" data-cat="safety" id="q26"><summary><span class="qn">26</span><span class="qt">Isn't regex fragile for Hinglish? Why not use a model for the checks?</span><span class="tag">Safety and trust</span></summary><div class="ans">
+<p>It's a deliberate trade-off. The check that unlocks a safety step should be deterministic, readable and tested, and it should fail closed. A model classifier could be added later as a second opinion, never as the only gate. Coverage grows by adding words, and native-speaker testing will show what's missing.</p>
+<label class="got"><input type="checkbox" id="got-q26"> Practiced</label></div></details>
+
+<details class="qa" data-cat="safety" id="q27"><summary><span class="qn">27</span><span class="qt">What about prompt injection?</span><span class="tag">Safety and trust</span></summary><div class="ans">
+<p>Everything that matters is enforced in code, so a prompt can't talk past it: no tool approves, locked step text isn't in the model's context, cited ids are checked, quotes are checked against what was actually said. Model Armor on tool inputs and outputs is planned as an extra layer.</p>
+<label class="got"><input type="checkbox" id="got-q27"> Practiced</label></div></details>
+
+<details class="qa" data-cat="safety" id="q28"><summary><span class="qn">28</span><span class="qt">Who is responsible if something goes wrong?</span><span class="tag">Safety and trust</span></summary><div class="ans">
+<p>The plant's safety procedure stays the authority, and lock-out still happens at the MCC with the technician's own lock. Hunar logs every decision in <code>events.jsonl</code>, and only people approve know-how and work orders. Before real use it would need a formal safety review with the plant.</p>
+<label class="got"><input type="checkbox" id="got-q28"> Practiced</label></div></details>
+
+<details class="qa" data-cat="safety" id="q29"><summary><span class="qn">29</span><span class="qt">What about privacy of voice recordings?</span><span class="tag">Safety and trust</span></summary><div class="ans">
+<p>Seniors' recordings and technicians' learning clips are stored on our server in <code>data/clips/</code>; nothing is cloned. Gemini runs on Vertex AI in Mumbai. For production we'd add consent, a retention period and encryption at rest.</p>
+<label class="got"><input type="checkbox" id="got-q29"> Practiced</label></div></details>
+
+<details class="qa" data-cat="safety" id="q30"><summary><span class="qn">30</span><span class="qt">Can anyone call the approval API and approve things?</span><span class="tag">Safety and trust</span></summary><div class="ans">
+<p>No. Every approval call must say who is approving (<code>X-Approver</code>), and the server checks that person's role: only the senior approves know-how, only the supervisor approves work orders. With <code>APPROVER_PIN</code> set, the PIN is required too. It must be set before the app is reachable beyond localhost.</p>
+<label class="got"><input type="checkbox" id="got-q30"> Practiced</label></div></details>
+
+<!-- PRODUCT -->
+<details class="qa" data-cat="product" id="q31"><summary><span class="qn">31</span><span class="qt">What do the three screens do?</span><span class="tag">Product</span></summary><div class="ans">
+<ul>
+<li><b>Floor</b> (technician): push to talk, live transcript, citation cards, lock-out status, work orders.</li>
+<li><b>Approvals</b> (senior and supervisor): alerts, findings to approve, record-my-voice, work orders waiting for the supervisor.</li>
+<li><b>Ops</b> (plant): work orders, time to first word and to cited answer, cited vs uncited, duplicates caught, approvals, alerts, role blocks, cost per answer.</li>
+</ul>
+<label class="got"><input type="checkbox" id="got-q31"> Practiced</label></div></details>
+
+<details class="qa" data-cat="product" id="q32"><summary><span class="qn">32</span><span class="qt">Why play the senior's recording instead of the AI voice?</span><span class="tag">Product</span></summary><div class="ans">
+<p>Trust. A technician believes Ramesh-ji more than a robot. It also keeps the senior's know-how in their own voice after they retire. We never clone a voice; the senior records each tip on the Approvals screen.</p>
+<label class="got"><input type="checkbox" id="got-q32"> Practiced</label></div></details>
+
+<details class="qa" data-cat="product" id="q33"><summary><span class="qn">33</span><span class="qt">How does the knowledge grow over time?</span><span class="tag">Product</span></summary><div class="ans">
+<p>A technician says what they found ("spacer ghisa hua tha, bolt loose the"). <code>capture_learning</code> saves it with their exact quote, verified against the transcript, and their own audio clip. It's pending until the senior approves (optionally editing) or rejects it, and records it in their voice. Only approved know-how is ever searchable.</p>
+<label class="got"><input type="checkbox" id="got-q33"> Practiced</label></div></details>
+
+<details class="qa" data-cat="product" id="q34"><summary><span class="qn">34</span><span class="qt">What if nothing approved answers the question?</span><span class="tag">Product</span></summary><div class="ans">
+<p>Hunar doesn't guess. It calls <code>escalate_to_senior</code>, tells the technician the senior has been alerted, and the alert shows on the Approvals screen.</p>
+<label class="got"><input type="checkbox" id="got-q34"> Practiced</label></div></details>
+
+<details class="qa" data-cat="product" id="q35"><summary><span class="qn">35</span><span class="qt">What can each role do?</span><span class="tag">Product</span></summary><div class="ans">
+<ul>
+<li><b>Trainee:</b> asks and follows steps; no lock-out on A-critical equipment; every work order goes to the supervisor.</li>
+<li><b>Technician:</b> full floor actions; high-priority orders on A-critical equipment go to the supervisor.</li>
+<li><b>Senior:</b> technician rights, plus approves know-how and records their voice.</li>
+<li><b>Supervisor:</b> approves routed work orders and acknowledges alerts.</li>
+</ul>
+<label class="got"><input type="checkbox" id="got-q35"> Practiced</label></div></details>
+
+<details class="qa" data-cat="product" id="q36"><summary><span class="qn">36</span><span class="qt">Which languages does it support?</span><span class="tag">Product</span></summary><div class="ans">
+<p>Hinglish, Hindi, Tamil, Tanglish and English. Live-tested in Hinglish with synthetic voices. Tamil is handled in the prompt and every gate (numbers, yes and no, danger and cancel words) and in unit tests, but not yet live-tested with a native speaker. More Indian languages come later, each tested with native speakers.</p>
+<label class="got"><input type="checkbox" id="got-q36"> Practiced</label></div></details>
+
+<details class="qa" data-cat="product" id="q37"><summary><span class="qn">37</span><span class="qt">What does a new plant need to start?</span><span class="tag">Product</span></summary><div class="ans">
+<p>An asset register with criticality, the SOPs (with stable step numbers and which steps need isolation), the spares list, past work orders, the people and their roles, and one senior per area to approve and record tips.</p>
+<label class="got"><input type="checkbox" id="got-q37"> Practiced</label></div></details>
+
+<!-- COMPETITION -->
+<details class="qa" data-cat="competition" id="q38"><summary><span class="qn">38</span><span class="qt">Don't MaintainX or UpKeep already do this?</span><span class="tag">Competition</span></summary><div class="ans">
+<p>They do parts of it. UpKeep's Voice Fill and Nova create work orders by talking; MaintainX CoPilot answers from OEM manuals and work-order history and turns voice notes into summaries. They're maintenance software with AI added: English-first and screen-first. We found no public sign of a live conversation in mixed Hindi or Tamil, a lock-out gate before steps, or a senior's own voice. We'd connect to a CMMS like theirs, not replace it.</p>
+<label class="got"><input type="checkbox" id="got-q38"> Practiced</label></div></details>
+
+<details class="qa" data-cat="competition" id="q39"><summary><span class="qn">39</span><span class="qt">What about Augmentir or Poka?</span><span class="tag">Competition</span></summary><div class="ans">
+<p>They're connected-worker platforms. Poka captures tribal knowledge mainly on video. Augmentir has a knowledge-capture agent that turns an expert's voice note, photo or video into a standard someone reviews. That's close to our learn-and-approve loop. The difference: they're tablet apps you tap and read; we're a hands-free conversation in the technician's language with safety enforced in code.</p>
+<label class="got"><input type="checkbox" id="got-q39"> Practiced</label></div></details>
+
+<details class="qa" data-cat="competition" id="q40"><summary><span class="qn">40</span><span class="qt">Siemens and Microsoft have industrial copilots. Why would anyone pick us?</span><span class="tag">Competition</span></summary><div class="ans">
+<p>They're strong inside their own ecosystems. Siemens says pilots cut reactive maintenance time about 25%; Microsoft's Guides copilot started on HoloLens 2. They're priced and built for plants already on their stack. A mid-size Indian plant with English PDFs and Hinglish-speaking technicians isn't who they designed for.</p>
+<label class="got"><input type="checkbox" id="got-q40"> Practiced</label></div></details>
+
+<details class="qa" data-cat="competition" id="q41"><summary><span class="qn">41</span><span class="qt">Why not just use the Gemini app or ChatGPT voice?</span><span class="tag">Competition</span></summary><div class="ans">
+<p>They're fluent, but they know nothing about this plant, can't cite its SOPs, can't raise a work order, can't enforce lock-out, and will happily guess. Our value is the plant data, the gates and the approvals. The voice is the easy part.</p>
+<label class="got"><input type="checkbox" id="got-q41"> Practiced</label></div></details>
+
+<details class="qa" data-cat="competition" id="q42"><summary><span class="qn">42</span><span class="qt">What about Sarvam or other Indian voice AI?</span><span class="tag">Competition</span></summary><div class="ans">
+<p>Excellent Indian-language speech; Sarvam covers 11 Indian languages for voice agents. They mostly serve call centres and customer service. They're a possible component, not a competitor for the plant workflow. We chose Gemini Live for native audio in and out with tool calling, and because the hackathon is built on Gemini.</p>
+<label class="got"><input type="checkbox" id="got-q42"> Practiced</label></div></details>
+
+<details class="qa" data-cat="competition" id="q43"><summary><span class="qn">43</span><span class="qt">Didn't someone already build this idea?</span><span class="tag">Competition</span></summary><div class="ans">
+<p>A project called "USTAD" in a Meta gallery (#3224) has a similar idea, which is why we renamed from "Ustaad" on 23 Nov. The idea alone isn't the product. Our difference is the enforcement layer (code-gated lock-out, citation check, read-back and yes, approvals, roles) and a prototype that runs end to end with tests.</p>
+<label class="got"><input type="checkbox" id="got-q43"> Practiced</label></div></details>
+
+<details class="qa" data-cat="competition" id="q44"><summary><span class="qn">44</span><span class="qt">What's our moat?</span><span class="tag">Competition</span></summary><div class="ans">
+<p>It's early, so be modest. Three candidates: a growing library of approved know-how in each plant's seniors' own voices, which is hard to copy; the safety-gate vocabulary and tests for mixed Indian speech; and integration into the plant's workflow (CMMS, approvals, roles). The voice model is not a moat; anyone can call Gemini Live.</p>
+<label class="got"><input type="checkbox" id="got-q44"> Practiced</label></div></details>
+
+<!-- GAPS -->
+<details class="qa" data-cat="gaps" id="q45"><summary><span class="qn">45</span><span class="qt">What isn't built yet?</span><span class="tag">Gaps</span></summary><div class="ans">
+<p>Agent Search over SOPs, real work orders in Jira or ServiceNow, the ADK agent with Memory Bank, approvals inside the Gemini Enterprise app, Model Armor, the 30-question evaluation and the Cloud Run deploy. All are in the Dec 1–6 plan, ranked by points per hour.</p>
+<label class="got"><input type="checkbox" id="got-q45"> Practiced</label></div></details>
+
+<details class="qa" data-cat="gaps" id="q46"><summary><span class="qn">46</span><span class="qt">The tests use synthetic voices. How do you know it works for real people?</span><span class="tag">Gaps</span></summary><div class="ans">
+<p>We don't yet, and we say so. The live numbers come from Gemini TTS voices over pump noise. A native Hindi or Tamil speaker, ideally someone who has worked on a plant floor, is our top need before the video. We'll report numbers as they come out.</p>
+<label class="got"><input type="checkbox" id="got-q46"> Practiced</label></div></details>
+
+<details class="qa" data-cat="gaps" id="q47"><summary><span class="qn">47</span><span class="qt">Was it re-tested live after the lock-out changes?</span><span class="tag">Gaps</span></summary><div class="ans">
+<p>Not yet. The 43 offline tests pass as of 27 Nov. The live end-to-end run and the browser check last passed on 23 Nov, before the 27 Nov lock-out hardening. Re-running both is on the before-demo list.</p>
+<label class="got"><input type="checkbox" id="got-q47"> Practiced</label></div></details>
+
+<details class="qa" data-cat="gaps" id="q48"><summary><span class="qn">48</span><span class="qt">Any known problems in live runs?</span><span class="tag">Gaps</span></summary><div class="ans">
+<p>Two. Until 27 Nov the model sometimes answered "steps batao" from steps a search had already returned instead of calling <code>get_steps</code>. Searches no longer carry locked step text, so this can't leak an isolation step any more, but it isn't re-checked live. And the short acknowledgement isn't always spoken before the tools run.</p>
+<label class="got"><input type="checkbox" id="got-q48"> Practiced</label></div></details>
+
+<!-- HACKATHON -->
+<details class="qa" data-cat="hackathon" id="q49"><summary><span class="qn">49</span><span class="qt">How are we scored, and where are we weakest?</span><span class="tag">Hackathon</span></summary><div class="ans">
+<p>Gemini Enterprise capability 25%, product 25%, impact 20%, innovation 20%, LinkedIn posts 10%. Our weakest today is Gemini Enterprise depth beyond Live, which is why Agent Search, ADK on Agent Runtime with Memory Bank, Model Armor and approvals in the Gemini Enterprise app top the Dec 1–6 plan. Product and innovation are our strongest.</p>
+<label class="got"><input type="checkbox" id="got-q49"> Practiced</label></div></details>
+
+<details class="qa" data-cat="hackathon" id="q50"><summary><span class="qn">50</span><span class="qt">What are the deadlines, and what does "Hunar" mean?</span><span class="tag">Hackathon</span></summary><div class="ans">
+<p>The idea form closes 4 Dec, 03:29 IST (the night of Thu 3 Dec). The prototype and a 1–2 minute video are due Sun 6 Dec. Demo Day is 18–19 Dec. "Hunar" (हुनर) means skill or craft in Hindi and Urdu.</p>
+<label class="got"><input type="checkbox" id="got-q50"> Practiced</label></div></details>
+
+    </div>
+    <p class="empty" id="q-empty" hidden>No questions match. Try another word or pick "All".</p>
+  </section>
+
+  <!-- ============================================================ GAPS -->
+  <section id="gaps">
+    <div class="sec-head">
+      <h2>Gaps to own, and what to do before the demo</h2>
+      <p>Saying these first makes everything else you say more believable.</p>
+    </div>
+    <div class="two">
+      <div class="list">
+        <h3>Say these honestly</h3>
+        <ul>
+          <li><span class="pill gap">Gap</span><span><b>Synthetic voices only.</b> No native-speaker numbers yet.</span></li>
+          <li><span class="pill gap">Gap</span><span><b>Tamil not live-tested.</b> It's in the code and unit tests.</span></li>
+          <li><span class="pill gap">Gap</span><span><b>Search is keyword overlap.</b> Fine for 3 SOPs, not for a real plant.</span></li>
+          <li><span class="pill gap">Gap</span><span><b>Work orders live in a JSON file.</b> No CMMS or Jira yet.</span></li>
+          <li><span class="pill gap">Gap</span><span><b>Live re-test pending</b> after the 27 Nov lock-out changes.</span></li>
+          <li><span class="pill gap">Gap</span><span><b>No accuracy number yet.</b> The 30-question evaluation is planned.</span></li>
+        </ul>
+      </div>
+      <div class="list">
+        <h3>Before the demo</h3>
+        <ul>
+          <li><span class="pill planned">To do</span><span><b>Re-run</b> <code>live_e2e.py</code> and <code>browser_check.py</code> with noise.</span></li>
+          <li><span class="pill planned">To do</span><span><b>Find a native Hindi or Tamil speaker</b>, and have the senior record real tips.</span></li>
+          <li><span class="pill planned">To do</span><span><b>Replace placeholder people</b> in <code>seed/people.json</code> and <code>seed/plant.json</code>.</span></li>
+          <li><span class="pill planned">To do</span><span><b>Set</b> <code>APPROVER_PIN</code> before anything is reachable beyond localhost.</span></li>
+          <li><span class="pill planned">To do</span><span><b>Build Agent Search first.</b> It's the highest points per hour for the 25% Gemini Enterprise score.</span></li>
+          <li><span class="pill planned">To do</span><span><b>Write the 30-question answer key</b> before running the evaluation.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ SOURCES -->
+  <section id="sources">
+    <div class="sec-head">
+      <h2>Sources</h2>
+      <p>Vendor pages are marketing; treat their numbers as claims. Project facts come from the repo: <code>README.md</code>, <code>docs/PLAN.md</code>, <code>docs/SUBMISSION.md</code> and the code in <code>hunar/</code>.</p>
+    </div>
+    <ul class="sources">
+      <li class="grp">Competitors</li>
+      <li><a href="https://help.onupkeep.com/en/articles/11740381-how-to-create-a-work-order-using-voice-fill-upkeep-intelligence" target="_blank" rel="noopener">UpKeep: Voice Fill help article</a></li>
+      <li><a href="https://upkeep.com/product/nova/" target="_blank" rel="noopener">UpKeep Nova</a></li>
+      <li><a href="https://getmaintainx.com/blog/maintainx-copilot-ai-assistant-for-maintenance" target="_blank" rel="noopener">MaintainX CoPilot</a></li>
+      <li><a href="https://www.getmaintainx.com/blog/introducing-new-ai-features-to-increase-productivity" target="_blank" rel="noopener">MaintainX: AI features and voice memos</a></li>
+      <li><a href="https://www.manufacturing.net/software/news/22962707/fluke-corporation-new-fluke-ai-features-allow-technicians-to-generate-work-orders-from-voice" target="_blank" rel="noopener">Fluke: work orders from voice</a></li>
+      <li><a href="https://www.fabrico.io/blog/poka-vs-augmentir/" target="_blank" rel="noopener">Fabrico: Poka vs Augmentir</a></li>
+      <li><a href="https://reliamag.com/guides/best-connected-worker-platforms/" target="_blank" rel="noopener">Relia: connected-worker platforms 2026</a></li>
+      <li><a href="https://press.siemens.com/global/en/pressrelease/siemens-expands-industrial-copilot-new-generative-ai-powered-maintenance-offering" target="_blank" rel="noopener">Siemens: Industrial Copilot for maintenance</a></li>
+      <li><a href="https://www.computerworld.com/article/3710292/microsoft-combines-copilot-ai-with-mixed-reality-for-industrial-workers.html" target="_blank" rel="noopener">Computerworld: Copilot in Dynamics 365 Guides</a></li>
+      <li><a href="https://www.hcltech.com/case-study/revolutionizing-rail-maintenance-with-hcltech-voice-assistant" target="_blank" rel="noopener">HCLTech: rail maintenance voice assistant</a></li>
+      <li><a href="https://www.symphonyai.com/applications/frontline-worker-agent" target="_blank" rel="noopener">SymphonyAI: frontline worker agent</a></li>
+      <li><a href="https://www.sarvam.ai/products/voice-agents.md" target="_blank" rel="noopener">Sarvam: voice agents</a></li>
+      <li><a href="https://www.salesforce.com/in/news/press-releases/2026/05/19/salesforce-expands-agentforce-voice-with-hindi-language-support/" target="_blank" rel="noopener">Salesforce: Agentforce Voice in Hindi</a></li>
+      <li><a href="https://www.businesstoday.in/amp/tech-today/news/story/gnaniai-launches-multilingual-speech-model-vachana-stt-as-india-pushes-sovereign-ai-516737-2026-02-18" target="_blank" rel="noopener">Business Today: Gnani Vachana STT</a></li>
+      <li class="grp">Problem and safety</li>
+      <li><a href="https://www.osha.gov/top10" target="_blank" rel="noopener">OSHA: Top 10 most cited standards</a></li>
+      <li><a href="https://reliamag.com/guides/osha-most-cited-maintenance-violations/" target="_blank" rel="noopener">Relia: most-cited maintenance violations</a></li>
+      <li><a href="https://ohsonline.com/articles/2026/09/02/lockouttagouts-evidence-gap-what-4771-osha-violations-reveal.aspx" target="_blank" rel="noopener">OHS Online: 4,771 LOTO violations</a></li>
+      <li><a href="https://www.osha.gov/control-hazardous-energy" target="_blank" rel="noopener">OSHA: control of hazardous energy</a></li>
+      <li><a href="https://insights.dataful.in/articles/factory-accidents-are-falling-but-deaths-remain-high" target="_blank" rel="noopener">Dataful: India factory accidents (NCRB 2024)</a></li>
+      <li><a href="https://business-standard.com/article/economy-policy/three-deaths-every-day-labour-safety-under-construction-in-india-123012900704_1.html" target="_blank" rel="noopener">Business Standard: three deaths every day</a></li>
+      <li><a href="https://vendordirectory.shrm.org/company/940000/news/3859205/downtime-is-inevitable-long-outages-aren-t" target="_blank" rel="noopener">Release citing Plant Engineering: 72% aged 50+</a></li>
+      <li><a href="https://www.manufacturing.net/operations/article/22948985/manufacturings-brain-drain-crisis-capturing-critical-knowledge-before-it-retires" target="_blank" rel="noopener">Manufacturing.net: brain drain crisis</a></li>
+      <li class="grp">Google platform</li>
+      <li><a href="https://ai.google.dev/gemini-api/docs/live-api/session-management" target="_blank" rel="noopener">Gemini Live API: session management</a></li>
+      <li><a href="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/live-api" target="_blank" rel="noopener">Vertex AI: Gemini Live API overview</a></li>
+      <li><a href="https://cloud.google.com/blog/products/ai-machine-learning/introducing-gemini-enterprise-agent-platform" target="_blank" rel="noopener">Google Cloud: Gemini Enterprise Agent Platform</a></li>
+      <li><a href="https://cloud.google.com/vertex-ai/generative-ai/pricing" target="_blank" rel="noopener">Vertex AI pricing</a></li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Team prep for Hunar. Built from the repo and a web search on 29 Nov 2026. Re-check competitor facts before quoting them.</div>
+</footer>
+
+<script>
+(function () {
+  var items = Array.prototype.slice.call(document.querySelectorAll('.qa'));
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var search = document.getElementById('q-search');
+  var toggle = document.getElementById('toggle-all');
+  var meta = document.getElementById('q-meta');
+  var empty = document.getElementById('q-empty');
+  var KEY = 'hunar-xq-practiced';
+  var cat = 'all', query = '';
+  var done = {};
+
+  try { done = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { done = {}; }
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+
+  function visible() { return items.filter(function (el) { return !el.hidden; }); }
+
+  function render() {
+    var shown = 0;
+    items.forEach(function (el) {
+      var okCat = cat === 'all' || el.dataset.cat === cat;
+      var okText = !query || el.textContent.toLowerCase().indexOf(query) !== -1;
+      el.hidden = !(okCat && okText);
+      if (!el.hidden) shown++;
+    });
+    var practiced = items.filter(function (el) { return done[el.id]; }).length;
+    meta.innerHTML = '<b>' + shown + '</b> shown · <b>' + practiced + '</b> of ' + items.length + ' practiced';
+    empty.hidden = shown > 0;
+    var v = visible();
+    toggle.textContent = v.length && v.every(function (d) { return d.open; }) ? 'Close all' : 'Open all';
+  }
+
+  chips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      cat = c.dataset.cat;
+      chips.forEach(function (x) { x.setAttribute('aria-pressed', String(x === c)); });
+      render();
+    });
+  });
+
+  search.addEventListener('input', function () { query = search.value.trim().toLowerCase(); render(); });
+
+  toggle.addEventListener('click', function () {
+    var v = visible();
+    var open = !v.every(function (d) { return d.open; });
+    v.forEach(function (d) { d.open = open; });
+    render();
+  });
+
+  items.forEach(function (el) {
+    var box = el.querySelector('.got input');
+    if (done[el.id]) { box.checked = true; el.classList.add('done'); }
+    box.addEventListener('change', function () {
+      if (box.checked) done[el.id] = true; else delete done[el.id];
+      el.classList.toggle('done', box.checked);
+      save();
+      render();
+    });
+    el.addEventListener('toggle', function () {
+      var v = visible();
+      toggle.textContent = v.length && v.every(function (d) { return d.open; }) ? 'Close all' : 'Open all';
+    });
+  });
+
+  render();
+})();
+</script>
+
+</html>

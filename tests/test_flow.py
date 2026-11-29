@@ -178,3 +178,11 @@ def wait_for(cond, timeout=3.0):
             return True
         time.sleep(0.02)
     return False
+
+
+def test_pages_are_served(env):
+    client, _, _ = env
+    for path, marker in (("/", "Hunar in one minute"), ("/demo", "demo view"), ("/app", 'id="floor"')):
+        r = client.get(path)
+        assert r.status_code == 200, path
+        assert marker in r.text, path

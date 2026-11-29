@@ -60,6 +60,12 @@ class WorkOrder:
     created_at: float = field(default_factory=_now)
     raised_at: float | None = None
     closed_at: float | None = None  # cancelled, rejected or superseded
+    # Jira Cloud (hunar/jira.py): once the issue exists, `key` becomes the Jira key and `local_key` keeps Hunar's own.
+    local_key: str = ""
+    jira_key: str | None = None
+    jira_url: str | None = None
+    jira_status: str = ""  # "" (Jira off or not raised) | pending | synced | failed | commented | closed
+    jira_error: str = ""
 
 
 @dataclass
@@ -220,6 +226,15 @@ class Store:
                     w.approved_by = by
             self._save()
         self.log(f"work_order_{status}", id=wid, key=w.key, by=by)
+        return w
+
+    def update_order(self, wid: str, **fields) -> WorkOrder:
+        """Set fields on a work order (the Jira sync's bookkeeping) and save."""
+        with self._lock:
+            w = self.work_orders[wid]
+            for k, v in fields.items():
+                setattr(w, k, v)
+            self._save()
         return w
 
     def raise_order(self, wid: str, by: str = "") -> WorkOrder:

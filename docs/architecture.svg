@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="750" viewBox="0 0 1000 750" role="img" aria-label="Hunar architecture. The Floor screen streams audio over a WebSocket to the LiveBridge, which holds a Gemini Live session. Every tool call Gemini makes goes to the ToolBox and through the code gates, which read the technician's own words from Turn, before anything reaches the Store. A danger stop scans every transcript chunk, raises an alert and sends a safety stop order to the model. Approvals arrive only from the Approvals screen, through the REST API and a role and PIN check. Planned additions are Agent Search, Jira or ServiceNow, ADK with Memory Bank, Model Armor and the Gemini Enterprise app.">
+          <style>
+text{font-family:Geist,"Noto Sans Devanagari","Noto Sans Tamil",Inter,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.bx{fill:#fff;stroke:#d4d4d8;stroke-width:1.2}.srv{fill:#f4f4f5;stroke:#d4d4d8;stroke-width:1.2}.ext{fill:#0a0a0a}
+.gate{fill:#ecfdf3;stroke:#067647;stroke-width:1.6}.warn{fill:#fef3f2;stroke:#b42318;stroke-width:1.4}
+.plan{fill:#fff;stroke:#a1a1aa;stroke-width:1.2;stroke-dasharray:5 4}
+.ln{fill:none;stroke:#3f3f46;stroke-width:1.3}.ln-w{fill:none;stroke:#b42318;stroke-width:1.4}.mk{fill:#3f3f46}.mk-w{fill:#b42318}
+.t{fill:#0a0a0a;font-size:13.5px;font-weight:600}.s{fill:#71717a;font-size:11.5px}.lb{fill:#3f3f46;font-size:11px;font-weight:500}
+.lb-w{fill:#b42318;font-size:11px;font-weight:600}.et{fill:#fafafa;font-size:13.5px;font-weight:600}.es{fill:#a1a1aa;font-size:11.5px}
+.h{fill:#71717a;font-size:11px;font-weight:600;letter-spacing:.08em}
+</style>
+<rect width="1000" height="750" fill="#ffffff"/>
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk"/></marker>
+            <marker id="ahw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-w"/></marker>
+          </defs>
+
+          <!-- outside the server: people and the model -->
+          <rect class="bx" x="58" y="20" width="280" height="84" rx="10"/>
+          <text class="t" x="72" y="48">Floor screen</text>
+          <text class="s" x="72" y="70">technician · push to talk, headphones</text>
+          <text class="s" x="72" y="88">mic 16 kHz · speaker 24 kHz · camera</text>
+
+          <rect class="ext" x="372" y="20" width="280" height="84" rx="10"/>
+          <text class="et" x="386" y="48">Gemini 3.8 Live</text>
+          <text class="es" x="386" y="70">Vertex AI · asia-south1 (Mumbai)</text>
+          <text class="es" x="386" y="88">listens, speaks, picks which tool</text>
+
+          <rect class="bx" x="688" y="20" width="280" height="84" rx="10"/>
+          <text class="t" x="702" y="48">Approvals + Ops screens</text>
+          <text class="s" x="702" y="70">senior and supervisor approve</text>
+          <text class="s" x="702" y="88">alerts and the plant's numbers</text>
+
+          <!-- the server -->
+          <rect class="srv" x="20" y="180" width="960" height="460" rx="14"/>
+          <text class="t" x="70" y="622">Hunar server<tspan class="s" dx="10">FastAPI + WebSockets · Python 3.12 · one Gemini Live session per technician · every event logged</tspan></text>
+
+          <!-- row B -->
+          <rect class="bx" x="70" y="230" width="255" height="76" rx="8"/>
+          <text class="t" x="84" y="256">LiveBridge</text>
+          <text class="s" x="84" y="277">relays audio both ways</text>
+          <text class="s" x="84" y="294">resumes session · times replies</text>
+
+          <rect class="bx" x="385" y="230" width="255" height="76" rx="8"/>
+          <text class="t" x="399" y="256">ToolBox · 14 tools</text>
+          <text class="s" x="399" y="277">Know · Safe · Act · Learn</text>
+          <text class="s" x="399" y="294">a tool call is only a request</text>
+
+          <rect class="bx" x="700" y="230" width="255" height="76" rx="8"/>
+          <text class="t" x="714" y="256">REST API</text>
+          <text class="s" x="714" y="277">state · approve · reject</text>
+          <text class="s" x="714" y="294">record voice · acknowledge alerts</text>
+
+          <!-- row C -->
+          <rect class="bx" x="70" y="360" width="255" height="110" rx="8"/>
+          <text class="t" x="84" y="386">Turn</text>
+          <text class="s" x="84" y="407">what the technician said,</text>
+          <text class="s" x="84" y="424">as text and audio,</text>
+          <text class="s" x="84" y="441">kept for the last 6 turns</text>
+
+          <rect class="gate" x="385" y="360" width="255" height="110" rx="8"/>
+          <text class="t" x="399" y="386">Code gates</text>
+          <text class="s" x="399" y="407">tag is in the asset register</text>
+          <text class="s" x="399" y="423">cited ids came from a search</text>
+          <text class="s" x="399" y="439">lock number + failed try-start</text>
+          <text class="s" x="399" y="455">read back aloud, then a real yes</text>
+
+          <rect class="bx" x="700" y="360" width="255" height="110" rx="8"/>
+          <text class="t" x="714" y="386">Roles + PIN</text>
+          <text class="s" x="714" y="407">only the senior approves know-how</text>
+          <text class="s" x="714" y="424">only the supervisor approves orders</text>
+          <text class="s" x="714" y="441">no tool can approve anything</text>
+
+          <!-- row D -->
+          <rect class="warn" x="70" y="516" width="255" height="76" rx="8"/>
+          <text class="t" x="84" y="542">Danger stop</text>
+          <text class="s" x="84" y="563">scans every transcript chunk</text>
+          <text class="s" x="84" y="580">before the model answers</text>
+
+          <rect class="bx" x="385" y="516" width="570" height="76" rx="8"/>
+          <text class="t" x="399" y="542">Store</text>
+          <text class="s" x="399" y="563">seed/ plant data, read-only · data/ live state as JSON</text>
+          <text class="s" x="399" y="580">events.jsonl feeds the Ops numbers · data/clips/ real recorded voices</text>
+
+          <!-- voice path -->
+          <line class="ln" x1="150" y1="104" x2="150" y2="230" marker-start="url(#ah)" marker-end="url(#ah)"/>
+          <text class="lb" x="160" y="130">WebSocket</text>
+          <text class="lb" x="160" y="145">audio + camera in</text>
+          <text class="lb" x="160" y="160">reply audio + events out</text>
+
+          <polyline class="ln" points="420,104 420,205 270,205 270,230" marker-start="url(#ah)" marker-end="url(#ah)"/>
+          <text class="lb" x="430" y="130">Live API</text>
+          <text class="lb" x="430" y="145">audio + transcripts</text>
+          <text class="lb" x="430" y="160">tool calls + results</text>
+
+          <!-- approval path -->
+          <line class="ln" x1="827.5" y1="104" x2="827.5" y2="230" marker-start="url(#ah)" marker-end="url(#ah)"/>
+          <text class="lb" x="838" y="130">approve · reject</text>
+          <text class="lb" x="838" y="145">record voice</text>
+          <text class="lb" x="838" y="160">polls state every 5 s</text>
+
+          <line class="ln" x1="827.5" y1="306" x2="827.5" y2="360" marker-end="url(#ah)"/>
+          <text class="lb" x="838" y="337">who is approving?</text>
+
+          <line class="ln" x1="827.5" y1="470" x2="827.5" y2="516" marker-end="url(#ah)"/>
+          <text class="lb" x="838" y="497">approved changes</text>
+
+          <!-- action path -->
+          <line class="ln" x1="325" y1="258" x2="385" y2="258" marker-end="url(#ah)"/>
+          <text class="lb" x="355" y="251" text-anchor="middle">call</text>
+          <line class="ln" x1="385" y1="284" x2="325" y2="284" marker-end="url(#ah)"/>
+          <text class="lb" x="355" y="299" text-anchor="middle">result</text>
+
+          <line class="ln" x1="197.5" y1="306" x2="197.5" y2="360" marker-end="url(#ah)"/>
+          <text class="lb" x="208" y="337">transcripts + audio</text>
+
+          <line class="ln" x1="512.5" y1="306" x2="512.5" y2="360" marker-end="url(#ah)"/>
+          <text class="lb" x="523" y="337">every call is checked</text>
+
+          <line class="ln" x1="325" y1="415" x2="385" y2="415" marker-end="url(#ah)"/>
+          <text class="lb" x="355" y="408" text-anchor="middle">own words</text>
+
+          <line class="ln" x1="512.5" y1="470" x2="512.5" y2="516" marker-end="url(#ah)"/>
+          <text class="lb" x="523" y="497">only if the check passes</text>
+
+          <!-- safety path -->
+          <line class="ln-w" x1="197.5" y1="470" x2="197.5" y2="516" marker-end="url(#ahw)"/>
+          <text class="lb-w" x="208" y="497">every chunk</text>
+
+          <line class="ln-w" x1="325" y1="554" x2="385" y2="554" marker-end="url(#ahw)"/>
+          <text class="lb-w" x="355" y="547" text-anchor="middle">alert</text>
+
+          <polyline class="ln-w" points="70,560 42,560 42,280 70,280" marker-end="url(#ahw)"/>
+          <text class="lb-w" text-anchor="middle" transform="translate(36 420) rotate(-90)">[SAFETY] stop order to the model</text>
+
+          <!-- planned -->
+          <text class="h" x="20" y="668">PLANNED · DEC 1–6</text>
+          <rect class="plan" x="20" y="680" width="180" height="58" rx="8"/>
+          <text class="t" x="32" y="704">Agent Search</text>
+          <text class="s" x="32" y="723">replaces word-overlap search</text>
+          <rect class="plan" x="215" y="680" width="180" height="58" rx="8"/>
+          <text class="t" x="227" y="704">Jira / ServiceNow</text>
+          <text class="s" x="227" y="723">real work orders</text>
+          <rect class="plan" x="410" y="680" width="180" height="58" rx="8"/>
+          <text class="t" x="422" y="704">ADK + Memory Bank</text>
+          <text class="s" x="422" y="723">memory across shifts</text>
+          <rect class="plan" x="605" y="680" width="180" height="58" rx="8"/>
+          <text class="t" x="617" y="704">Model Armor</text>
+          <text class="s" x="617" y="723">screens tool inputs, outputs</text>
+          <rect class="plan" x="800" y="680" width="180" height="58" rx="8"/>
+          <text class="t" x="812" y="704">Gemini Enterprise app</text>
+          <text class="s" x="812" y="723">senior approves there</text>
+        </svg>

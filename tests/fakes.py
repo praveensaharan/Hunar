@@ -94,3 +94,13 @@ def tone(seconds: float, amp: float = 0.3, rate: int = 16000) -> bytes:
 
 def silence(seconds: float, rate: int = 16000) -> bytes:
     return bytes(int(seconds * rate) * 2)
+
+
+def interrupted() -> types.LiveServerMessage:
+    """The person talked over the model (Gemini's barge-in signal)."""
+    return types.LiveServerMessage(server_content=types.LiveServerContent(interrupted=True))
+
+
+def cancelled(*call_ids: str) -> types.LiveServerMessage:
+    """Gemini cancelled tool calls because the person talked over them."""
+    return types.LiveServerMessage(tool_call_cancellation=types.LiveServerToolCallCancellation(ids=list(call_ids)))
