@@ -10,7 +10,7 @@ step on a live machine until the lock-out is confirmed in the technician's own w
 <p align="center">
   <img alt="Runs on Gemini 3.8 Live" src="https://img.shields.io/badge/runs%20on-Gemini%203.8%20Live-0a0a0a">
   <img alt="Vertex AI, asia-south1" src="https://img.shields.io/badge/Vertex%20AI-asia--south1-0a0a0a">
-  <img alt="48 tests" src="https://img.shields.io/badge/tests-48%20passing-0a0a0a">
+  <img alt="54 tests" src="https://img.shields.io/badge/tests-54%20passing-0a0a0a">
   <img alt="Live end-to-end: pass" src="https://img.shields.io/badge/live%20e2e-pass-0a0a0a">
   <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-0a0a0a">
 </p>
@@ -27,7 +27,7 @@ Measured on 2026-11-23 on real Gemini Live, in Hinglish over pump noise (`script
 | Time to an answer with its sources cited, across runs | **2.5–4.2 s** |
 | Tools the model can call, each behind a check in code | **14** |
 | Roles with their own limits | **4** |
-| Offline tests (no network, no key) | **48 passing** |
+| Offline tests (no network, no key) | **54 passing** |
 | Live end-to-end run, and the real UI in headless Chromium | **pass** |
 
 The test voices are Gemini TTS. The numbers for a native speaker on a real floor are still to be measured (see
@@ -182,6 +182,7 @@ Know-how is simpler. A technician's finding starts as `pending`, and only the se
 | `POST /api/know-how/{id}/clip` | The senior's own recording for a tip: 16-bit PCM WAV, 1–30 s of speech, under 2 MB |
 | `POST /api/work-orders/{id}/approve` and `/reject` | The supervisor decides on a routed order |
 | `POST /api/alerts/{id}/ack` | The senior or supervisor acknowledges an alert |
+| `POST /api/jira/retry` | Send again every raised order Jira has not taken yet (404 when Jira is not configured) |
 | `GET /api/clips/{name}` | A recorded clip |
 | `POST /api/reset` | Reset the demo data (when `HUNAR_ALLOW_RESET=1`) |
 
@@ -235,6 +236,7 @@ lists the settings. Nothing is required when Application Default Credentials are
 | `GEMINI_API_KEY` | unset | Use the Gemini API (AI Studio key) instead of Vertex AI |
 | `APPROVER_PIN` | unset | A PIN that every approval call must carry. Set it before the app is reachable beyond localhost |
 | `HUNAR_ALLOW_RESET` | `1` | Allow Ops → Reset |
+| `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT_KEY` | unset | Jira Cloud work orders: with all four set, a raised order becomes a Task in that project (see [Jira work orders](#jira-work-orders)). Keep them in `.env`, never in the repo |
 | `HUNAR_DATA` | `data/` | Where runtime state goes |
 | `HUNAR_SEED` | `seed/` | Where the plant data is read from |
 | `VAD_THRESHOLD` | `0.015` | The loudness that counts as speech when timing replies |
@@ -268,11 +270,28 @@ lists the settings. Nothing is required when Application Default Credentials are
 - The senior records their own voice for each tip under Approvals → "Record my voice".
 - Reset the demo data (Ops → Reset).
 
+### Jira work orders
+
+With the four `JIRA_*` settings in `.env`, every work order Hunar raises becomes a Task in Jira Cloud ([hunar/jira.py](hunar/jira.py)).
+
+- **Only after the gates.** The issue is created when the order is raised: after the spoken read-back and the
+  technician's yes, and after the supervisor's approval when the order needed one. Drafts, orders waiting for approval
+  and rejected orders never reach Jira.
+- **What the issue holds.** The summary is the asset and the problem. The description has the action, the parts, the
+  priority, the lock number, who asked and who approved, the read-back and Hunar's own reference. Priority maps to
+  Jira's High, Medium or Low, and the labels are `hunar` and the asset tag. Once the issue exists, the order's key
+  becomes the Jira key, so Hunar says the real number.
+- **Cancel.** Cancelling a raised order by voice comments on the issue and moves it to Done.
+- **Jira down.** The voice turn never waits more than 5 seconds. The order stays raised in Hunar, shows "not in Jira
+  yet", and is sent again at the next startup or from Ops → Send again.
+- **Setup.** A Jira Cloud site, a company-managed project (key `MNT` here, matching the work-order prefix) and an API
+  token from id.atlassian.com. The tests use a fake Jira and blank these settings, so they never create real issues.
+
 ## Quality and tests
 
 | Command | What it checks | Last result |
 |---|---|---|
-| `.venv/bin/python -m pytest -q` | 48 offline tests: tags, Hindi and Tamil digits, yes and no, danger and cancel words, cross-script quotes, roles, the LOTO gate (questions, "not yet", the machine's own number, reused words, the last two utterances), isolation steps withheld from searches and citation cards, the citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, the danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset, the pages are served | pass (2026-11-29) |
+| `.venv/bin/python -m pytest -q` | 54 offline tests: tags, Hindi and Tamil digits, yes and no, danger and cancel words, cross-script quotes, roles, the LOTO gate (questions, "not yet", the machine's own number, reused words, the last two utterances), isolation steps withheld from searches and citation cards, the citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, the danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset, the pages are served, Jira work orders against a fake Jira | pass (2026-11-29) |
 | `.venv/bin/python scripts/live_e2e.py --noise 0.03` | Real Gemini Live, Hinglish over pump noise. Ask (cites SOP + tip + past order), steps, LOTO with lock 47, spares, work order read-back, "haan", learning captured, duplicate caught, danger stop. Then a trainee session blocked from LOTO on P-101 | **PASS** (2026-11-23, before the lock-out changes of 11-27). First word about 1.9 s (p50). A cited answer took 2.5–4.2 s across runs |
 | `.venv/bin/python scripts/browser_check.py --noise 0.03` | The real UI in headless Chromium, with a fake mic playing the whole script | **PASS** (2026-11-23, before the lock-out changes of 11-27) |
 
@@ -311,14 +330,13 @@ Ranked by points per hour (details in [docs/PLAN.md](docs/PLAN.md)):
 1. **Agent Search over the SOPs.** The SOP files go in a Cloud Storage bucket connected to an Agent Search (Vertex AI
    Search) data store, and `search_sop` calls it instead of the local word overlap. The `#step` ids stay, so the
    citation gate still works.
-2. **Real work orders.** `confirm_work_order` creates a Jira Cloud issue, only after the gate passes.
-3. **An ADK agent on Agent Runtime, with Sessions and Memory Bank.** Memory Bank holds each technician's context, such
+2. **An ADK agent on Agent Runtime, with Sessions and Memory Bank.** Memory Bank holds each technician's context, such
    as "Arjun worked on P-101 yesterday". The Live front end stays this app.
-4. **Approvals inside the Gemini Enterprise app.** The senior approves captured learnings there, as an approval card
+3. **Approvals inside the Gemini Enterprise app.** The senior approves captured learnings there, as an approval card
    or a Workflow Builder step.
-5. **Model Armor** on the tool inputs and outputs.
-6. **Evaluation.** 30 held-out questions in Hinglish and Tamil, with the answer key written first.
-7. **Deploy** to Cloud Run in asia-south1, with `APPROVER_PIN`, a spend cap and rate limits.
+4. **Model Armor** on the tool inputs and outputs.
+5. **Evaluation.** 30 held-out questions in Hinglish and Tamil, with the answer key written first.
+6. **Deploy** to Cloud Run in asia-south1, with `APPROVER_PIN`, a spend cap and rate limits.
 
 ### Later
 
@@ -376,7 +394,7 @@ web/
   index.html    the app: Floor, Approvals and Ops (app.js, audio.js, style.css)
   img/          the logo and the architecture diagram
 seed/           sample plant data: assets, SOPs, spares, past work orders, people, two seed tips
-tests/          48 offline tests; fakes.py is a scripted stand-in for Gemini Live
+tests/          54 offline tests; fakes.py is a scripted stand-in for Gemini Live
 scripts/        live_e2e.py and browser_check.py (end-to-end), build_deck.py (the submission deck)
 docs/           the submission deck and PDF, the form answers (SUBMISSION.md), the plan (PLAN.md),
                 the architecture diagram (architecture.svg) and the team's Q&A prep (CROSS_QUESTIONS.html)

@@ -280,12 +280,12 @@ s = S[3]
 set_title(s, "List of features offered by the solution")
 feats = [
     ("Speaks your language", "Hindi, Tamil, Hinglish, Tanglish. Turn-taking, interruptions, plant noise.", BLUE),
-    ("Three cited sources", "SOP steps, seniors’ approved tips and past work orders, in one fast lookup.", BLUE),
+    ("Three cited sources", "SOP PDFs via Agent Search, seniors’ approved tips and past work orders, in one lookup.", BLUE),
     ("The senior’s own voice", "Each approved tip plays the senior’s original recording as the citation.", BLUE),
     ("Knowledge capture", "What technicians find is saved in their words; used only after a senior approves.", GREEN),
     ("Lock-out in code", "Steps on a live machine stay hidden until the technician says their lock number.", ORANGE),
     ("Danger words stop the job", "“Burning”, “spark”, “dhuan” trigger a stop order and alert the senior at once.", ORANGE),
-    ("Work orders by voice", "Read-back + yes. Duplicates caught, spoken corrections and cancel handled.", ORANGE),
+    ("Work orders by voice", "Read-back + yes, then raised in Jira. Duplicates, corrections and cancel handled.", ORANGE),
     ("Role permissions", "Trainee, technician, senior, supervisor limits in code; critical work needs approval.", GREEN),
 ]
 cw, gap = 2.14, 0.18
@@ -296,7 +296,11 @@ for i, (head, body, col) in enumerate(feats):
     circle(s, cx + 0.16, cy + 0.17, 0.32, str(i + 1), fill=col, size=11)
     text(s, cx + 0.56, cy + 0.12, cw - 0.64, 0.45, [{"t": head, "size": 10.5, "bold": True, "line": 0.95}], anchor=MSO_ANCHOR.MIDDLE)
     text(s, cx + 0.16, cy + 0.62, cw - 0.3, 0.82, [{"t": body, "size": 9.5, "color": MUTED, "line": 1.03}])
-text(s, 0.45, 4.85, 9.1, 0.4, [{"runs": [
+text(s, 0.45, 4.72, 9.1, 0.26, [{"runs": [
+    {"t": "Inputs it accepts: ", "bold": True, "color": INK},
+    {"t": "voice (live or recorded) · photos (camera or upload) · PDFs and Word docs (uploaded, indexed by Agent Search).", "color": MUTED},
+], "size": 10.5}], anchor=MSO_ANCHOR.MIDDLE, name="Inputs")
+text(s, 0.45, 5.0, 9.1, 0.26, [{"runs": [
     {"t": "Ops dashboard: ", "bold": True, "color": INK},
     {"t": "time to first word and to a cited answer, exceptions caught, unsafe actions blocked, approvals, cost per answer.", "color": MUTED},
 ], "size": 10.5}], anchor=MSO_ANCHOR.MIDDLE)
@@ -305,12 +309,12 @@ text(s, 0.45, 4.85, 9.1, 0.4, [{"runs": [
 s = S[4]
 set_title(s, "Process flow diagram")
 steps = [
-    ("Speak", "“P-101 mein vibration…” Gemini Live hears Hinglish", "Danger words stop the job and alert the senior"),
+    ("Speak", "“P-101 mein vibration…” or a photo. Gemini Live hears Hinglish", "Danger words stop the job and alert the senior"),
     ("Identify", "lookup_asset finds the machine", "Tag must be in the asset register"),
-    ("Retrieve", "One call: SOP, approved tips, past work orders", "Only approved tips are searchable"),
+    ("Retrieve", "One call: Agent Search over SOPs, approved tips, past work orders", "Only approved tips are searchable"),
     ("Answer", "Reply in Hinglish, sources on screen, senior’s clip plays", "Cited ids must come from a search"),
     ("Safe steps", "get_steps walks the procedure", "Withheld until the lock number is spoken"),
-    ("Act", "Spares, work order, supervisor if critical", "Read-back + “haan”; duplicates caught"),
+    ("Act", "Spares, Jira work order, supervisor if critical", "Read-back + “haan”; duplicates caught"),
 ]
 w, gap, x0, y0 = 1.33, 0.22, 0.45, 1.6
 for i, (head, body, gate) in enumerate(steps):
@@ -366,17 +370,17 @@ def node(x, y, w, h, head, sub, fill=CARD, line=None, dash=False, head_color=INK
     ], anchor=MSO_ANCHOR.MIDDLE)
 
 
-node(0.45, 1.65, 1.85, 0.95, "Technician", "Phone or headset, Hindi / Tamil / Hinglish")
-node(0.45, 3.95, 1.85, 0.95, "Senior + supervisor", "Approve tips and critical work, answer alerts")
+node(0.45, 1.65, 1.85, 0.95, "Technician", "Phone or headset: voice and photos, Hindi / Tamil / Hinglish")
+node(0.45, 3.95, 1.85, 0.95, "Senior + supervisor", "Upload SOP PDFs and docs, approve tips and critical work, answer alerts")
 node(2.75, 1.6, 3.05, 1.0, "Hunar app + bridge", "Web app (Floor, Approvals, Ops) + FastAPI WebSocket bridge on Cloud Run; 16 kHz in, 24 kHz out", fill=BLUE_SOFT)
 node(2.75, 2.8, 3.05, 0.95, "Code gates (14 tools)", "Asset tag · citation · lock-out · read-back + yes · roles · duplicates · danger words", fill=ORANGE_SOFT)
 node(2.75, 3.95, 3.05, 0.95, "Gemini Enterprise app", "Approval cards for senior and supervisor · agent registered", fill=WHITE, line=BLUE, dash=True)
 node(6.25, 1.6, 3.3, 1.0, "Gemini 3.8 Live (native audio)", "Gemini Enterprise Agent Platform, asia-south1 Mumbai · barge-in, transcription, function calling", fill=BLUE, head_color=WHITE, sub_color=BLUE_SOFT)
 srcs = [
-    ("Agent Search over SOPs", "English SOP PDFs in Cloud Storage", True),
+    ("Agent Search over uploaded SOPs", "PDFs and Word docs in Cloud Storage", True),
     ("Asset register + spares", "Tags, state, stock and store location", False),
     ("Know-how store", "Approved tips + senior’s recordings", False),
-    ("Work orders", "Past orders as knowledge; new ones to Jira (mock today)", True),
+    ("Work orders", "Past orders as knowledge; new ones raised in Jira Cloud", False),
 ]
 sy = 2.8
 for head, sub, planned in srcs:
@@ -391,7 +395,7 @@ arrow(s, 2.32, 4.42, 2.73, 4.42, color=BLUE)
 arrow(s, 5.82, 4.42, 6.23, 4.1, color=GREEN, dash=True)
 text(s, 0.45, 5.0, 9.1, 0.3, [{"runs": [
     {"t": "Filled boxes: ", "bold": True}, {"t": "working prototype.   ", "color": MUTED},
-    {"t": "Dashed blue: ", "bold": True, "color": BLUE}, {"t": "build phase, plus an ADK agent on Agent Runtime with Memory Bank, Model Armor and evaluation.", "color": MUTED}],
+    {"t": "Dashed blue: ", "bold": True, "color": BLUE}, {"t": "built by Dec 6, plus an ADK agent on Agent Runtime with Memory Bank, Model Armor and evaluation.", "color": MUTED}],
     "size": 8.5}])
 
 # =============== Slide 8: technologies ===============
@@ -399,12 +403,13 @@ s = S[7]
 set_title(s, "Technologies to be used in the solution:")
 tech = [
     ("Voice & AI", BLUE, ["Gemini 3.8 Live: native audio-to-audio, barge-in, live transcription, session resumption, function calling",
-                         "Gemini 3.8 Flash: structured checks", "Gemini TTS: synthetic test voices only"]),
+                         "Gemini 3.8 Flash: reads uploaded PDFs, docs and photos*", "Gemini TTS: synthetic test voices only"]),
     ("Gemini Enterprise & Google Cloud", BLUE, ["Gemini Enterprise Agent Platform (Vertex AI), asia-south1",
-                                               "ADK agent on Agent Runtime, Sessions, Memory Bank*", "Agent Search over SOPs*, Model Armor*",
+                                               "ADK agent on Agent Runtime, Sessions, Memory Bank*", "Agent Search over uploaded SOP PDFs and docs*, Model Armor*",
                                                "Gemini Enterprise app with approval step*", "Cloud Run, Cloud Storage"]),
     ("Backend", ORANGE, ["Python 3.12, FastAPI WebSocket bridge, google-genai SDK", "14 tools behind deterministic code gates and role limits",
-                         "JSON store today, Firestore*", "Jira Cloud / ServiceNow connector*"]),
+                         "JSON store for assets, tips and work orders", "Jira Cloud work orders over its REST API",
+                         "Uploads: PDFs, Word docs, photos and voice files to Cloud Storage*"]),
     ("App & quality", GREEN, ["Web app for phone and tablet: technician, senior, ops", "AudioWorklet 16 kHz mic, 24 kHz playback",
                               "pytest, live end-to-end runs, headless Chromium with plant noise"]),
 ]
@@ -435,7 +440,7 @@ text(s, 0.62, 4.02, 4.1, 1.22, [{"runs": [{"t": f"{g}: ", "bold": True}, {"t": t
 
 text(s, 5.2, 1.5, 4.3, 0.3, [{"t": "GEMINI ENTERPRISE COMPONENTS", "size": 9, "bold": True, "color": BLUE}])
 ge = [("Live API on Gemini Enterprise Agent Platform", "Working"), ("ADK agent on Agent Runtime, Sessions, Memory Bank", "Build"),
-      ("Agent Search connector over SOPs", "Build"), ("Connector actions: Jira / ServiceNow work orders", "Build"),
+      ("Agent Search over uploaded SOP PDFs", "Build"),
       ("Gemini Enterprise app: approval cards", "Build"), ("Model Armor on inputs and tool outputs", "Build"),
       ("Evaluation: autoraters on 30 held-out questions", "Build")]
 yy = 1.85
@@ -476,7 +481,7 @@ reqs = [
     ("Live voice, natural turn-taking, at least one interruption", "Gemini Live barge-in: “ruko, spare hai?” mid-answer", "Working"),
     ("Code-switched speech with background noise", "Hinglish tested over pump-house noise; Tamil next", "Working"),
     ("Grounded answer, cross-language retrieval", "English SOP + approved tips answered in Hinglish, sources on screen", "Working"),
-    ("A real backend action", "Spares check and work order (mock now, Jira in build)", "Working"),
+    ("A real backend action", "Spares check; work order raised in Jira Cloud", "Working"),
     ("Visible latency", "Latency badge on screen; p50 / p95 on the ops view", "Working"),
     ("Trust and safety: citations, spoken read-back", "Cite gate, read-back + “haan”, lock-out lock", "Working"),
     ("Value metrics: accuracy, completion, cost per query", "Ops: time to first word and cited answer, cost; 30-question eval next", "Partly"),
