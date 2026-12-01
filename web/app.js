@@ -1,5 +1,6 @@
 // Hunar: technician voice screen, senior approvals, ops view.
 import { Player, Mic, b64 } from "/web/audio.js";
+import { initActivity, activity, activityQuestion } from "/web/activity.js";
 
 // The demo view (/demo) frames this page twice: ?embed=floor shows only the Floor, ?embed=phone only Approvals and Ops.
 // ?tab= picks the first screen. Embedded frames don't change the tab the full app remembers.
@@ -91,21 +92,6 @@ function jiraLine(o) {
   return "";
 }
 
-// What the SOP search behind an answer was: Agent Search over the SOP PDFs (which documents, how long), or the local
-// word match it fell back to. One small card per search, under the answer's sources.
-function searchCard(m) {
-  const s = m.search, steps = (m.result.sop_steps || m.result.results || []).length;
-  const tag = m.args?.asset_tag ? ` for ${esc(m.args.asset_tag)}` : "";
-  if (s.source === "agent_search") {
-    const docs = (s.docs || []).map((d) => `<span class="mono">${esc(d)}</span>`).join(", ");
-    addCard(`<div class="kind">Agent Search <span class="tag ok">${esc(state.agent_search?.engine || "on")}</span><span class="tag">${s.ms} ms</span></div>
-      <p>${s.chunks ?? "–"} chunks from the SOP PDFs${docs ? ` (${docs})` : ""} → ${steps} SOP step${steps === 1 ? "" : "s"}${tag}.</p>`, "trace");
-  } else if (s.fallback) {
-    addCard(`<div class="kind">SOP search <span class="tag lock">local word match</span></div>
-      <p>Agent Search ${s.fallback === "no matching steps" ? "found no matching step" : `didn't answer (${esc(s.fallback)})`} after ${s.agent_search_ms} ms, so Hunar used its local match. Logged.</p>`, "trace");
-  }
-}
-
 // Ops: the issues as Jira has them now, read on the server (Jira itself needs a login).
 let jiraRead = 0;
 async function renderJiraLive() {
@@ -127,6 +113,8 @@ const STATUS = {
 };
 
 function onFloorMessage(m) {
+  if (m.t === "in" && floor.fresh) activityQuestion();  // the technician spoke after Hunar finished: a new question
+  activity(m);  // the Agent activity panel: every tool call, search and code check, as it happens
   switch (m.t) {
     case "status":
       if (m.state === "connected") setConn("on", `Gemini Live · ${state.live?.location || ""}`);
@@ -160,7 +148,15 @@ function onFloorMessage(m) {
         } else if (c.kind === "sop") {
           addCard(`<div class="kind">SOP <span class="mono">${esc(c.id)}</span>${c.requires_isolation ? '<span class="tag lock">needs isolation</span>' : ""}</div>
             <p><b>Step ${c.step}.</b> ${c.text == null ? "<i>Withheld until this equipment is isolated and the lock number is said.</i>" : esc(c.text)}</p><small>${esc(c.title)}</small>`, "sop");
-        } else {
+        } else if (c.kind === "manual") {
+          addCard(`<div class="kind">Maker's manual <span class="mono">${esc(c.id)}</span>${c.requires_isolation ? '<span class="tag lock">needs isolation</span>' : ""}</div>
+            <p>${c.text == null ? "<i>Withheld until this equipment is isolated and the lock number is said.</i>" : esc(c.text)}</p>
+            <small>${esc(c.title)}, page ${esc(c.page)}${c.year ? ` (${esc(c.year)})` : ""} · general guidance, not a plant SOP</small>`, "manual");
+        } else if (c.kind === "web") {
+          addCard(`<div class="kind">From the web <span class="tag lock">unverified</span></div>
+            <p>${c.text == null ? "<i>Only hands-on advice came back, and that never comes from the web.</i>" : esc(c.text)}</p>
+            <small>${(c.sites || []).map(esc).join(" · ")} · via Google Search, not checked for this plant</small>`, "web");
+        } else if (c.kind === "know_how") {
           const li = addCard(khCard(c), "kh");
           if (c.clip) floor.pendingClip = [c.clip, li.querySelector(".play")];
         }
@@ -197,7 +193,6 @@ function onFloorMessage(m) {
       break;
     }
     case "tool":
-      if ((m.name === "research" || m.name === "search_sop") && m.search) searchCard(m);
       if (m.name === "check_spares" && m.result.ok) {
         const rows = (m.result.results || []).map((p) => `<li><span class="mono">${esc(p.code)}</span> ${esc(p.part)}: <b>${p.qty}</b> in ${esc(p.location)}</li>`).join("");
         addCard(`<div class="kind">Spares</div><ul>${rows || "<li>No matching part.</li>"}</ul>`, "spare");
@@ -435,6 +430,8 @@ document.querySelectorAll("[data-tab]").forEach((btn) => btn.addEventListener("c
   if (!embed) try { localStorage.setItem("hunar-tab", tab); } catch {}
   refresh();
 }));
+
+initActivity($("act-list"), () => state);
 
 (async () => {
   await refresh();

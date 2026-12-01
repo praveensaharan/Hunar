@@ -15,6 +15,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from .audio import pcm_to_wav
+from .manuals import load_catalog
 
 
 def _now() -> float:
@@ -96,6 +97,7 @@ class Store:
         self.sops = load_sops(self.seed / "sops")
         self.people = {p["id"]: p for p in self._seed_json("people.json", [])}
         self.history = self._seed_json("history.json", [])
+        self.manuals = load_catalog(self.seed / "manuals.json")  # makers' manuals search_manual may quote, by PDF name
 
         self._kh_path = self.dir / "know_how.json"
         self._wo_path = self.dir / "work_orders.json"

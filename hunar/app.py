@@ -10,7 +10,6 @@ import shutil
 import threading
 import time
 from dataclasses import asdict
-from pathlib import PurePosixPath
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
@@ -20,7 +19,7 @@ from pydantic import BaseModel
 from .audio import duration_s, resample, trim_silence, wav_to_pcm
 from .bridge import LiveBridge
 from .jira import JiraSync, from_settings as jira_from_settings
-from . import a2a, agent_search, gates
+from . import a2a, agent_search, gates, manuals, websearch
 from .config import ROOT, Settings, load_settings, make_client
 from . import roles
 from .store import Store
@@ -39,26 +38,24 @@ def _quietly(fn) -> None:
         log.info("warm-up skipped: %s", e)
 
 
-def _snippet(text: str, n: int = 220) -> str:
-    """A chunk as a short line of text: the layout parser's table markers and Markdown heads dropped."""
-    for mark in ("_START_OF_TABLE_", "_END_OF_TABLE_", "TABLE_IN_MARKDOWN:"):
-        text = text.replace(mark, " ")
-    text = " ".join(w for w in text.split() if w.strip("#|-"))
-    return text if len(text) <= n else text[:n].rsplit(" ", 1)[0] + "…"
-
-
 class Decision(BaseModel):
     text: str | None = None
 
 
-def create(settings: Settings | None = None, live_client=None, jira_client=None, search_client=None) -> FastAPI:
+def create(settings: Settings | None = None, live_client=None, jira_client=None, search_client=None,
+           manual_client=None, web_client=None) -> FastAPI:
     s = settings or load_settings()
     store = Store(s.data_dir, s.seed_dir)
     # Agent Search over the SOP documents in Cloud Storage: a client passed in (tests), or one from AGENT_SEARCH_ENGINE.
     search = search_client if search_client is not None else agent_search.from_settings(s)
-    if search is not None and hasattr(search, "token"):
+    # The makers' manuals (search_manual): a client passed in (tests), or one from MANUAL_SEARCH_ENGINE. Same token.
+    manual_search = manual_client if manual_client is not None else manuals.from_settings(s, token=getattr(search, "token", None))
+    # The last-resort web search (search_web): a client passed in (tests), or Gemini Flash + Google Search when WEB_SEARCH=1.
+    web = web_client if web_client is not None else websearch.from_settings(s)
+    warm = search if hasattr(search, "token") else manual_search if hasattr(manual_search, "token") else None
+    if warm is not None:
         # fetch the access token now, so the first question (and the first search on /proof) doesn't wait for it
-        threading.Thread(target=lambda: _quietly(search.token.get), daemon=True, name="search-token").start()
+        threading.Thread(target=lambda: _quietly(warm.token.get), daemon=True, name="search-token").start()
     # Jira Cloud work orders: a JiraClient passed in (tests), or one built from the four JIRA_* settings, or none.
     jira = JiraSync(store, jira_client) if jira_client is not None else jira_from_settings(store, s)
     if jira:
@@ -103,6 +100,8 @@ def create(settings: Settings | None = None, live_client=None, jira_client=None,
                 "auth": "api_key" if s.api_key else "vertex_adc", "project_set": bool(s.project),
                 "jira": {"enabled": bool(jira), "project": jira.project if jira else None},
                 "agent_search": {"enabled": bool(search), "engine": getattr(search, "engine", None)},
+                "manual_search": {"enabled": bool(manual_search), "engine": getattr(manual_search, "engine", None)},
+                "web_search": {"enabled": bool(web), "engine": getattr(web, "engine", None)},
                 "a2a": {"enabled": bool(s.a2a_url), "gemini_enterprise_app": s.gemini_enterprise_app}}
 
     # ---- live proof: what Jira and Agent Search hold right now, readable without a Jira login or a Google account ----
@@ -159,16 +158,7 @@ def create(settings: Settings | None = None, live_client=None, jira_client=None,
                     "ms": round((time.perf_counter() - t0) * 1000)}
         ms = round((time.perf_counter() - t0) * 1000)
         view = ToolBox(store, None)  # nobody has locked anything out here, so isolation steps stay withheld
-        rows = []
-        for i, c in enumerate(chunks):
-            sop = store.sops.get(c.get("sop_id", ""))
-            body = agent_search.norm(c.get("content", ""))
-            steps = [st for st in (sop or {}).get("steps", []) if agent_search.step_key(st["text"]) in body]
-            locked = any(st["loto"] for st in steps)
-            rows.append({"rank": i + 1, "file": PurePosixPath(c.get("uri", "")).name, "uri": c.get("uri", ""),
-                         "sop": sop["id"] if sop else None, "title": sop["title"] if sop else None,
-                         "steps": [st["n"] for st in steps], "withheld": locked,
-                         "snippet": None if locked else _snippet(c.get("content", ""))})
+        rows = agent_search.preview(chunks, store.sops)  # nobody is locked out here: lock-out text stays withheld
         hits = agent_search.rank_steps(chunks, store.sops, tag, q)
         out = {"enabled": True, "ok": True, "engine": search.engine, "location": getattr(search, "location", ""), "query": query,
                "asset": tag, "ms": ms, "chunks": rows,
@@ -194,6 +184,8 @@ def create(settings: Settings | None = None, live_client=None, jira_client=None,
             "live": {"model": s.live_model, "location": s.live_location},
             "agent_search": {"enabled": bool(search), "engine": getattr(search, "engine", None),
                              "bucket": s.docs_bucket},
+            "manual_search": {"enabled": bool(manual_search), "engine": getattr(manual_search, "engine", None)},
+            "web_search": {"enabled": bool(web), "engine": getattr(web, "engine", None)},
         }
 
     def _pin(pin: str | None) -> None:
@@ -406,7 +398,7 @@ def create(settings: Settings | None = None, live_client=None, jira_client=None,
             except (WebSocketDisconnect, RuntimeError):
                 return None
 
-        bridge = LiveBridge(client=live(), model=s.live_model, toolbox=ToolBox(store, person, jira=jira, search=search), store=store,
+        bridge = LiveBridge(client=live(), model=s.live_model, toolbox=ToolBox(store, person, jira=jira, search=search, manuals=manual_search, web=web), store=store,
                             send=send, recv=recv, voice=s.voice, vad_threshold=s.vad_threshold,
                             silence_ms=s.live_silence_ms)
         store.log("session_start", user=person["id"], role=person["role"])

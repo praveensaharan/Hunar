@@ -91,6 +91,38 @@ def rank_steps(chunks: list[dict], sops: dict[str, dict], tag: str = "", query: 
     return scored[:limit]
 
 
+def snippet(text: str, n: int = 220) -> str:
+    """A chunk as a short line of text: the layout parser's table markers and Markdown heads dropped."""
+    for mark in ("_START_OF_TABLE_", "_END_OF_TABLE_", "TABLE_IN_MARKDOWN:"):
+        text = text.replace(mark, " ")
+    text = re.sub(r"\$([^$\n]{1,24})\$", r"\1", text)  # the layout parser writes some numbers as LaTeX: $95^{\circ}$C
+    text = re.sub(r"\^\{\\circ\}", "°", text)
+    text = " ".join(w for w in text.split() if w.strip("#|-"))
+    return text if len(text) <= n else text[:n].rsplit(" ", 1)[0] + "\u2026"
+
+
+def _shares_words(body: str, text: str, k: int = 5) -> bool:
+    """Any k words in a row of `text` appear in `body` (both normalised): a chunk can hold part of a step."""
+    words = norm(text).split()
+    return any(" ".join(words[i:i + k]) in body for i in range(max(1, len(words) - k + 1)))
+
+
+def preview(chunks: list[dict], sops: dict[str, dict], unlocked=lambda sop: False) -> list[dict]:
+    """The chunks as the screen may show them: which SOP and steps each one holds, and a snippet, unless the chunk
+    holds any part of a step that needs isolation and that asset isn't isolated (then no text at all)."""
+    rows = []
+    for i, c in enumerate(chunks):
+        sop = sops.get(c.get("sop_id", ""))
+        body = norm(c.get("content", ""))
+        steps = [st for st in (sop or {}).get("steps", []) if step_key(st["text"]) in body]
+        locked = bool(sop) and not unlocked(sop) and any(st["loto"] and _shares_words(body, st["text"]) for st in sop["steps"])
+        rows.append({"rank": i + 1, "file": PurePosixPath(c.get("uri", "")).name, "uri": c.get("uri", ""),
+                     "sop": sop["id"] if sop else None, "title": sop["title"] if sop else None,
+                     "steps": [st["n"] for st in steps], "withheld": locked,
+                     "snippet": None if locked else snippet(c.get("content", ""))})
+    return rows
+
+
 class AgentSearch:
     """Chunk-mode search on one Agent Search app (engine)."""
 

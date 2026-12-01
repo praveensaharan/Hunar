@@ -7,7 +7,7 @@ carries their own recording, and measures time-to-first-audio.
 
 Messages from the browser:  {"t": "a", "d": b64 pcm16k} | {"t": "v", "d": b64 jpeg}
                             {"t": "text", "text": ...} | {"t": "nudge"} | {"t": "stop"}
-Messages to the browser:    status, audio, in, out, tool, latency, interrupted, turn_end,
+Messages to the browser:    status, audio, in, out, tool_start, tool, latency, interrupted, turn_end,
                             error, plus tool events (claim, citation, routed, uncited).
 
 A new question supersedes the one before it. When the person talks over an answer,
@@ -380,6 +380,8 @@ class LiveBridge:
         name, args = fc.name or "", dict(fc.args or {})
         self.turn.add_tool(name)
         before = dict(self.turn.offered)
+        # The screen shows each step as it starts (searching..., checking the lock-out...), then how it ended.
+        await self.emit({"t": "tool_start", "id": fc.id, "name": name, "args": args})
         t0 = time.perf_counter()
         try:
             result: dict[str, Any] = await self.toolbox.handle(name, args, self.turn)
@@ -401,7 +403,7 @@ class LiveBridge:
             end = self._speech_end()[0]
             if end:  # no audio yet for this question: it ended then
                 self.exchange_end = end
-        await self.emit({"t": "tool", "name": name, "args": args, "result": result, "ms": tool_ms, "search": search})
+        await self.emit({"t": "tool", "id": fc.id, "name": name, "args": args, "result": result, "ms": tool_ms, "search": search})
         for ev in events:
             await self.emit(ev)
         return types.FunctionResponse(id=fc.id, name=name, response=result)

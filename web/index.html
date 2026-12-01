@@ -51,10 +51,16 @@
         </div>
         <p id="uncited" class="uncited" hidden>⚠ Answer without a source detected and logged. Don't act on it.</p>
       </div>
-      <aside class="cards">
-        <div class="cards-head"><h2>On screen</h2><span>sources, safety and actions, as Hunar uses them</span></div>
-        <ol id="cards" class="card-list"><li class="empty">Cards appear here: the SOP step and senior tip behind each answer, lock-out status, spares, work orders.</li></ol>
-      </aside>
+      <div class="side">
+        <section class="activity" aria-labelledby="act-h">
+          <div class="act-head"><h2 id="act-h"><span class="live-dot" aria-hidden="true"></span>Agent activity</h2><span>every tool call, search and code check, as it happens</span></div>
+          <ol id="act-list" class="act-list" aria-live="polite"><li class="ai-empty">Ask a question. Each step Hunar takes shows up here: the Agent Search chunks behind an answer, the makers' manuals and the web when the plant has nothing, every code check, the Jira issue.</li></ol>
+        </section>
+        <aside class="cards">
+          <div class="cards-head"><h2>On screen</h2><span>sources, safety and actions, as Hunar uses them</span></div>
+          <ol id="cards" class="card-list"><li class="empty">Cards appear here: the SOP step and senior tip behind each answer, lock-out status, spares, work orders.</li></ol>
+        </aside>
+      </div>
     </div>
   </section>
 
