@@ -104,6 +104,7 @@ class WebSearch:
             idx = [i for i in (sup.grounding_chunk_indices or []) if 0 <= i < len(sites)]
             if text and idx and text not in seen:
                 seen.add(text)
+                text = text if text[-1] in ".!?…" else text + "."  # grounding segments drop the full stop
                 sentences.append({"text": text, "sites": list(dict.fromkeys(sites[i]["domain"] for i in idx))})
         sentences = sentences[:4]  # a spoken answer: a few grounded sentences, not an article
         entry = getattr(gm, "search_entry_point", None)

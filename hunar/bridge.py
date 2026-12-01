@@ -77,6 +77,8 @@ class LiveBridge:
         self.handle: str | None = None
         self.goaway = False
         self.model_speaking = False
+        self.said_chars = 0  # characters of the model's speech so far: a spoken answer is progress, a breath isn't
+        self.tools_running = 0  # tool calls in flight: never nudge while one is still working
         self.turn_started = False
         self.spoke_this_turn = False
         self.last_model_end = 0.0
@@ -271,6 +273,12 @@ class LiveBridge:
             self._mark_turn_start()
             responses = [await self._tool(fc) for fc in m.tool_call.function_calls]
             await s.send_tool_response(function_responses=responses)
+            # Searched but neither answered nor escalated: if Gemini then goes quiet, tell it the next step.
+            watch = getattr(self.toolbox, "after_tools", None)
+            text = watch(self.turn) if watch else None
+            if text:
+                asyncio.create_task(self._nudge_later(text, self.activity, question=self.turn.question,
+                                                      key=self.toolbox._stage(self.turn)))
         sc = m.server_content
         if not sc:
             return
@@ -303,6 +311,7 @@ class LiveBridge:
                     )
         if sc.output_transcription and sc.output_transcription.text:
             self.turn.model_text += sc.output_transcription.text
+            self.said_chars += len(sc.output_transcription.text)
             await self.emit({"t": "out", "text": sc.output_transcription.text})
         if sc.interrupted:
             self.model_speaking = False
@@ -348,7 +357,7 @@ class LiveBridge:
     async def _turn_complete(self) -> None:
         for ev in self.toolbox.on_turn_complete(self.turn):
             if ev["t"] == "_nudge":
-                asyncio.create_task(self._nudge_later(ev["text"], self.activity))
+                asyncio.create_task(self._nudge_later(ev["text"], self.activity, ev.get("after"), key=ev.get("key")))
             else:
                 await self.emit(ev)
         await self.emit({"t": "turn_end", "text": self.turn.model_text})
@@ -359,12 +368,38 @@ class LiveBridge:
             self.last_model_end = time.time()
         self.spoke_this_turn = False
 
-    async def _nudge_later(self, text: str, activity: int) -> None:
-        """The model promised to check and stopped. If it still hasn't moved after a moment, tell it to go on."""
-        await asyncio.sleep(self.nudge_after_s)
-        if self.activity == activity and not self.closed and self.ready.is_set() and not self.timer.speaking:
+    async def _nudge_later(self, text: str, activity: int, after: float | None = None, question: int | None = None,
+                           key: tuple | None = None) -> None:
+        """The model promised to check, or searched and went quiet. If it hasn't moved on after a moment, tell it the
+        next step. With a `key` (the question's stage), only real progress cancels the nudge: another search, an
+        answer or escalation, a spoken answer, a new question. A breath of audio doesn't (seen live)."""
+        delay = self.nudge_after_s if after is None else min(after, self.nudge_after_s)
+        said = self.said_chars
+        for _ in range(4):
+            await asyncio.sleep(delay)
+            if self.closed or not self.ready.is_set():
+                return
+            why = None
+            if question is not None and self.turn.question != question:
+                why = "new question"
+            elif key is None:
+                why = "model moved" if self.activity != activity else None
+            elif not self.toolbox.still_open(self.turn, key):
+                why = "progress"
+            elif self.said_chars - said > 40:
+                why = "answered aloud"
+            if why:
+                if key is not None:
+                    self.store.log("nudge_dropped", reason=why)
+                return
+            if self.model_speaking or self.timer.speaking or self.tools_running:  # talking or working: look again soon
+                continue
+            due = getattr(self.toolbox, "nudge_due", None)
+            if key is not None and due is not None and not due(key):
+                return
             await self._say(text)
             await self.emit({"t": "nudge", "reason": "stalled after promising to check"})
+            return
 
     def _cancelled(self, ids: list[str]) -> None:
         """Gemini cancelled these calls (the person talked over them): their sources can't be cited."""
@@ -383,11 +418,14 @@ class LiveBridge:
         # The screen shows each step as it starts (searching..., checking the lock-out...), then how it ended.
         await self.emit({"t": "tool_start", "id": fc.id, "name": name, "args": args})
         t0 = time.perf_counter()
+        self.tools_running += 1
         try:
             result: dict[str, Any] = await self.toolbox.handle(name, args, self.turn)
         except Exception as e:
             log.exception("tool %s failed", name)
             result = {"ok": False, "error": f"tool failed: {type(e).__name__}"}
+        finally:
+            self.tools_running -= 1
         tool_ms = round((time.perf_counter() - t0) * 1000)
         search = result.pop("_search", None)  # where the SOP steps came from (Agent Search or local) and how long it took
         self.store.log("tool_ms", name=name, ms=tool_ms, search=(search or {}).get("source"))

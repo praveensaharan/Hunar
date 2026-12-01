@@ -55,6 +55,9 @@ class Settings:
     a2a_callers: tuple = ()
     a2a_people: tuple = ()  # (email, person id) pairs, used when Gemini Enterprise passes the user's own OAuth token
     gemini_enterprise_app: str | None = None  # the Gemini Enterprise app Hunar Approvals is registered in, once it is
+    # Onboarding a new plant (hunar/onboarding.py, /onboard). Its writes need ADMIN_PIN, or APPROVER_PIN when unset.
+    onboarding: bool = True
+    admin_pin: str | None = None
 
 
 def _project() -> str | None:
@@ -107,6 +110,8 @@ def load_settings(**override) -> Settings:
         a2a_callers=tuple(x.strip() for x in os.getenv("HUNAR_A2A_CALLERS", "").split(",") if x.strip()),
         a2a_people=tuple(tuple(x.split("=", 1)) for x in os.getenv("HUNAR_A2A_PEOPLE", "").split(",") if "=" in x),
         gemini_enterprise_app=os.getenv("GEMINI_ENTERPRISE_APP") or None,
+        onboarding=os.getenv("HUNAR_ONBOARDING", "1") == "1",
+        admin_pin=os.getenv("ADMIN_PIN") or None,
     )
     values.update(override)
     return Settings(**values)

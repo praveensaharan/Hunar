@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 
 from dataclasses import asdict
@@ -113,6 +114,7 @@ class ToolBox:
         self.manual_found: dict[str, dict] = {}  # passage id -> {entry, page, text, asset}, raw text kept here only
         self.web = web  # hunar/websearch.py WebSearch (Gemini Flash + Google Search), or None (no search_web tool)
         self.web_found: dict[str, dict] = {}  # WEB-n -> {text, sites, query}, raw text kept here only
+        self.web_by_q: dict[int, dict] = {}  # question -> what the web search returned for it (never searched twice)
         self.searched: dict[int, set[str]] = {}  # question -> the tools that answered for it (search_web comes last)
         self.person = person or store.person(None)
         self.role = self.person.get("role", "technician")
@@ -121,7 +123,7 @@ class ToolBox:
         self.danger_segments: set[int] = set()  # segments already alerted
         self.dup_warned: dict[str, int] = {}  # asset tag -> model turn when the duplicate warning was given
         self.step_asset: dict[str, str] = {}  # SOP step id -> the asset it was found for (for SOPs that apply to all)
-        self.nudged = -1  # the question a stall nudge was last sent for (once per question)
+        self.nudged: tuple = ()  # (question, searches done) when a stall nudge was last sent: once per stage of a question
         self.alert_ids: list[str] = []  # alerts raised in this session
 
     def declarations(self) -> list[types.FunctionDeclaration]:
@@ -169,11 +171,52 @@ class ToolBox:
         """The model said it would check, then ended its turn without answering: before any tool (seen live on a loud
         floor), or after searching with nothing cited or escalated yet (seen live after search_manual)."""
         text = turn.model_text.strip()
-        if not text or "?" in text or len(text) > 90 or self.nudged == turn.question:
+        if "?" in text or len(text) > 90 or self.nudged == self._stage(turn):
             return False
         if CLOSING_TOOLS.intersection(turn.exchange_tools):
             return False
+        if not text:  # a silent end: a stall only once it searched (a tool-only turn is often followed by speech)
+            return bool(self.searched.get(turn.question, set()) & {"research", "search_sop"})
         return bool(gates.promised_to_check(text))
+
+    def after_tools(self, turn: Turn) -> str | None:
+        """Called once the tool results went back to Gemini. If Hunar searched for this question but has neither answered
+        nor escalated, this is what to tell it should it then go quiet (seen live: research, search_manual, silence)."""
+        done = self.searched.get(turn.question, set())
+        if not done & {"research", "search_sop"} or CLOSING_TOOLS.intersection(turn.exchange_tools):
+            return None
+        if self.nudged == self._stage(turn):
+            return None
+        return self._carry_on(turn)
+
+    def still_open(self, turn: Turn, key: tuple) -> bool:
+        """The question is where it was when the nudge was planned: no new search, no answer, no escalation."""
+        return self._stage(turn) == key and not CLOSING_TOOLS.intersection(turn.exchange_tools)
+
+    def nudge_due(self, key: tuple) -> bool:
+        """The bridge asks just before it sends a nudge: once per stage of a question, however many were scheduled."""
+        if key == self.nudged:
+            return False
+        self.nudged = key
+        self.store.log("stall_nudged", stage=list(key[1]))
+        return True
+
+    def _stage(self, turn: Turn) -> tuple:
+        """How far this question got: a stall after a new search may be nudged again, the same stall twice may not."""
+        return turn.question, tuple(sorted(self.searched.get(turn.question, ())))
+
+    def _public(self, text: str) -> str:
+        """What may go to Google: no asset tag of this plant, no person's or the plant's name. Other codes (E47) stay."""
+        for tag in self.store.assets:
+            m = re.match(r"([A-Za-z]+)-0*(\d+)$", tag)
+            if m:
+                text = re.sub(rf"(?<![A-Za-z]){m.group(1)}[\s\-_]*0*{m.group(2)}(?!\d)", " ", text, flags=re.I)
+        plant = self.store.plant
+        names = [p.get("name", "") for p in self.store.people.values()] + [plant.get("plant", ""), plant["senior"]["name"],
+                                                                          plant.get("technician", {}).get("name", "")]
+        for name in sorted({n for n in names if len(n) > 2}, key=len, reverse=True):
+            text = re.sub(re.escape(name), " ", text, flags=re.I)
+        return " ".join(text.replace(" ,", ",").split()).strip(" ,:-")
 
     def _carry_on(self, turn: Turn) -> str:
         """What a stalled model should do next for this question."""
@@ -190,9 +233,12 @@ class ToolBox:
     def on_turn_complete(self, turn: Turn) -> list[dict]:
         events = []
         if self.stalled(turn):
-            self.nudged = turn.question
-            self.store.log("stall_nudged", text=turn.model_text)
-            events.append({"t": "_nudge", "text": self._carry_on(turn)})
+            self.store.log("stall_seen", text=turn.model_text)
+            # after a search the model has clearly stopped: nudge sooner than before any tool (tuned live at 2.5 s)
+            searched = bool(self.searched.get(turn.question, set()) & {"research", "search_sop"})
+            quick = searched and turn.model_text.strip()  # it said "checking" after searching: clearly stopped
+            events.append({"t": "_nudge", "text": self._carry_on(turn), "key": self._stage(turn),
+                           **({"after": 1.0} if quick else {})})
         # Did the model just read a pending work order back aloud?
         for wid, d in self.drafts.items():
             w = self.store.work_orders[wid]
@@ -362,7 +408,32 @@ class ToolBox:
                               "text": view["text"], "requires_isolation": view["requires_isolation"]})
             else:
                 cards.append({"kind": "know_how", **asdict(item["know_how"])})
-        return {"ok": True, "cited": ids, "_grounded": True, "_events": [{"t": "citation", "cards": cards}]}
+        result = {"ok": True, "cited": ids, "_grounded": True, "_events": [{"t": "citation", "cards": cards}]}
+        outside = [i for i in ids if known[i]["kind"] in ("manual", "web")]
+        if outside:  # not approved for this plant: the senior hears about it, in code, whatever the model does next
+            result.update(self._alert_outside(outside, known, turn))
+            result["_events"] += result.pop("_alert_events", [])
+        return result
+
+    def _alert_outside(self, ids: list[str], known: dict, turn: Turn) -> dict:
+        """Hunar answered from a maker's manual or the web: alert the senior once (an open help alert counts)."""
+        senior = self.store.senior_label()
+        recent = [self.store.alerts[i] for i in self.alert_ids if i in self.store.alerts]
+        if any(a.status == "open" and a.kind == "help" and time.time() - a.created_at < 120 for a in recent):
+            return {"senior": f"{senior} has already been alerted"}
+        web = [i for i in ids if known[i]["kind"] == "web"]
+        tags = [self.manual_found[i]["asset"] for i in ids if i in self.manual_found] + \
+               [self.web_found[i].get("asset", "") for i in web if i in self.web_found]
+        tag = next((x for x in tags if x), "")
+        asked = " ".join(next((s.text for s in reversed(turn.segments()) if s.text.strip()), "").split())[:160]
+        what = "the web (unverified, via Google Search)" if web else "a maker's manual"
+        text = (f"{self.person['name']}{f' asked: “{asked}”.' if asked else ' asked a question.'} No SOP or approved tip "
+                f"answers it, so Hunar answered from {what}: {', '.join(ids)}. Please confirm or correct it for this plant.")
+        a = self.store.add_alert("help", text, self.person["name"], tag)
+        self.alert_ids.append(a.id)
+        self.store.log("outside_answer_alerted", ids=ids, alert=a.id)
+        return {"senior": f"{senior} has been alerted to check it: tell the technician",
+                "_alert_events": [{"t": "escalated", "alert": asdict(a), "by": "code"}]}
 
     async def _t_research(self, args, turn):
         """Fewer round trips = a faster grounded answer: asset + SOP + tips + history in one call."""
@@ -426,10 +497,17 @@ class ToolBox:
                 return err
         q = str(args.get("query", ""))
         query = f"{asset['name']} ({asset['type']}): {q}" if asset else q
+        # The web search starts alongside: if no maker's manual covers this equipment, its answer is ready one model
+        # round trip sooner (and one stall fewer). If a manual does, the web call is dropped.
+        web_query = self._web_query(asset, q)
+        web_task = (asyncio.ensure_future(self.web.answer(web_query))
+                    if self.web is not None and turn.question not in self.web_by_q else None)
         t0 = time.perf_counter()
         try:
             found = await self.manuals.passages(query)
         except Exception as e:  # slow or down: say so, never stall the voice turn
+            if web_task:
+                web_task.cancel()
             ms = round((time.perf_counter() - t0) * 1000)
             log.warning("manual search failed after %d ms: %s", ms, e)
             self.store.log("manual_search_failed", ms=ms, error=type(e).__name__)
@@ -462,13 +540,20 @@ class ToolBox:
                 "docs": list(dict.fromkeys(v["id"].rsplit("-p", 1)[0] for v in views)), "withheld_words": words}
         web_next = " If none answers, call search_web now." if self.web is not None else ""
         if not views:
-            return {"ok": True, "results": [], "_search": meta,
-                    "note": ("No maker's manual covers this." + web_next) if web_next else
-                            "No maker's manual covers this. Don't guess: call escalate_to_senior."}
+            if web_task is None:
+                return {"ok": True, "results": [], "_search": meta,
+                        "note": "No maker's manual covers this. Don't guess: call escalate_to_senior."}
+            web = await self._web_finish(web_task, web_query, turn, time.perf_counter(), tag=tag)
+            meta["web"] = web.pop("_search", None)
+            self.searched.setdefault(turn.question, set()).add("search_web")
+            return {"ok": True, "results": [], "web_results": web.get("results", []), "_search": meta,
+                    "note": "No maker's manual covers this, so the web was searched as well. " + (web.get("note") or web.get("error", ""))}
+        if web_task:
+            web_task.cancel()
         out = {"ok": True, "results": views, "_search": meta,
                "note": ("Makers' general manuals for this type of equipment: not this plant's approved procedure and not this "
                         "machine's own manual. Use a passage only if it answers the question. Say which manual and page, cite "
-                        "the ids you use, and also call escalate_to_senior so the senior can confirm it for this plant. "
+                        "the ids you use (citing them alerts the senior to confirm it for this plant: tell the technician). "
                         "If an SOP or approved tip says something different, follow the plant." + web_next)}
         if withheld and asset:
             out["_events"] = [{"t": "loto", "asset": tag, "state": "required"}]
@@ -487,12 +572,24 @@ class ToolBox:
             asset, err = self._asset(args.get("asset_tag"))
             if err:
                 return err
-        q = str(args.get("query", "")).strip()
-        # Only the kind of equipment and the problem go to Google: never the plant, the tag or a person.
-        query = f"{asset['type']}: {q}" if asset else q
-        t0 = time.perf_counter()
+        if turn.question in self.web_by_q:  # already searched for this question: the same answer, no second search
+            again = dict(self.web_by_q[turn.question])
+            again["_search"] = {**(again.get("_search") or {}), "cached": True, "ms": 0}
+            again["note"] = "Already searched the web for this question; this is what it found. " + again.get("note", "")
+            return again
+        query = self._web_query(asset, str(args.get("query", "")))
+        return await self._web_finish(asyncio.ensure_future(self.web.answer(query)), query, turn, time.perf_counter(),
+                                      tag=asset["tag"] if asset else "")
+
+    def _web_query(self, asset: dict | None, q: str) -> str:
+        """Only the kind of equipment and the problem go to Google: never the plant, a tag or a person."""
+        q = self._public(q)
+        return f"{asset['type']}: {q}" if asset else q
+
+    async def _web_finish(self, task, query: str, turn, t0: float, tag: str = "") -> dict:
+        """Wait for a web search and turn it into what the model and the screen may see."""
         try:
-            found = await self.web.answer(query)
+            found = await task
         except Exception as e:  # slow or down: say so, never stall the voice turn
             ms = round((time.perf_counter() - t0) * 1000)
             log.warning("web search failed after %d ms: %s", ms, e)
@@ -503,27 +600,31 @@ class ToolBox:
         domains = list(dict.fromkeys(s["domain"] for s in found["sites"] if s["domain"]))
         meta = {"source": "web", "ms": ms, "query": query, "queries": found["queries"], "sites": found["sites"][:8],
                 "rendered": found.get("rendered")}
+        senior = self.store.senior_label()
         if not found["text"] or "no clear answer" in found["text"].lower():
             self.store.log("web_search", ms=ms, query=query, sites=len(domains), kept=0)
-            return {"ok": True, "results": [], "_search": meta,
-                    "note": "The web had no clear, sourced answer. Don't guess: call escalate_to_senior."}
-        wid = f"WEB-{len(self.web_found) + 1}"
-        self.web_found[wid] = {"text": found["text"], "sites": domains, "query": query}
-        turn.offer(wid)
-        view = self._web_view(wid)
-        meta["withheld"] = view["text"] is None or "withheld" in view
-        meta["withheld_words"] = held_words(found["text"], WEB_HANDS_ON)
-        self.store.log("web_search", ms=ms, query=query, sites=len(domains), kept=1, id=wid, withheld=bool(view.get("withheld")),
-                       withheld_by=meta["withheld_words"])
-        senior = self.store.senior_label()
-        if view["text"] is None:
-            return {"ok": True, "results": [view], "_search": meta,
-                    "note": f"What the web says is all hands-on work, which never comes from the web. Call escalate_to_senior so {senior} can help."}
-        return {"ok": True, "results": [view], "_search": meta,
-                "note": (f"Unverified text from the open web: not this plant's procedure and not a maker's manual. Use it only "
-                         f"if it answers the question, and only for likely causes or normal readings. Say it is from the web "
-                         f"and not checked for this plant, cite {wid}, and call escalate_to_senior so {senior} can check it. "
-                         "Never give hands-on steps from the web.")}
+            out = {"ok": True, "results": [], "_search": meta,
+                   "note": "The web had no clear, sourced answer. Don't guess: call escalate_to_senior."}
+        else:
+            wid = f"WEB-{len(self.web_found) + 1}"
+            self.web_found[wid] = {"text": found["text"], "sites": domains, "query": query, "asset": tag}
+            turn.offer(wid)
+            view = self._web_view(wid)
+            meta["withheld"] = view["text"] is None or "withheld" in view
+            meta["withheld_words"] = held_words(found["text"], WEB_HANDS_ON)
+            self.store.log("web_search", ms=ms, query=query, sites=len(domains), kept=1, id=wid,
+                           withheld=bool(view.get("withheld")), withheld_by=meta["withheld_words"])
+            if view["text"] is None:
+                out = {"ok": True, "results": [view], "_search": meta,
+                       "note": f"What the web says is all hands-on work, which never comes from the web. Call escalate_to_senior so {senior} can help."}
+            else:
+                out = {"ok": True, "results": [view], "_search": meta,
+                       "note": (f"Unverified text from the open web: not this plant's procedure and not a maker's manual. Use "
+                                f"it only if it answers the question, and only for likely causes or normal readings. Say it is "
+                                f"from the web and not checked for this plant, and cite {wid}: citing it alerts {senior} to "
+                                "check it, so tell the technician. Never give hands-on steps from the web.")}
+        self.web_by_q[turn.question] = dict(out)
+        return out
 
     async def _t_search_history(self, args, turn):
         asset, err = self._asset(args.get("asset_tag"))

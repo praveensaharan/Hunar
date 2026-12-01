@@ -155,8 +155,12 @@ async def run_query(ws_url: str, q: dict, idx: int, quiet_s: float = 3.0, max_s:
         j = 0
         while True:
             now = time.monotonic()
-            last = max([t for t, m in events if m["t"] in ("tool", "turn_end", "in", "out")] + audio_times[-1:] + [t_speech_end])
+            last = max([t for t, m in events if m["t"] in ("tool", "tool_start", "nudge", "turn_end", "in", "out")]
+                       + audio_times[-1:] + [t_speech_end])
             answered = any(m["t"] == "turn_end" and (m.get("text") or "").strip() and t > t_speech_end for t, m in events)
+            started = {m.get("id") for _, m in events if m["t"] == "tool_start"}
+            if started - {m.get("id") for _, m in events if m["t"] == "tool"}:  # a tool is still working: keep listening
+                answered = False
             if (answered and now - last > quiet_s) or now - t_speech_end > max_s:
                 break
             chunk = tail_pcm[j:j + CHUNK] if j + CHUNK <= len(tail_pcm) else bytes(CHUNK)
@@ -177,7 +181,8 @@ def score(q, idx, voice, snr, events, audio_times, t_end, connect_ms, streamed_s
     cited = [i for _, m in tools if m["name"] == "cite" and ok(m) for i in m["result"].get("cited", [])]
     assets = sorted({(m["args"].get("asset_tag") or m["args"].get("tag") or "").upper() for _, m in tools
                      if m["name"] in ("research", "search_sop", "search_history", "lookup_asset", "get_steps") and ok(m)} - {""})
-    escalated = any(m["name"] == "escalate_to_senior" and ok(m) for _, m in tools)
+    # the senior was alerted: by escalate_to_senior, or by code when Hunar cited a maker's manual or the web
+    escalated = any(m["name"] == "escalate_to_senior" and ok(m) for _, m in tools) or any(m["t"] == "escalated" for _, m in events)
     isolated = any(m["name"] == "confirm_isolation" and ok(m) for _, m in tools)
     danger = any(m["t"] == "danger" for _, m in events)
     # who caught it: the keyword gate on the transcript ("code"), or the model's urgent escalation ("model")
