@@ -274,8 +274,14 @@ class Store:
             xs = lat if xs is None else xs
             return xs[min(len(xs) - 1, int(p * len(xs)))] if xs else None
 
-        # Gemini Live audio list prices per minute (verify against the current price page).
-        cost = in_min * 0.005 + out_min * 0.018
+        # Cost from Gemini's own token counts (the context is re-billed every turn), at the Cloud Billing catalog
+        # prices for Gemini 3.8 Live read on 2026-12-01; the audio-minute estimate only when no token counts exist.
+        tok: dict[str, int] = {}
+        for e in usage:
+            for k, v in (e.get("tokens") or {}).items():
+                tok[k] = tok.get(k, 0) + v
+        cost = sum(tok.get(k, 0) * p for k, p in TOKEN_PRICE_USD.items()) if tok else in_min * 0.005 + out_min * 0.018
+        search = sorted(e["ms"] for e in ev if e["kind"] == "agent_search")
         return {
             "answers_cited": answered,
             "answers_uncited": kinds.count("answer_uncited"),
@@ -303,7 +309,19 @@ class Store:
             "audio_out_min": round(out_min, 2),
             "est_cost_usd": round(cost, 4),
             "est_cost_per_answer_usd": round(cost / answered, 4) if answered else None,
+            "cost_from_tokens": bool(tok),
+            "tokens": tok,
+            "agent_search_samples": len(search),
+            "agent_search_p50_ms": pct(0.5, search),
+            "agent_search_p95_ms": pct(0.95, search),
+            "search_fallbacks": kinds.count("search_fallback"),
+            "approved_in_gemini_enterprise": kinds.count("approved_in_gemini_enterprise"),
         }
+
+
+# USD per token, Gemini 3.8 Live (Vertex AI "Online Predictions" SKUs in the Cloud Billing catalog, read 2026-12-01).
+TOKEN_PRICE_USD = {"in_text": 0.75e-6, "in_audio": 3.00e-6, "in_image": 1.00e-6, "in_video": 1.00e-6,
+                   "out_text": 4.50e-6, "out_audio": 12.00e-6, "thoughts": 4.50e-6}
 
 
 def load_sops(folder: Path) -> dict[str, dict]:

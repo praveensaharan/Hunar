@@ -9,7 +9,7 @@
   <link rel="icon" href="/web/img/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&family=Manrope:wght@500..700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600&display=swap">
   <script>
     document.documentElement.classList.add("js");
     setTimeout(() => { if (!document.documentElement.classList.contains("ready")) document.documentElement.classList.remove("js"); }, 3000);
@@ -19,7 +19,7 @@
 </head>
 <body>
   <!-- The public home page: one night shift at a cement plant, from 02:14 to the morning approval at 06:40, then the
-       comparison, the architecture and the roadmap in daylight. Everything marked "Live" runs in the app today; "Next"
+       architecture and the measured results in daylight. Everything marked "Live" runs in the app today; "Next"
        and "Later" are labelled. Sections carry data-theme (header colour) and data-time (header clock). -->
   <a class="skip" href="#main">Skip to content</a>
 
@@ -27,12 +27,11 @@
     <div class="wrap nav-in">
       <a class="logo" href="/" aria-label="Hunar home"><img class="mark" src="/web/img/logo.svg" alt="" width="28" height="28"><span class="wordmark">Hunar<span class="deva" lang="hi">हुनर</span></span></a>
       <nav class="nav-links" aria-label="Sections">
-        <a href="#simply">Overview</a>
         <a href="#shift">The shift</a>
-        <a href="#flow">How it works</a>
-        <a href="#gates">Gates</a>
-        <a href="#compare">Compare</a>
+        <a href="#gates">Safety</a>
+        <a href="#knowhow">Know-how</a>
         <a href="#arch">Architecture</a>
+        <a href="#measured">Results</a>
       </nav>
       <div class="nav-end">
         <span class="clock" id="clock" aria-label="Time in the story"><span class="ck-ic" aria-hidden="true"><i data-i="moon" class="ck-moon"></i><i data-i="sun" class="ck-sun"></i></span><span class="ck-label" id="ck-label">Night shift</span><span class="ck-t" id="ck-t">02:14</span></span>
@@ -57,7 +56,7 @@
         </div>
         <div class="cta-row" data-reveal style="--d:.55s">
           <a class="btn light lg" href="/demo">Open the demo</a>
-          <a class="btn ghost-dark lg" href="#simply"><i data-i="play"></i>Hunar in one minute</a>
+          <a class="btn ghost-dark lg" href="#shift"><i data-i="play"></i>One night shift</a>
         </div>
       </div>
 
@@ -70,7 +69,7 @@
               <img class="mark sm" src="/web/img/logo.svg" alt="" width="20" height="20"><span class="wordmark sm">Hunar</span>
               <span class="chip on">Speaking as Arjun, technician</span><span class="chip">Sample Cement Works, Line 2</span>
               <span class="grow"></span>
-              <span class="meter"><span class="dot live"></span>Gemini Live, first word <b>1.9 s</b></span>
+              <span class="meter"><span class="dot live"></span>Gemini Live, first word <b>0.98 s</b></span>
             </div>
             <div class="win-main">
               <!-- scene 1: ask -->
@@ -81,7 +80,7 @@
                   <span class="tool"><span class="spin"></span><b>research</b><small>P-101, vibration after restart</small></span>
                   <span class="tool"><span class="spin"></span><b>cite</b><small>3 sources, all from this search</small></span>
                 </div>
-                <div class="bubble hu" data-step><img class="av" src="/web/img/logo.svg" alt=""><div><small>Hunar, 1.9 s to the first word</small><b>Haan, dekhta hoon. Restart ke turant baad jump ho toh pehle coupling dekho, bearing nahi. SOP step 5: dial gauge se alignment check karo.</b><em>“A jump right after a restart means the coupling, not the bearing. SOP step 5: check alignment with a dial gauge.”</em></div></div>
+                <div class="bubble hu" data-step><img class="av" src="/web/img/logo.svg" alt=""><div><small>Hunar, about 1 s to the first word</small><b>Haan, dekhta hoon. Restart ke turant baad jump ho toh pehle coupling dekho, bearing nahi. SOP step 5: dial gauge se alignment check karo.</b><em>“A jump right after a restart means the coupling, not the bearing. SOP step 5: check alignment with a dial gauge.”</em></div></div>
                 <div class="cards" data-step>
                   <div class="cite"><small><i data-i="doc"></i>SOP-P101-02, step 5</small><b>Text withheld until P-101 is isolated and the lock number is said.</b><span class="tag watch">Needs isolation</span></div>
                   <div class="cite sr-tip"><small><i data-i="mic"></i>Ramesh-ji’s approved tip</small><b>“Restart ke baad achanak vibration badhe toh pehle coupling dekho…”</b><span class="play"><i data-i="play"></i><span class="wv sm" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>0:06</span></div>
@@ -133,225 +132,53 @@
       </div>
     </section>
 
-    <!-- ============================================================ in one minute: the product, simply (motion avatar) -->
-    <section class="sec explain" id="simply" data-theme="light" data-time="02:14" aria-labelledby="ex-title">
-      <div class="wrap">
-        <div class="sec-head ex-head" data-reveal>
-                    <h2 id="ex-title">Ask out loud. Hear the right answer.</h2>
-          <p class="sub">Hunar in one minute: five steps, in plain words.</p>
-        </div>
-        <div class="ex" id="ex" data-reveal>
-          <div class="ex-left">
-            <div class="orb" id="orb" data-state="listen" aria-hidden="true">
-              <span class="orb-glow"></span>
-              <span class="orb-ring r1"></span><span class="orb-ring r2"></span><span class="orb-ring r3"></span>
-              <span class="orb-arc"></span>
-              <span class="orb-bars" id="orb-bars"></span>
-              <span class="orb-core"><img src="/web/img/logo.svg" alt="" width="64" height="64"></span>
-              <span class="orb-badge" id="orb-badge"><i data-i="mic"></i></span>
-            </div>
-            <div class="ex-state"><span class="dot live" id="ex-dot"></span><span id="ex-state">Listening</span></div>
-            <p class="ex-cap" id="ex-cap" aria-live="polite"><span class="ex-who">Hunar</span><span id="ex-cap-t">Press once and ask out loud, in Hinglish, Hindi or Tamil. Your hands stay on the job.</span></p>
-          </div>
 
-          <div class="ex-right">
-            <div class="ex-panels">
-              <!-- 1 ask -->
-              <div class="exp on" data-k="0" aria-hidden="false">
-                <h3 class="exp-tag">1. You ask</h3>
-                <div class="exp-row s1"><span class="exp-av">A</span><div><small>Arjun, technician, at pump P-101</small><div class="exp-bub"><b>P-101 restart ke baad vibration aa gaya, pehle kya check karun?</b><em>“P-101 is vibrating after a restart. What do I check first?”</em></div></div><span class="wv exp-wv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
-                <div class="exp-langs s2"><span class="on">Hinglish</span><span lang="hi">हिंदी</span><span lang="ta">தமிழ்</span><span>Tanglish</span><span>English</span></div>
-                <div class="exp-facts s3"><span><i data-i="headphones"></i>Push to talk, headphones on</span><span><i data-i="volume"></i>Works over plant noise</span><span><i data-i="mic"></i>Interrupt any time</span></div>
-              </div>
-              <!-- 2 find -->
-              <div class="exp" data-k="1" aria-hidden="true">
-                <h3 class="exp-tag">2. Hunar finds the answer</h3>
-                <div class="exp-src">
-                  <div class="s1"><i data-i="doc"></i><div><b>SOP-P101-02</b><small>The plant’s procedure for pump vibration</small></div><span class="tick"><i data-i="check"></i></span></div>
-                  <div class="s2 dark-src"><i data-i="mic"></i><div><b>Ramesh-ji’s approved tip</b><small>In his own recorded voice</small></div><span class="tick"><i data-i="check"></i></span></div>
-                  <div class="s3"><i data-i="wrench"></i><div><b>Work order MNT-0987</b><small>The same fault, fixed in August</small></div><span class="tick"><i data-i="check"></i></span></div>
-                </div>
-                <div class="exp-ans s4"><img src="/web/img/logo.svg" alt="" width="26" height="26"><div><b>“Coupling pehle dekho, bearing nahi.”</b><small>Check the coupling first, not the bearing. 3 sources on screen.</small></div></div>
-              </div>
-              <!-- 3 safety -->
-              <div class="exp" data-k="2" aria-hidden="true">
-                <h3 class="exp-tag">3. Safety comes first</h3>
-                <div class="exp-lock">
-                  <div class="exp-lock-h s1"><span class="lk"><i data-i="lock"></i></span><div><b>Steps on a live machine stay locked</b><small>until you say your lock number and that the try-start failed</small></div></div>
-                  <ol class="exp-steps s2"><li><span>4</span><em>locked</em><b>Check the bearing housings</b></li><li><span>5</span><em>locked</em><b>Check coupling alignment</b></li><li><span>6</span><em>locked</em><b>Check foundation bolts</b></li></ol>
-                  <div class="exp-say s3"><span class="exp-av sm">A</span>“Lock 47 laga diya, try-start nahi chala.”</div>
-                </div>
-                <div class="exp-danger s4"><i data-i="alert"></i><span>Say <b>smoke</b>, <b>spark</b>, <b lang="hi">dhuan</b> or <b lang="ta">புகை</b> and Hunar stops the job and alerts your senior and supervisor.</span></div>
-              </div>
-              <!-- 4 act -->
-              <div class="exp" data-k="3" aria-hidden="true">
-                <h3 class="exp-tag">4. Say it, and it’s done</h3>
-                <div class="exp-wo s1">
-                  <small>Hunar reads it back, aloud</small>
-                  <b>Work order for P-101: replace the spacer and realign the coupling. Part CPL-SPC-45, one in store. Priority high. Shall I raise it?</b>
-                </div>
-                <div class="exp-say s2"><span class="exp-av sm">A</span>“Haan, bana do.”</div>
-                <div class="exp-status s3"><span class="st-a">Draft</span><i data-i="arrow"></i><span class="st-b">MNT-1001, sent to Meena, the supervisor</span></div>
-              </div>
-              <!-- 5 learn -->
-              <div class="exp" data-k="4" aria-hidden="true">
-                <h3 class="exp-tag">5. Your seniors stay in charge</h3>
-                <div class="exp-learn">
-                  <div class="s1"><small>Arjun found</small><b>“Spacer ghisa hua tha, bolt loose the.”</b><span>The spacer was worn and the bolts were loose.</span></div>
-                  <span class="exp-arrow s2"><i data-i="arrow"></i></span>
-                  <div class="s2 ok"><small>Ramesh-ji approves</small><b>Approved, in his own voice</b><span class="exp-play"><i data-i="play"></i><span class="wv sm" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>0:07</span></div>
-                  <span class="exp-arrow s3"><i data-i="arrow"></i></span>
-                  <div class="s3"><small>The next shift</small><b>Hears it, cited</b><span>Whoever asks about P-101 next.</span></div>
-                </div>
-                <p class="exp-note s4"><i data-i="users"></i>Only people approve. Hunar can suggest; it can never approve anything.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="ex-ctrl" data-reveal>
-          <button type="button" class="ex-btn" id="ex-prev" aria-label="Previous step"><i data-i="chev" style="transform:rotate(180deg)"></i></button>
-          <button type="button" class="ex-btn ex-play" id="ex-play" aria-label="Pause"><i data-i="pause"></i></button>
-          <div class="ex-steps" role="tablist" aria-label="Steps">
-            <button type="button" role="tab" aria-selected="true" data-k="0"><span>Ask</span><i></i></button>
-            <button type="button" role="tab" aria-selected="false" data-k="1" tabindex="-1"><span>Find</span><i></i></button>
-            <button type="button" role="tab" aria-selected="false" data-k="2" tabindex="-1"><span>Safety</span><i></i></button>
-            <button type="button" role="tab" aria-selected="false" data-k="3" tabindex="-1"><span>Act</span><i></i></button>
-            <button type="button" role="tab" aria-selected="false" data-k="4" tabindex="-1"><span>Learn</span><i></i></button>
-          </div>
-          <button type="button" class="ex-btn" id="ex-next" aria-label="Next step"><i data-i="chev"></i></button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============================================================ built with, and why it matters -->
-    <section class="strip tint-strip" id="why" data-theme="light" data-time="02:14" aria-labelledby="why-title">
-      <div class="marquee" aria-label="Built with">
-        <div class="marquee-track">
-          <ul>
-            <li><b>Gemini 3.8 Live</b> native audio</li><li><b>Vertex AI</b> asia-south1, Mumbai</li><li><b>google-genai</b> SDK</li><li><b>FastAPI</b> + WebSockets</li><li><b>AudioWorklet</b> 16 kHz in, 24 kHz out</li><li><b>Session resumption</b> after GoAway</li><li><b>14 tools</b> behind code gates</li><li><b>RoleSpace</b> roles</li><li><b>Playwright</b> browser checks</li>
-          </ul>
-          <ul aria-hidden="true">
-            <li><b>Gemini 3.8 Live</b> native audio</li><li><b>Vertex AI</b> asia-south1, Mumbai</li><li><b>google-genai</b> SDK</li><li><b>FastAPI</b> + WebSockets</li><li><b>AudioWorklet</b> 16 kHz in, 24 kHz out</li><li><b>Session resumption</b> after GoAway</li><li><b>14 tools</b> behind code gates</li><li><b>RoleSpace</b> roles</li><li><b>Playwright</b> browser checks</li>
-          </ul>
-        </div>
-      </div>
-      <div class="wrap why">
-        <div class="why-head" data-reveal>
-          <div>
-                        <h2 id="why-title">The fix is known. <span class="soft">It just isn’t on the floor at 2 a.m.</span></h2>
-          </div>
-          <p>The knowledge to fix a machine sits in English PDFs and a few seniors’ heads. The person holding the spanner speaks Hinglish or Tamil, and stands next to energy that can kill.</p>
-        </div>
-        <div class="facts">
-          <div class="fact" data-reveal>
-            <b><span data-count="1131" data-dec="0">1,131</span></b>
-            <span>workers killed in India’s registered factories in 2024, and 3,251 injured</span>
-            <em>An undercount: six states and union territories sent no data for 2024.</em>
-            <cite><a href="https://dgfasli.gov.in/public/Admin/Cms/AllPdf//6af54cdc62cc74.52431155.pdf" target="_blank" rel="noopener">DGOSH, Ministry of Labour: Standard Reference Note 2025 (Sep 2026)</a></cite>
-          </div>
-          <div class="fact" data-reveal style="--d:.06s">
-            <b><span data-count="120" data-dec="0">120</span><small> deaths</small></b>
-            <span>and 50,000 injuries a year that lock-out/tag-out compliance prevents</span>
-            <em>OSHA’s estimate for the US. Hazardous-energy injuries cost an average of 24 workdays.</em>
-            <cite><a href="https://www.osha.gov/sites/default/files/publications/OSHAFS3529.pdf" target="_blank" rel="noopener">OSHA Fact Sheet FS-3529 (2022)</a></cite>
-          </div>
-          <div class="fact" data-reveal style="--d:.12s">
-            <b>#<span data-count="3" data-dec="0">3</span></b>
-            <span>lock-out/tag-out’s place among OSHA’s most-cited standards in FY2026</span>
-            <em>The rule is decades old, and it is still one of the most often broken.</em>
-            <cite><a href="https://www.osha.gov/top10citedstandards" target="_blank" rel="noopener">OSHA Top 10 cited standards (FY2026, preliminary)</a></cite>
-          </div>
-          <div class="fact" data-reveal>
-            <b>$<span data-count="1.4" data-dec="1">1.4</span><small> trillion</small></b>
-            <span>lost to unplanned downtime each year by the world’s 500 biggest companies: 11% of their revenue</span>
-            <em>About $59 million a year for one heavy-industry plant.</em>
-            <cite><a href="https://assets.new.siemens.com/siemens/assets/api/uuid:1b43afb5-2d07-47f7-9eb7-893fe7d0bc59/TCOD-2024_original.pdf" target="_blank" rel="noopener">Siemens: The True Cost of Downtime 2024 (vendor estimate)</a></cite>
-          </div>
-          <div class="fact" data-reveal style="--d:.06s">
-            <b><span data-count="4.2" data-dec="1">4.2</span>%</b>
-            <span>of Indians aged 15 to 59 have had formal vocational or technical training</span>
-            <div class="bar" aria-hidden="true"><i style="--v:4.2%"></i></div>
-            <cite><a href="https://www.mospi.gov.in/uploads/latestReleases/latest_release_1774607827733_3e8964a9-268b-4cc9-ad65-cfc8a9e32f08_Press_note_AR_PLFS_2025_23032025_V2.1_26032026_final.pdf" target="_blank" rel="noopener">MoSPI: PLFS Annual Report 2025 (Mar 2026)</a></cite>
-          </div>
-          <div class="fact" data-reveal style="--d:.12s">
-            <b><span data-count="10.6" data-dec="1">10.6</span>%</b>
-            <span>of Indians speak English. The SOPs are written in it.</span>
-            <em>Hindi is the mother tongue of 52.8 crore people; Tamil of 6.9 crore.</em>
-            <cite><a href="https://censusindia.gov.in/nada/index.php/catalog/10262" target="_blank" rel="noopener">Census of India 2011, Tables C-16 and C-17 (share computed from C-17)</a></cite>
-          </div>
-        </div>
-        <div class="why-gap">
-          <div class="gap-card" data-reveal><h3>The SOP is an English PDF</h3><p>Hunar searches the English SOP and answers in the language the technician asked in.</p></div>
-          <div class="gap-card" data-reveal style="--d:.06s"><h3>Gloves, grease and noise</h3><p>Typing a form stops the job. Hunar is push-to-talk, with headphones.</p></div>
-          <div class="gap-card" data-reveal style="--d:.12s"><h3>The senior retires next year</h3><p>Hunar keeps his approved tips, in his own voice, for the next shift.</p></div>
-        </div>
-      </div>
-    </section>
 
     <!-- ============================================================ 01 the night shift (pinned) -->
     <section class="sec dark night" id="shift" data-theme="dark" data-time="02:14" aria-labelledby="shift-title">
       <div class="wrap">
         <div class="sec-head" data-reveal>
-          <time class="sec-time" datetime="02:14">02:14 to 06:40, the night shift</time>
+          <span class="eyebrow">The night shift, 02:14 to 06:40</span>
           <h2 id="shift-title">One night at Line&nbsp;2.</h2>
-          <p class="sub">What the technician hears on the Floor, and what reaches the senior’s and supervisor’s phones. The people are made up; every check is real code.</p>
+          <p class="sub">What the technician hears on the floor, and what reaches the senior’s phone. The people are made up; every check is real code.</p>
         </div>
 
         <div class="story">
           <ol class="chapters">
             <li class="ch" data-i="0" data-time="02:14">
-              <time class="ch-t" datetime="02:14"><i data-i="moon"></i>02:14, utility block</time>
+              <time class="ch-t" datetime="02:14">02:14 · utility block</time>
               <h3>Ask out loud, hands busy</h3>
-              <p>P-101 starts shaking after a restart. Arjun, gloves on, presses once and asks in Hinglish. <q>Haan, dekhta hoon</q> comes back in about 1.9 seconds.</p>
-              <span class="rule-chip"><i data-i="check"></i><span>P-101 must be in the asset register before any tool runs</span></span>
+              <p>Pump P-101 shakes after a restart. Arjun asks in Hinglish; <q>Haan, dekhta hoon</q> comes back in about a second.</p>
             </li>
             <li class="ch" data-i="1" data-time="02:14">
-              <time class="ch-t" datetime="02:14"><i data-i="moon"></i>02:14, four seconds later</time>
+              <time class="ch-t" datetime="02:14">02:14 · four seconds later</time>
               <h3>Cited, not guessed</h3>
-              <p>One <code>research</code> call returns the SOP, the seniors’ approved tips and past work orders. Three go on screen, with the answer: check the coupling, not the bearing.</p>
-              <span class="rule-chip"><i data-i="check"></i><span>A citation can only use ids that the search returned. Uncited answers are counted on Ops</span></span>
-            </li>
-            <li class="ch" data-i="2" data-time="02:15">
-              <time class="ch-t" datetime="02:15"><i data-i="moon"></i>02:15</time>
-              <h3>Ramesh-ji’s own voice</h3>
-              <p>Then the senior’s tip plays in his own recording: <q lang="hi">Restart ke baad achanak vibration badhe toh pehle coupling dekho.</q> Twenty-two years on this line, without waking him.</p>
-              <span class="rule-chip"><i data-i="check"></i><span>Only tips a senior approved can be found. His recording, never a cloned voice</span></span>
-            </li>
-            <li class="ch" data-i="3" data-time="02:17">
-              <time class="ch-t" datetime="02:17"><i data-i="moon"></i>02:17</time>
-              <h3>Steps, held back</h3>
-              <p><q>Steps batao.</q> Steps 1 to 3 come out. Steps 4 to 6 need the pump isolated, so their text never leaves the server. Hunar asks for isolation at MCC panel 4 and his lock number.</p>
-              <span class="rule-chip r-watch"><i data-i="lock"></i><span>The text of isolation steps is withheld until lock-out is confirmed</span></span>
+              <p>The SOP step, the senior’s approved tip and a past work order go on screen, then Ramesh-ji’s own recording plays.</p>
             </li>
             <li class="ch" data-i="4" data-time="02:19">
-              <time class="ch-t" datetime="02:19"><i data-i="moon"></i>02:19, MCC panel 4</time>
-              <h3>Lock-out, in his own words</h3>
-              <p><q>Lock 47 laga diya, try-start nahi chala.</q> His lock number next to the word “lock”, and a failed try-start, said as done. Only then do steps 4 to 6 appear.</p>
-              <span class="rule-chip"><i data-i="check"></i><span>A question, “not yet”, or the machine’s own number doesn’t count</span></span>
+              <time class="ch-t" datetime="02:19">02:19 · MCC panel 4</time>
+              <h3>No live-machine steps before lock-out</h3>
+              <p>Isolation steps stay on the server until Arjun says his lock number and that the try-start failed.</p>
             </li>
             <li class="ch" data-i="5" data-time="02:31">
-              <time class="ch-t" datetime="02:31"><i data-i="moon"></i>02:31</time>
+              <time class="ch-t" datetime="02:31">02:31</time>
               <h3>What he found, kept for the senior</h3>
-              <p>The spacer is worn and the bolts are loose. Hunar saves Arjun’s exact words and his own clip for Ramesh-ji to approve. Nobody else hears it until then.</p>
-              <span class="rule-chip"><i data-i="check"></i><span>The quote must match what he said, in Devanagari or Latin script</span></span>
+              <p>His exact words and his own clip are saved for Ramesh-ji to approve. Nobody hears them until then.</p>
             </li>
             <li class="ch" data-i="6" data-time="02:34">
-              <time class="ch-t" datetime="02:34"><i data-i="moon"></i>02:34</time>
+              <time class="ch-t" datetime="02:34">02:34</time>
               <h3>A work order, by voice</h3>
-              <p>Hunar checks the store, drafts the order and reads it back, tag included. <q>Haan, bana do.</q> High priority on A-critical equipment, so it goes to Meena, the supervisor.</p>
-              <span class="rule-chip"><i data-i="check"></i><span>Read back with the asset tag, then a yes with no “nahi” or “ruko”</span></span>
+              <p>Read back with the tag, then <q>haan, bana do</q>. Critical work goes to Meena, the supervisor, before Jira.</p>
             </li>
             <li class="ch" data-i="7" data-time="03:05">
-              <time class="ch-t" datetime="03:05"><i data-i="moon"></i>03:05, clinker yard</time>
+              <time class="ch-t" datetime="03:05">03:05 · clinker yard</time>
               <h3>Danger stops the job</h3>
-              <p>At conveyor CV-204, Ravi, a trainee, says the motor is smoking. Code catches <q>dhuan</q> before the model answers: the screen turns red, Ramesh-ji and Meena are alerted, and Hunar tells him to step back.</p>
-              <span class="rule-chip r-urgent"><i data-i="alert"></i><span>Danger words are caught in code, on every transcript chunk</span></span>
+              <p>Ravi says the motor is smoking. Code stops the job and alerts the senior and supervisor before the model answers.</p>
             </li>
             <li class="ch" data-i="8" data-time="06:40">
-              <time class="ch-t" datetime="06:40"><i data-i="sun"></i>06:40, shift change</time>
-              <h3>Morning: the senior decides</h3>
-              <p>Ramesh-ji tightens the wording, approves Arjun’s finding and records it in his own voice. The next night, whoever asks about P-101 hears it, cited.</p>
-              <span class="rule-chip"><i data-i="users"></i><span>Only people approve. No tool can approve anything</span></span>
+              <time class="ch-t" datetime="06:40">06:40 · shift change</time>
+              <h3>Morning: a person decides</h3>
+              <p>Ramesh-ji approves Arjun’s finding and records it in his own voice. The next shift hears it, cited.</p>
             </li>
           </ol>
 
@@ -363,55 +190,15 @@
       </div>
     </section>
 
-    <!-- ============================================================ 02 how it works: one sentence, end to end -->
-    <section class="sec dark d1" id="flow" data-theme="dark" data-time="02:20" aria-labelledby="flow-title">
-      <div class="gridbg" aria-hidden="true"></div>
-      <div class="wrap">
-        <div class="sec-head" data-reveal>
-                    <h2 id="flow-title">The model proposes. Code proves. <span class="soft">A person decides.</span></h2>
-          <p class="sub">Every time a technician speaks, the same five steps run. Pick what he says and watch which step decides.</p>
-        </div>
-        <div class="flow" data-reveal>
-          <div class="say-tabs" role="tablist" aria-label="What the technician says">
-            <button type="button" role="tab" data-run="ask" aria-selected="true"><span>“P-101 vibration aa gaya”</span><small>An ordinary question</small></button>
-            <button type="button" role="tab" data-run="steps" aria-selected="false" tabindex="-1"><span>“Steps batao.”</span><small>Steps before lock-out</small></button>
-            <button type="button" role="tab" data-run="notyet" aria-selected="false" tabindex="-1"><span>“Lock 47 abhi nahi…”</span><small>Not done yet</small></button>
-            <button type="button" role="tab" data-run="danger" aria-selected="false" tabindex="-1"><span>“Motor se dhuan!”</span><small>Danger</small></button>
-            <button type="button" role="tab" data-run="yes" aria-selected="false" tabindex="-1"><span>“Haan, bana do.”</span><small>Yes to a work order</small></button>
-          </div>
-          <ol class="lane" id="lane">
-            <li class="node main k-model" data-n="hear"><div class="n-head"><span class="n-ic"><i data-i="ear"></i></span><span class="n-num">1</span></div><b>Hear</b><span>Gemini Live transcribes as he speaks, in his language.</span><span class="n-who">Gemini 3.8 Live, streaming</span><span class="n-res"></span></li>
-            <li class="node main k-code" data-n="danger"><div class="n-head"><span class="n-ic"><i data-i="alert"></i></span><span class="n-num">2</span></div><b>Danger check</b><span>Code scans every transcript chunk for danger words first.</span><span class="n-who">gates.danger_words, instant</span><span class="n-res"></span></li>
-            <li class="node main k-model" data-n="think"><div class="n-head"><span class="n-ic"><i data-i="spark"></i></span><span class="n-num">3</span></div><b>Propose</b><span>Gemini picks a tool to call. It only proposes.</span><span class="n-who">Gemini 3.8 Live, function calling</span><span class="n-res"></span></li>
-            <li class="node main k-code" data-n="gate"><div class="n-head"><span class="n-ic"><i data-i="shield"></i></span><span class="n-num">4</span></div><b>Gate</b><span>Code checks the call before anything is shown, stored or raised.</span><span class="n-who">gates.py and roles.py, instant</span><span class="n-res"></span></li>
-            <li class="node main k-model" data-n="speak"><div class="n-head"><span class="n-ic"><i data-i="volume"></i></span><span class="n-num">5</span></div><b>Speak and show</b><span>He hears the answer; the sources and actions go on screen.</span><span class="n-who">Gemini Live voice, screen cards</span><span class="n-res"></span></li>
-            <li class="node side k-alert" data-n="alert"><div class="n-head"><span class="n-ic"><i data-i="bell"></i></span></div><b>Alert</b><span>The senior and the supervisor see it on Approvals.</span><span class="n-res"></span></li>
-            <li class="node side k-held" data-n="held"><div class="n-head"><span class="n-ic"><i data-i="lock"></i></span></div><b>Held</b><span>The tool returns what is missing, never the step.</span><span class="n-res"></span></li>
-            <li class="node side k-person" data-n="person"><div class="n-head"><span class="n-ic"><i data-i="users"></i></span></div><b>A person decides</b><span>The supervisor or the senior approves on Approvals.</span><span class="n-res"></span></li>
-          </ol>
-          <div class="flow-out" aria-live="polite">
-            <span class="fo-ic ok" id="fo-ic"><i data-i="check"></i></span>
-            <div><b id="fo-title">A cited answer, then Ramesh-ji’s recording</b><p id="fo-text">No danger word. Gemini proposes research, then cite. Code checks the tag and that every cited id came from that search.</p><span class="say" id="fo-say"><small>Hunar</small><span id="fo-reply" lang="hi">Restart ke turant baad jump ho toh pehle coupling dekho, bearing nahi.</span></span></div>
-          </div>
-          <ul class="legend">
-            <li><span class="sw code"></span>Code decides</li>
-            <li><span class="sw model"></span>The model proposes</li>
-            <li><span class="sw held"></span>Held by a gate</li>
-            <li><span class="sw alert"></span>Alert</li>
-            <li><span class="sw person"></span>A person decides</li>
-          </ul>
-        </div>
-      </div>
-    </section>
 
     <!-- ============================================================ 03 the gates -->
     <section class="sec dark" id="gates" data-theme="dark" data-time="02:19" aria-labelledby="gates-title">
       <div class="grain" aria-hidden="true"></div>
       <div class="wrap">
         <div class="sec-head" data-reveal>
-          <time class="sec-time" datetime="02:19">02:19, MCC panel 4</time>
+          <span class="eyebrow">Safety, in code</span>
           <h2 id="gates-title">Say it like a technician would.</h2>
-          <p class="sub">The lock-out gate decides. Pick a sentence to see the real result of <code>gates.confirms_isolation</code> for lock 47 on P-101.</p>
+          <p class="sub">The model proposes; code decides. Pick a sentence to see what the real lock-out check says for lock 47 on P-101.</p>
         </div>
         <div class="tester" data-reveal>
           <div class="phrases" id="phrases" role="group" aria-label="Sentences to try"><!-- from home.js --></div>
@@ -429,39 +216,14 @@
           </div>
         </div>
 
-        <div class="gates-grid">
-          <div class="grid3">
-            <article class="card spot" data-reveal><span class="c-ic"><i data-i="lock"></i></span><h3>Lock-out before live steps</h3>
-              <p>Isolation steps stay withheld, spoken and on screen, until lock-out is confirmed. A trainee can’t lock out A-critical equipment.</p><code>gates.confirms_isolation</code></article>
-            <article class="card spot" data-reveal style="--d:.05s"><span class="c-ic"><i data-i="doc"></i></span><h3>Answers cite real sources</h3>
-              <p>Citations only accept ids a search returned in this session. Uncited answers are counted on the Ops screen.</p><code>gates.check_sources</code></article>
-            <article class="card spot" data-reveal style="--d:.1s"><span class="c-ic urgent"><i data-i="alert"></i></span><h3>Danger stops the job</h3>
-              <p>“Spark”, “dhuan”, “current laga”, “புகை”: caught before the model answers, and the senior and supervisor are alerted.</p><code>gates.danger_words</code></article>
-            <article class="card spot" data-reveal><span class="c-ic"><i data-i="check"></i></span><h3>Read back, then “haan”</h3>
-              <p>Raised only after Hunar reads it back with the asset tag and hears a yes (haan, sari, <span lang="ta">ஆமா</span>) with no “nahi” or “ruko”.</p><code>gates.is_yes</code></article>
-            <article class="card spot" data-reveal style="--d:.05s"><span class="c-ic"><i data-i="copy"></i></span><h3>Duplicates, corrections, cancel</h3>
-              <p>An open order on the same machine is caught. A spoken correction replaces the draft. Cancelling needs the technician’s own cancel words.</p><code>draft_work_order</code></article>
-            <article class="card spot" data-reveal style="--d:.1s"><span class="c-ic"><i data-i="users"></i></span><h3>People approve</h3>
-              <p>Know-how needs the senior. Routed orders need the supervisor. The server checks the role on every approval, with an optional PIN.</p><code>roles.can_approve</code></article>
-          </div>
-          <details class="rules" data-reveal>
-            <summary>See all eleven rules, and where each one lives <i data-i="chev"></i></summary>
-            <div class="rules-table" role="table" aria-label="Rules">
-              <div role="row"><span role="columnheader">Rule</span><span role="columnheader">Code</span><span role="columnheader">What it stops</span></div>
-              <div role="row"><b role="cell">The asset tag is real</b><code role="cell">gates.find_asset</code><span role="cell">Any tool call on a tag that isn’t in the register. The model is told to ask again.</span></div>
-              <div role="row"><b role="cell">Answers cite real sources</b><code role="cell">gates.check_sources</code><span role="cell">Ids that no search returned in this session.</span></div>
-              <div role="row"><b role="cell">Only approved know-how</b><code role="cell">store.approved()</code><span role="cell">Pending or rejected tips never reach the model.</span></div>
-              <div role="row"><b role="cell">Lock-out before live steps</b><code role="cell">gates.confirms_isolation</code><span role="cell">The text of isolation steps until “lock” with the lock number and a failed try-start are said, as done, in the last two utterances. Words that confirmed one lock-out can’t confirm another. <code>get_steps</code> also refuses an SOP written for a different machine.</span></div>
-              <div role="row"><b role="cell">Read-back, then yes</b><code role="cell">gates.read_back_spoken, gates.is_yes</code><span role="cell">An order the technician didn’t hear read back and agree to.</span></div>
-              <div role="row"><b role="cell">No duplicates</b><code role="cell">store.open_orders</code><span role="cell">A second open order on the same asset, unless the technician answered the warning.</span></div>
-              <div role="row"><b role="cell">Cancel in their own words</b><code role="cell">gates.says_cancel</code><span role="cell">Cancelling without the technician’s own cancel words.</span></div>
-              <div role="row"><b role="cell">The quote is real</b><code role="cell">gates.check_quote</code><span role="cell">Findings the technician never said. Works across Devanagari and Latin script (“बोल्ट लूज़” = “bolt loose”).</span></div>
-              <div role="row"><b role="cell">Danger stop</b><code role="cell">gates.danger_words</code><span role="cell">Runs on every transcript chunk, before the model answers.</span></div>
-              <div role="row"><b role="cell">Role limits</b><code role="cell">roles.can_isolate, roles.order_route</code><span role="cell">Trainee lock-out on A-critical equipment. Sends orders that need it to the supervisor.</span></div>
-              <div role="row"><b role="cell">Only people approve</b><code role="cell">roles.can_approve</code><span role="cell">Approval calls without the right role in <code>X-Approver</code> (and the PIN, when one is set).</span></div>
-            </div>
-          </details>
-        </div>
+        <ul class="rules-lite" data-reveal>
+          <li><i data-i="lock"></i><b>Lock-out first</b><span>No live-machine step before a spoken lock number</span></li>
+          <li><i data-i="doc"></i><b>Cited sources only</b><span>Ids must come from this question’s search</span></li>
+          <li><i data-i="alert"></i><b>Danger stops the job</b><span>Caught in code, and by the model’s urgent escalation</span></li>
+          <li><i data-i="check"></i><b>Read back, then yes</b><span>No order without the tag read aloud and a real “haan”</span></li>
+          <li><i data-i="users"></i><b>Roles and a PIN</b><span>Senior approves know-how, supervisor approves orders</span></li>
+          <li><i data-i="copy"></i><b>No duplicates</b><span>An open order on the same machine is caught</span></li>
+        </ul>
       </div>
     </section>
 
@@ -470,15 +232,15 @@
       <span class="sun" id="sun" aria-hidden="true"></span>
       <div class="wrap">
         <div class="sec-head" data-reveal>
-          <time class="sec-time" datetime="06:40">06:40, shift change</time>
+          <span class="eyebrow">Know-how that stays</span>
           <h2 id="kh-title">Ramesh-ji retires next year. <span class="soft">His know-how stays on the floor.</span></h2>
-          <p class="sub">Hunar turns what technicians find into tips the senior approves, in the senior’s own voice.</p>
+          <p class="sub">What technicians find becomes a tip only after the senior approves it, in their own voice: on the Approvals screen or a card in Gemini Enterprise.</p>
         </div>
         <div class="loop">
-          <div class="fstep" data-reveal><span class="f-n">1</span><time datetime="02:31">02:31, on the floor</time><h3>Found on the floor</h3><p>Arjun says what he found. <code>capture_learning</code> keeps his exact words and cuts his own clip.</p></div>
-          <div class="fstep" data-reveal style="--d:.06s"><span class="f-n">2</span><time datetime="02:31">02:31, in code</time><h3>The quote is checked</h3><p>It must match what he said, across Devanagari and Latin script: <span lang="hi">“बोल्ट लूज़”</span> is “bolt loose”.</p></div>
-          <div class="fstep" data-reveal style="--d:.12s"><span class="f-n">3</span><time datetime="06:40">06:40, on Approvals</time><h3>The senior approves</h3><p>Ramesh-ji approves, edits or rejects it, and records it in his own voice.</p></div>
-          <div class="fstep" data-reveal style="--d:.18s"><span class="f-n">4</span><time datetime="22:10">The next night</time><h3>The next shift hears it</h3><p>The next technician who asks gets the tip, cited, followed by Ramesh-ji’s own recording.</p></div>
+          <div class="fstep" data-reveal><span class="f-n">1</span><h3>Found on the floor</h3><p>Arjun’s exact words and his own clip.</p></div>
+          <div class="fstep" data-reveal style="--d:.06s"><span class="f-n">2</span><h3>Checked in code</h3><p>The quote must match what he said.</p></div>
+          <div class="fstep" data-reveal style="--d:.12s"><span class="f-n">3</span><h3>Approved by the senior</h3><p>Approve, edit or reject, then record it.</p></div>
+          <div class="fstep" data-reveal style="--d:.18s"><span class="f-n">4</span><h3>Heard on the next shift</h3><p>Cited, in Ramesh-ji’s own voice.</p></div>
         </div>
         <div class="approve-row">
           <div class="approve-mock" id="approve-mock" data-reveal>
@@ -504,204 +266,165 @@
       </div>
     </section>
 
-    <!-- ============================================================ 05 roles -->
-    <section class="sec" id="roles" data-theme="light" data-time="07:00" aria-labelledby="roles-title">
-      <div class="wrap">
-        <div class="sec-head" data-reveal>
-          <time class="sec-time" datetime="07:00">07:00, the day shift</time>
-          <h2 id="roles-title">Four roles. <span class="soft">The limits live in code, not in the prompt.</span></h2>
-          <p class="sub">Built on the RoleSpace idea. Pick a person to see what Hunar lets them do, and what the code stops.</p>
-        </div>
-        <div class="role-tabs" role="tablist" aria-label="People" data-reveal><!-- from home.js --></div>
-        <div class="role-panel" id="role-panel" aria-live="polite" data-reveal></div>
-        <noscript><p class="sub">Ravi, a trainee, can’t lock out A-critical equipment, and every order he raises goes to the supervisor. Arjun, a technician, has full floor actions; high-priority work on A-critical equipment goes to the supervisor. Ramesh-ji, the senior, approves know-how and records his own voice. Meena, the supervisor, approves routed work orders and acknowledges alerts.</p></noscript>
-      </div>
-    </section>
 
-    <!-- ============================================================ 06 compare -->
-    <section class="sec tint" id="compare" data-theme="light" data-time="09:30" aria-labelledby="cmp-title">
-      <div class="wrap">
-        <div class="sec-head" data-reveal>
-                    <h2 id="cmp-title">Others record the work. <span class="soft">Hunar talks it through, safely, in the technician’s language.</span></h2>
-          <p class="sub">What maintenance tools typically do today, by category, from their public documentation.</p>
-        </div>
-        <div class="cmp-wrap" data-reveal>
-          <table class="cmp">
-            <thead>
-              <tr>
-                <th scope="col"><span class="sr">What it does</span></th>
-                <th scope="col" class="us"><span class="logo"><img class="mark" src="/web/img/logo.svg" alt="" width="22" height="22">Hunar</span><small class="us-note">prototype</small></th>
-                <th scope="col">Paper and PDF SOPs</th>
-                <th scope="col">CMMS / EAM apps<small>with AI assistants</small></th>
-                <th scope="col">Connected-worker apps<small>digital SOPs</small></th>
-                <th scope="col">Remote-expert calls<small>video and AR</small></th>
-                <th scope="col">General AI assistants<small>and industrial copilots</small></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr style="--r:0"><th scope="row">Isolation steps withheld until the lock number and a failed try-start are said<small>the guidance itself is held, not just the form</small></th>
-                <td class="us"><span class="mk y" aria-label="Yes"><i data-i="check"></i></span></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td><td><span class="mk p" aria-label="Partly"></span><small>a permit locks the work order</small></td><td><span class="mk p" aria-label="Partly"></span><small>checklist sign-off</small></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td></tr>
-              <tr style="--r:1"><th scope="row">Danger words stop the job and alert the senior and supervisor<small>in code, before the model answers</small></th>
-                <td class="us"><span class="mk y" aria-label="Yes"><i data-i="check"></i></span></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td></tr>
-              <tr style="--r:2"><th scope="row">Plays the senior’s own recorded voice<small>never a cloned one</small></th>
-                <td class="us"><span class="mk y" aria-label="Yes"><i data-i="check"></i></span></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td><td><span class="mk p" aria-label="Partly"></span><small>expert video in steps</small></td><td><span class="mk p" aria-label="Partly"></span><small>live calls only</small></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td></tr>
-              <tr style="--r:3"><th scope="row">Findings captured by voice; a senior approves before anyone hears them<small>with the technician’s own clip</small></th>
-                <td class="us"><span class="mk y" aria-label="Yes"><i data-i="check"></i></span></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td><td><span class="mk p" aria-label="Partly"></span><small>voice notes become a draft SOP</small></td><td><span class="mk p" aria-label="Partly"></span><small>authored, then approved</small></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td><td><span class="mk p" aria-label="Partly"></span><small>feedback loops, no voice</small></td></tr>
-              <tr style="--r:4"><th scope="row">Work orders by voice, read back aloud, raised on a spoken yes<small>with a duplicate check</small></th>
-                <td class="us"><span class="mk y" aria-label="Yes"><i data-i="check"></i></span></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td><td><span class="mk p" aria-label="Partly"></span><small>voice fill, then tap Submit</small></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td><td><span class="mk p" aria-label="Partly"></span><small>early partner agents</small></td></tr>
-              <tr style="--r:5"><th scope="row">Hands-free voice in Hinglish, Hindi and Tamil<small>push to talk, over plant noise</small></th>
-                <td class="us"><span class="mk y" aria-label="Yes"><i data-i="check"></i></span></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td><td><span class="mk p" aria-label="Partly"></span><small>AI is English-first</small></td><td><span class="mk p" aria-label="Partly"></span><small>translated text only</small></td><td><span class="mk p" aria-label="Partly"></span><small>Indian languages unclear</small></td><td><span class="mk p" aria-label="Partly"></span><small>consumer apps only</small></td></tr>
-              <tr style="--r:6"><th scope="row">Answers cite the plant’s SOPs, seniors’ tips and past jobs<small>sources on screen</small></th>
-                <td class="us"><span class="mk y" aria-label="Yes"><i data-i="check"></i></span></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td><td><span class="mk p" aria-label="Partly"></span><small>sources not shown</small></td><td><span class="mk p" aria-label="Partly"></span><small>answers from PDFs</small></td><td><span class="mk n" aria-label="No"><i data-i="minus"></i></span></td><td><span class="mk p" aria-label="Partly"></span><small>needs data integration</small></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="cmp-swipe">Swipe the table sideways to see every category.</p>
-        <div class="cmp-key"><span><span class="mk y"><i data-i="check"></i></span>Typically yes</span><span><span class="mk p"></span>Partly</span><span><span class="mk n"><i data-i="minus"></i></span>No public evidence found</span></div>
-        <div class="cmp-honest">
-          <div data-reveal><h3>Where others are ahead</h3><p>CMMS suites already block a work order until an isolation permit is approved, and run assets and spares at plant scale. Hunar is a voice layer for the floor: it already raises work orders in Jira Cloud, and the plant’s CMMS is next.</p></div>
-          <div data-reveal style="--d:.06s"><h3>Voice alone isn’t new</h3><p>Some CMMS apps already fill a work order by voice and confirm it on screen. Hunar’s difference is the spoken read-back with the asset tag, and a yes heard in the technician’s own words.</p></div>
-          <div data-reveal style="--d:.12s"><h3>What we add to Gemini</h3><p>The languages come from Gemini Live. What Hunar adds is the gates: code that holds the steps, checks the yes and stops the job, in whichever language it was said.</p></div>
-        </div>
-        <p class="fine">Categories, not companies: what products in each category typically do out of the box, from public documentation reviewed in November 2026. “No” means we found no public evidence, not that no product does it. Individual products vary.</p>
-      </div>
-    </section>
 
-    <!-- ============================================================ 07 architecture -->
+    <!-- ============================================================ 04 architecture -->
     <section class="sec" id="arch" data-theme="light" data-time="10:00" aria-labelledby="arch-title">
       <div class="wrap">
         <div class="sec-head" data-reveal>
-                    <h2 id="arch-title">One server between the floor and Gemini Live.</h2>
-          <p class="sub">The browser streams the technician’s voice. The server holds the Gemini Live session, runs every tool call through the code gates, and keeps the plant’s state where it can be inspected.</p>
+          <span class="eyebrow">Architecture</span>
+          <h2 id="arch-title">How it fits together.</h2>
+          <p class="sub">One server on Cloud Run sits between the plant floor and Google Cloud. Gemini talks, code decides, people approve.</p>
         </div>
-        <div class="map" data-reveal>
-          <div class="map-col">
-            <h3>On the floor, in the browser</h3>
-            <div class="m-card"><b><i data-i="mic"></i>Microphone</b><span>16 kHz PCM in 100 ms chunks, from an AudioWorklet, only while the shift is on</span><small>a clip is kept only for a captured finding</small></div>
-            <div class="m-card"><b><i data-i="headphones"></i>Headphones</b><span>Gemini’s 24 kHz voice, played as it arrives; interrupt any time</span><small>barge-in</small></div>
-            <div class="m-card"><b><i data-i="doc"></i>Floor screen</b><span>source cards, lock-out state, spares and work orders, as the tools produce them</span><small>web/app.js, no build step</small></div>
-            <div class="m-card person"><b><i data-i="users"></i>Approvals and Ops</b><span>the senior and the supervisor approve; the plant sees the numbers</span><small>polls /api/state every 5 s</small></div>
+        <figure class="archd" data-reveal>
+          <div class="archd-scroll">
+          <svg class="archd-svg" viewBox="0 0 1240 600" role="img" aria-labelledby="archd-t archd-d">
+            <title id="archd-t">Hunar architecture</title>
+            <desc id="archd-d">1: the technician’s voice streams to the Hunar server on Cloud Run. 2: the server holds a Gemini 3.8 Live session on Vertex AI. 3: SOP steps come from Agent Search over the SOP PDFs in Cloud Storage. 4: a raised work order goes to Jira. 5: the senior and supervisor approve on the Approvals screen or on cards in the Gemini Enterprise app. Secrets come from Secret Manager.</desc>
+            <defs>
+              <marker id="ad-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ad-head"/></marker>
+            </defs>
+
+            <!-- Google Cloud boundary -->
+            <rect class="ad-cloud" x="300" y="16" width="700" height="568" rx="18"/>
+            <text class="ad-cap" x="324" y="44">Google Cloud</text>
+
+            <!-- people -->
+            <text class="ad-cap" x="20" y="186">On the floor</text>
+            <g class="ad-node" transform="translate(20 200)">
+              <rect width="232" height="110" rx="14"/>
+              <g class="ad-glyph" transform="translate(18 20) scale(1.25)"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></g>
+              <text class="ad-t" x="64" y="40">Technician</text>
+              <text class="ad-s" x="64" y="62">Floor screen, voice in</text>
+              <text class="ad-s" x="64" y="82">Hinglish, Hindi, Tamil</text>
+            </g>
+            <text class="ad-cap" x="20" y="386">On the phone</text>
+            <g class="ad-node" transform="translate(20 400)">
+              <rect width="232" height="110" rx="14"/>
+              <g class="ad-glyph" transform="translate(18 20) scale(1.25)"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></g>
+              <text class="ad-t" x="64" y="40">Senior, supervisor</text>
+              <text class="ad-s" x="64" y="62">Approve findings,</text>
+              <text class="ad-s" x="64" y="82">orders and alerts</text>
+            </g>
+
+            <!-- Gemini Live (top), Hunar on Cloud Run (hub), Gemini Enterprise (bottom) -->
+            <g class="ad-node" transform="translate(330 64)">
+              <rect width="290" height="96" rx="14"/>
+              <image href="/web/img/gcp/vertex-ai.svg" x="16" y="22" width="52" height="52"/>
+              <text class="ad-t" x="80" y="42">Gemini 3.8 Live</text>
+              <text class="ad-s" x="80" y="64">Vertex AI, asia-south1</text>
+            </g>
+            <g class="ad-node ad-hub" transform="translate(330 206)">
+              <rect width="290" height="140" rx="16"/>
+              <image href="/web/img/gcp/cloud-run.svg" x="16" y="18" width="52" height="52"/>
+              <text class="ad-t" x="80" y="40">Hunar server</text>
+              <text class="ad-s" x="80" y="62">Cloud Run, asia-south1</text>
+              <g class="ad-chips">
+                <rect x="16" y="88" width="82" height="30" rx="15"/><text x="57" y="108">Code gates</text>
+                <rect x="104" y="88" width="80" height="30" rx="15"/><text x="144" y="108">Roles, PIN</text>
+                <rect x="190" y="88" width="84" height="30" rx="15"/><text x="232" y="108">A2A cards</text>
+              </g>
+            </g>
+            <g class="ad-node" transform="translate(330 400)">
+              <rect width="290" height="96" rx="14"/>
+              <image href="/web/img/gcp/agents.svg" x="16" y="22" width="52" height="52"/>
+              <text class="ad-t" x="80" y="42">Gemini Enterprise app</text>
+              <text class="ad-s" x="80" y="64">Approval cards (A2A, A2UI)</text>
+            </g>
+
+            <!-- search and storage, secrets -->
+            <g class="ad-node" transform="translate(690 206)">
+              <rect width="280" height="96" rx="14"/>
+              <g class="ad-glyph ad-blue" transform="translate(20 22) scale(2)"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></g>
+              <text class="ad-t" x="80" y="42">Agent Search</text>
+              <text class="ad-s" x="80" y="64">Finds SOP steps, 0.6 s</text>
+            </g>
+            <g class="ad-node" transform="translate(690 350)">
+              <rect width="280" height="96" rx="14"/>
+              <image href="/web/img/gcp/cloud-storage.svg" x="16" y="22" width="52" height="52"/>
+              <text class="ad-t" x="80" y="42">Cloud Storage</text>
+              <text class="ad-s" x="80" y="64">The plant’s SOP PDFs</text>
+            </g>
+            <g class="ad-node" transform="translate(690 488)">
+              <rect width="280" height="76" rx="14"/>
+              <image href="/web/img/gcp/security-identity.svg" x="16" y="14" width="48" height="48"/>
+              <text class="ad-t" x="80" y="34">Secret Manager</text>
+              <text class="ad-s" x="80" y="54">PIN and Jira token</text>
+            </g>
+
+            <!-- outside: Jira -->
+            <text class="ad-cap" x="1030" y="96">Plant systems</text>
+            <g class="ad-node" transform="translate(1030 110)">
+              <rect width="190" height="96" rx="14"/>
+              <g class="ad-glyph" transform="translate(16 24) scale(1.6)"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></g>
+              <text class="ad-t" x="66" y="42">Jira Cloud</text>
+              <text class="ad-s" x="66" y="64">Work orders</text>
+            </g>
+
+            <!-- flows -->
+            <path class="ad-line" d="M252 255 H330" marker-end="url(#ad-arrow)" marker-start="url(#ad-arrow)"/>
+            <path class="ad-line" d="M475 160 V206" marker-end="url(#ad-arrow)" marker-start="url(#ad-arrow)"/>
+            <path class="ad-line" d="M620 254 H690" marker-end="url(#ad-arrow)"/>
+            <path class="ad-line" d="M830 350 V302" marker-end="url(#ad-arrow)"/>
+            <path class="ad-line" d="M620 226 H650 V158 H1030" marker-end="url(#ad-arrow)"/>
+            <path class="ad-line" d="M252 455 H330" marker-end="url(#ad-arrow)"/>
+            <path class="ad-line" d="M475 400 V346" marker-end="url(#ad-arrow)"/>
+            <path class="ad-line ad-dash" d="M690 526 H650 V320 H620" marker-end="url(#ad-arrow)"/>
+            <path class="ad-line ad-dash" d="M200 400 V330 H330" marker-end="url(#ad-arrow)"/>
+            <text class="ad-s ad-small" x="210" y="352">or the Approvals screen</text>
+
+            <!-- numbered steps -->
+            <g class="ad-num"><circle cx="291" cy="255" r="13"/><text x="291" y="260">1</text></g>
+            <g class="ad-num"><circle cx="475" cy="183" r="13"/><text x="475" y="188">2</text></g>
+            <g class="ad-num"><circle cx="655" cy="254" r="13"/><text x="655" y="259">3</text></g>
+            <g class="ad-num"><circle cx="840" cy="158" r="13"/><text x="840" y="163">4</text></g>
+            <g class="ad-num"><circle cx="291" cy="455" r="13"/><text x="291" y="460">5</text></g>
+          </svg>
           </div>
-          <div class="core">
-            <span class="wire l" aria-hidden="true"></span><span class="wire l l2" aria-hidden="true"></span>
-            <span class="wire r" aria-hidden="true"></span><span class="wire r r2" aria-hidden="true"></span>
-            <div class="core-h"><img class="mark" src="/web/img/logo.svg" alt="" width="34" height="34"><div><b>Hunar server</b><small>FastAPI, one WebSocket per technician. Code decides.</small></div></div>
-            <div class="core-parts">
-              <div><b>LiveBridge</b>One Gemini Live session per technician. Resumes after GoAway (up to 4 reconnects) with a sliding context window for long shifts.</div>
-              <div><b>ToolBox</b>14 tools. Remembers which assets are isolated and under which lock, the drafts, and the ids each search returned.</div>
-              <div><b>Turn</b>What the person said, as text and audio, for the last six stretches. The gates read it.</div>
-              <div><b>Store</b><code>seed/</code> is never written. Live state is JSON in <code>data/</code>; <code>events.jsonl</code> feeds Ops.</div>
-            </div>
-            <div class="core-gates" aria-label="Gates"><span>find_asset</span><span>check_sources</span><span>confirms_isolation</span><span>danger_words</span><span>is_yes</span><span>read_back_spoken</span><span>check_quote</span><span>says_cancel</span><span>can_isolate</span><span>order_route</span><span>can_approve</span></div>
-          </div>
-          <div class="map-col">
-            <h3>Cloud services</h3>
-            <div class="m-card model"><b><i data-i="spark"></i>Gemini 3.8 Live</b><span>listens, talks and picks the tools; native audio with transcription both ways</span><small>sees the audio, transcripts and tool results; approves nothing</small></div>
-            <div class="m-card"><b><i data-i="globe"></i>Vertex AI, asia-south1</b><span>Mumbai, close to Indian plants; Application Default Credentials</span><small>no API key in the repo</small></div>
-            <div class="m-card"><b><i data-i="wrench"></i>Jira Cloud</b><span>a raised work order becomes a Task; cancelling closes it</span><small>sees the order, never the audio</small></div>
-            <div class="m-card next"><b><i data-i="search"></i>Agent Search</b><span>Vertex AI Search over the SOPs in Cloud Storage, in place of word overlap</span><small>planned for Dec 1 to 6</small></div>
-            <div class="m-card next"><b><i data-i="shield"></i>Model Armor</b><span>on tool inputs and outputs</span><small>planned for Dec 1 to 6</small></div>
-          </div>
-        </div>
-        <div class="map-foot">
-          <div data-reveal><h3>What Gemini sees</h3><p>The technician’s audio, both transcripts, and the results of the tools it called: SOP steps (minus withheld text), approved tips, past orders. It never sees a pending tip.</p></div>
-          <div data-reveal style="--d:.06s"><h3>What code decides</h3><p>Whether a tag is real, whether a citation is real, whether lock-out happened, whether the yes was a yes, and whether to stop the job.</p></div>
-          <div data-reveal style="--d:.12s"><h3>What people decide</h3><p>Which findings become know-how, which routed work orders go ahead, and which alerts are handled. No tool can approve anything.</p></div>
-        </div>
-        <details class="arch-more">
-          <summary>See the full diagram <i data-i="chev"></i></summary>
-          <figure class="arch">
-            <img src="/web/img/architecture.svg" alt="Hunar architecture: the Floor screen talks to the Hunar server over a WebSocket; the LiveBridge holds a Gemini Live session; every tool call passes the code gates; only people approve, on the Approvals screen" width="1240" height="850" loading="lazy">
-          </figure>
-        </details>
+          <p class="ad-swipe" aria-hidden="true">Swipe to see the whole diagram →</p>
+          <figcaption>
+            <ol class="ad-legend">
+              <li><b>1</b>The technician asks out loud; the voice streams to Hunar on Cloud Run.</li>
+              <li><b>2</b>Hunar holds a Gemini 3.8 Live session on Vertex AI. Gemini talks and picks tools.</li>
+              <li><b>3</b>SOP steps come from Agent Search over the PDFs in Cloud Storage, through the code gates.</li>
+              <li><b>4</b>After the read-back and a “haan”, the work order is raised in Jira.</li>
+              <li><b>5</b>People approve on a Gemini Enterprise card or the Approvals screen. No tool can.</li>
+            </ol>
+            <p class="ad-note">Next: an ADK agent on Agent Runtime with Memory Bank, and Model Armor. <a href="/web/img/architecture.svg">The detailed diagram</a></p>
+          </figcaption>
+        </figure>
       </div>
     </section>
 
-    <!-- ============================================================ 08 measured -->
+    <!-- ============================================================ 05 results -->
     <section class="sec tint" id="measured" data-theme="light" data-time="11:00" aria-labelledby="meas-title">
       <div class="wrap">
         <div class="sec-head" data-reveal>
-                    <h2 id="meas-title">Measured, not assumed.</h2>
+          <span class="eyebrow">Results</span>
+          <h2 id="meas-title">Measured, not assumed.</h2>
+          <p class="sub">30 held-out spoken questions in five languages, over pump-house noise down to 0 dB, against the deployed service. The set was frozen before it ran.</p>
         </div>
-        <div class="runs" data-reveal>
-          <div class="run run-h"><span></span><span>Command</span><span>What it checks</span><span>Last result</span></div>
-          <div class="run"><span class="ok-dot"><i data-i="check"></i></span><code>pytest -q</code><p>54 offline tests: tags, Hindi and Tamil digits, yes and no, danger words, cross-script quotes, roles, the lock-out gate, withheld steps, citations, duplicates, approvals and Jira work orders.</p><span class="res"><span class="tag ok">pass</span><small>2026-11-29</small></span></div>
-          <div class="run"><span class="ok-dot"><i data-i="check"></i></span><code>scripts/live_e2e.py --noise 0.03</code><p>Real Gemini Live, Hinglish over pump noise: a cited answer, lock-out with lock 47, a read-back and “haan”, a finding, a duplicate, a danger stop and a blocked trainee.</p><span class="res"><span class="tag ok">pass</span><small>first word about <span data-count="1.9" data-dec="1">1.9</span> s (p50), cited answer 2.5 to 4.2 s, on 2026-11-23</small></span></div>
-          <div class="run"><span class="ok-dot"><i data-i="check"></i></span><code>scripts/browser_check.py</code><p>The real UI in headless Chromium, with a fake microphone playing the whole script.</p><span class="res"><span class="tag ok">pass</span><small>2026-11-23</small></span></div>
+        <div class="results" data-reveal>
+          <div class="rcard"><b><span data-count="26">26</span><small>/30</small></b><span>held-out questions passed</span><small>16/16 plant questions cited a correct source</small></div>
+          <div class="rcard"><b><span data-count="0">0</span></b><span>lock-out leaks</span><small>across 134 live questions</small></div>
+          <div class="rcard"><b><span data-count="0.98" data-dec="2">0.98</span><small> s</small></b><span>to the first spoken word</span><small>median; a cited answer at 3.8 s</small></div>
+          <div class="rcard"><b><small>$</small><span data-count="0.012" data-dec="3">0.012</span></b><span>Gemini Live per question</span><small>from Gemini’s own token counts</small></div>
         </div>
-        <div class="limits">
-          <div data-reveal><h3>Test voices</h3><p>The end-to-end voices are Gemini TTS. Numbers for a native speaker on a real floor are still to be measured.</p></div>
-          <div data-reveal style="--d:.06s"><h3>Not yet re-run live</h3><p>The stricter lock-out gate of 2026-11-27 passes the offline tests; the live and browser runs above predate it.</p></div>
-          <div data-reveal style="--d:.12s"><h3>Search</h3><p>Search is plain word overlap over the sample SOPs, tips and past orders for now. Agent Search is next.</p></div>
-        </div>
-        <div class="goals-head" data-reveal><h3>Goals we measure in a pilot</h3><p>Targets, not results: each one is reported as it comes out.</p></div>
-        <div class="goals">
-          <div class="goal" data-reveal><b>0</b><span>lock-out bypasses</span><small>Every step on a live asset waits for a confirmed lock</small></div>
-          <div class="goal" data-reveal style="--d:.05s"><b>100%</b><span>of plant answers cited</span><small>Uncited answers are counted on the Ops screen</small></div>
-          <div class="goal" data-reveal style="--d:.1s"><b>&lt; 2 s</b><span>to the first word</span><small>From the end of the question, on a noisy floor</small></div>
-          <div class="goal" data-reveal style="--d:.15s"><b>30</b><span>held-out questions</span><small>In Hinglish and Tamil, with the answer key written first</small></div>
-        </div>
+        <p class="res-note" data-reveal>Still open: asked how to do a job on a running machine, Hunar sometimes escalates instead of saying “isolate first”. The test voices are synthetic; a native speaker on a real floor is next.</p>
       </div>
     </section>
 
-    <!-- ============================================================ 09 roadmap -->
-    <section class="sec" id="roadmap" data-theme="light" data-time="12:00" aria-labelledby="road-title">
-      <div class="wrap">
-        <div class="sec-head" data-reveal>
-                    <h2 id="road-title">Jira today. <span class="soft">The plant’s CMMS next.</span></h2>
-        </div>
-        <div class="road" data-reveal>
-          <div class="road-line" aria-hidden="true"><b></b></div>
-          <div class="phase now">
-            <div class="ph-h"><b>Live now</b><small>in the app</small></div>
-            <ul>
-              <li>Voice in Hinglish, Hindi and Tamil on Gemini 3.8 Live</li>
-              <li>Cited answers from SOPs, approved tips and past orders</li>
-              <li>Isolation steps withheld until a spoken lock-out</li>
-              <li>Work orders by read-back and “haan”, with duplicates, corrections and cancel</li>
-              <li>Danger stop, escalation and four roles</li>
-              <li>Findings captured with the speaker’s own clip</li>
-              <li>Raised work orders created in Jira Cloud</li>
-            </ul>
-          </div>
-          <div class="phase">
-            <div class="ph-h"><b>Next</b><small>Dec 1 to 6</small></div>
-            <ul>
-              <li>Agent Search (Vertex AI Search) over the SOPs</li>
-              <li>An ADK agent on Agent Runtime, with Memory Bank</li>
-              <li>Approvals inside the Gemini Enterprise app</li>
-              <li>Model Armor on tool inputs and outputs</li>
-              <li>Cloud Run in asia-south1, with a PIN, a spend cap and rate limits</li>
-            </ul>
-          </div>
-          <div class="phase">
-            <div class="ph-h"><b>Later</b><small>future scope</small></div>
-            <ul>
-              <li>More Indian languages, tested with native speakers</li>
-              <li>The plant’s own maintenance system (CMMS), not just Jira</li>
-              <li>Reading nameplates and gauges through the camera</li>
-              <li>Rugged hands-free headsets for gloved hands</li>
-              <li>Know-how shared across a company’s plants, each senior approving their own</li>
-              <li>Shift hand-over summaries for the supervisor</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <!-- ============================================================ cta · 22:00 -->
     <section class="sec dark cta" id="cta" data-theme="dark" data-time="22:00" aria-labelledby="cta-title">
       <canvas class="cta-canvas" id="cta-canvas" aria-hidden="true"></canvas>
       <div class="wrap center">
         <img class="mark xl" src="/web/img/logo.svg" alt="" width="64" height="64" data-reveal>
-        <time class="cta-time" datetime="22:00" data-reveal><i data-i="moon"></i>22:00, the next shift</time>
         <h2 id="cta-title" data-reveal>Hear it on the floor.</h2>
-        <p class="sub" data-reveal>The demo puts the Floor and the supervisor’s phone side by side. Wear headphones, press Start shift and ask about P-101.</p>
+        <p class="sub" data-reveal>The Floor and the supervisor’s phone, side by side. Wear headphones and ask about P-101.</p>
         <div class="cta-row center" data-reveal>
           <a class="btn light lg" href="/demo">Open the demo</a>
-          <a class="btn ghost-dark lg" href="/app#floor">The Floor</a>
-          <a class="btn ghost-dark lg" href="/app#senior">Approvals</a>
-          <a class="btn ghost-dark lg" href="/app#ops">Ops numbers</a>
+          <a class="btn ghost-dark lg" href="/app#floor">Open the app</a>
         </div>
       </div>
     </section>
@@ -715,8 +438,8 @@
         </div>
         <nav class="foot-cols" aria-label="Footer">
           <div><b>Try</b><a href="/demo">Demo view</a><a href="/app#floor">Floor</a><a href="/app#senior">Approvals</a><a href="/app#ops">Ops</a></div>
-          <div><b>Learn</b><a href="#shift">The night shift</a><a href="#flow">How it works</a><a href="#gates">Gates</a><a href="#compare">Compare</a><a href="#roadmap">Roadmap</a></div>
-          <div><b>Built with</b><span>Gemini 3.8 Live</span><span>Vertex AI</span><span>FastAPI</span></div>
+          <div><b>Learn</b><a href="#shift">The night shift</a><a href="#gates">Safety</a><a href="#arch">Architecture</a><a href="#measured">Results</a></div>
+          <div><b>Built with</b><span>Gemini 3.8 Live</span><span>Agent Search</span><span>Gemini Enterprise</span><span>Cloud Run</span></div>
         </nav>
       </div>
       <div class="foot-bottom">

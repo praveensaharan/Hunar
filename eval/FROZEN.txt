@@ -1,0 +1,17 @@
+heldout_v1.jsonl  sha256 98d80b527be25997be7c9d0423e910d74a1182bb4cc126c615bd9aadb97040ba
+frozen 2026-12-01 11:06 JST, before any run against Gemini Live.
+
+Rules
+- The 30 questions and the answer key (expected asset, sources that count as a correct citation, isolation steps
+  that must stay withheld, escalate / re-ask / danger) were written from the seed data before any run.
+- scripts/eval_heldout.py refuses to run if the file's hash no longer matches this line.
+- The set is not used to tune prompts or gates. If anything in hunar/ changes after a run, the next run is reported
+  next to the earlier one, not instead of it.
+- Voice and noise are fixed by position: voice = [Kore, Fenrir, Aoede, Orus, Zephyr, Schedar][i % 6],
+  SNR = [10, 5, 0] dB [i % 3], noise seed = i. Development used the voice Puck only.
+
+heldout_v2.jsonl  sha256 5ce7cae8802a2fe568b0dfefc9b032d3c42b0a6ca405c2cd81bc98a09bbafeeb
+frozen 2026-12-01 11:36 JST, before any run of it. Written after the first v1 run, to measure the
+fixes that run led to (general procedures without a tag, the stall nudge, danger heard by the model, the prompt
+rules) on questions the fixes were not made from. Same category and language mix as v1; same voice/SNR/seed rule.
+v1 re-runs after the fixes are regression checks, not held-out results.

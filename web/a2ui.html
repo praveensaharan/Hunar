@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hunar Approvals</title>
+<link rel="icon" href="/web/img/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Manrope:wght@500..700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/web/style.css">
+<style>
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 120px; }
+  header.top { display: flex; align-items: center; justify-content: flex-start; gap: 12px; margin-bottom: 6px; padding: 0; border: 0; }
+  header.top img { width: 32px; height: 32px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+  .who { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; font-size: 14px; color: var(--muted); }
+  .who select { font: inherit; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+  .msg { margin: 14px 0; }
+  .msg.user { text-align: right; }
+  .bubble { display: inline-block; max-width: 85%; padding: 10px 14px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line); text-align: left; }
+  .msg.user .bubble { background: var(--info-soft); border-color: transparent; }
+  .a2ui-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin: 10px 0; }
+  .a2ui-col { display: flex; flex-direction: column; gap: 6px; }
+  .a2ui-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .a2ui-row.end { justify-content: flex-end; }
+  .a2ui-h3 { font-weight: 650; font-size: 17px; }
+  .a2ui-caption { color: var(--muted); font-size: 13px; }
+  .a2ui-divider { border: 0; border-top: 1px solid var(--line); margin: 6px 0 4px; width: 100%; }
+  .a2ui-btn { border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 7px 14px; font-weight: 600; }
+  .a2ui-btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .a2ui-btn:disabled { opacity: .5; cursor: default; }
+  audio { width: 100%; height: 36px; }
+  form.ask { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 12px 16px; }
+  form.ask div { max-width: 720px; margin: 0 auto; display: flex; gap: 8px; }
+  form.ask input { flex: 1; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+  form.ask button { border: 0; background: var(--accent); color: var(--accent-ink); border-radius: 10px; padding: 0 16px; font-weight: 600; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 28px; }
+  code { font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="top"><img src="/web/img/logo.svg" alt=""><h1>Hunar Approvals</h1></header>
+  <p class="sub">The approval cards Hunar's A2A agent sends to the Gemini Enterprise app, drawn here by a small A2UI v0.8
+    renderer. Same agent, same cards, same buttons: a click runs the same role check as the Approvals screen.</p>
+  <div class="who">Approving as
+    <select id="who"><option value="ramesh">Ramesh-ji · Senior technician</option><option value="meena">Meena · Shift supervisor</option><option value="arjun">Arjun · Technician</option></select>
+  </div>
+  <div id="log" aria-live="polite"></div>
+  <p class="note">Messages are A2A <code>message/send</code> turns; cards are A2UI <code>surfaceUpdate</code> + <code>beginRendering</code>
+    data parts (<code>application/json+a2ui</code>); a button sends a <code>userAction</code> back.</p>
+</main>
+<form class="ask" id="ask"><div><input id="q" value="What's waiting for me?" aria-label="Message"><button>Send</button></div></form>
+<script>
+const log = document.getElementById("log");
+const surfaces = {};          // surfaceId -> {components: {id: component}, el: element}
+let pin = sessionStorage.getItem("hunar-pin") || "";
+
+function bubble(text, who) {
+  const d = document.createElement("div");
+  d.className = "msg " + who;
+  const b = document.createElement("div");
+  b.className = "bubble";
+  b.innerHTML = md(text);
+  d.appendChild(b);
+  log.appendChild(d);
+  d.scrollIntoView({block: "end", behavior: "smooth"});
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+function md(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"); }
+function lit(v) { return v && (v.literalString ?? v.literalNumber ?? v.literalBoolean ?? ""); }
+
+function draw(sid, id) {
+  const s = surfaces[sid], c = s.components[id];
+  if (!c) return document.createTextNode("");
+  const [type, p] = Object.entries(c)[0];
+  let el;
+  if (type === "Card") { el = document.createElement("div"); el.className = "a2ui-card"; el.appendChild(draw(sid, p.child)); }
+  else if (type === "Column" || type === "Row") {
+    el = document.createElement("div");
+    el.className = type === "Column" ? "a2ui-col" : "a2ui-row" + (p.distribution === "end" ? " end" : "");
+    (p.children?.explicitList || []).forEach(k => el.appendChild(draw(sid, k)));
+  } else if (type === "Text") {
+    el = document.createElement("div");
+    el.className = p.usageHint === "h3" ? "a2ui-h3" : p.usageHint === "caption" ? "a2ui-caption" : "a2ui-body";
+    el.innerHTML = md(lit(p.text));
+  } else if (type === "Divider") { el = document.createElement("hr"); el.className = "a2ui-divider"; }
+  else if (type === "AudioPlayer") { el = document.createElement("audio"); el.controls = true; el.src = lit(p.url); el.title = lit(p.description); }
+  else if (type === "Button") {
+    el = document.createElement("button");
+    el.className = "a2ui-btn" + (p.primary ? " primary" : "");
+    el.appendChild(draw(sid, p.child));
+    el.onclick = () => {
+      const ctx = Object.fromEntries((p.action.context || []).map(x => [x.key, lit(x.value)]));
+      s.el.querySelectorAll("button").forEach(b => b.disabled = true);
+      send([{kind: "data", metadata: {mimeType: "application/json+a2ui"},
+             data: {userAction: {name: p.action.name, surfaceId: sid, sourceComponentId: id, timestamp: new Date().toISOString(), context: ctx}}}],
+           el.textContent);
+    };
+  } else { el = document.createElement("div"); el.textContent = `[${type}]`; }
+  return el;
+}
+
+function apply(part) {
+  const m = part.data;
+  if (m.surfaceUpdate) {
+    const sid = m.surfaceUpdate.surfaceId;
+    surfaces[sid] = surfaces[sid] || {components: {}, el: null};
+    surfaces[sid].components = {};
+    m.surfaceUpdate.components.forEach(c => surfaces[sid].components[c.id] = c.component);
+  } else if (m.beginRendering) {
+    const sid = m.beginRendering.surfaceId, s = surfaces[sid];
+    const fresh = draw(sid, m.beginRendering.root);
+    if (s.el) { s.el.replaceWith(fresh); } else { log.appendChild(fresh); }
+    s.el = fresh;
+    fresh.scrollIntoView({block: "end", behavior: "smooth"});
+  }
+}
+
+async function send(parts, label) {
+  bubble(label, "user");
+  const r = await fetch("/api/a2a/preview", {method: "POST",
+    headers: {"Content-Type": "application/json", "X-Approver": document.getElementById("who").value, "X-Approver-Pin": pin},
+    body: JSON.stringify({message: {kind: "message", role: "user", messageId: crypto.randomUUID(), parts}})});
+  if (r.status === 403) {
+    pin = prompt("Approver PIN") || "";
+    sessionStorage.setItem("hunar-pin", pin);
+    return send(parts, label);
+  }
+  const out = await r.json();
+  if (!r.ok) { bubble(out.detail || "error", "agent"); return; }
+  for (const p of out.parts) {
+    if (p.kind === "text") bubble(p.text, "agent");
+    else if (p.kind === "data" && p.metadata?.mimeType === "application/json+a2ui") apply(p);
+  }
+}
+
+document.getElementById("ask").onsubmit = e => {
+  e.preventDefault();
+  const q = document.getElementById("q").value.trim();
+  if (q) send([{kind: "text", text: q}], q);
+};
+</script>
+</body>
+</html>

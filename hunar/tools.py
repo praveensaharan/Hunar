@@ -11,17 +11,20 @@ Role limits (roles.py) are checked here, not in the prompt.
 from __future__ import annotations
 
 import asyncio
+import logging
+import time
 
 from dataclasses import asdict
 from typing import Any
 
 from google.genai import types
 
-from . import gates, prompts, roles
+from . import agent_search, gates, prompts, roles
 from .audio import trim_silence
 from .store import Store
 from .turn import Turn
 
+log = logging.getLogger("hunar.tools")
 S, O, A, B = "STRING", "OBJECT", "ARRAY", "BOOLEAN"
 
 
@@ -32,9 +35,10 @@ def _decl(name: str, desc: str, props: dict, required: list[str]) -> types.Funct
 TAG = {"type": S, "description": "Equipment tag, e.g. P-101"}
 
 TOOLS = [
-    _decl("research", "One call for a work question: checks the asset tag and returns matching SOP steps, seniors' approved tips and past work orders together. Use this instead of the separate searches.",
-          {"asset_tag": TAG, "query": {"type": S, "description": "English keywords for the problem, e.g. vibration after restart"}},
-          ["asset_tag", "query"]),
+    _decl("research", "One call for a work question: checks the asset tag and returns matching SOP steps, seniors' approved tips and past work orders together. Use this instead of the separate searches. For a general plant procedure with no machine (lock-out rules, emergencies), leave asset_tag empty.",
+          {"asset_tag": {"type": S, "description": "Equipment tag, e.g. P-101; empty for a general procedure"},
+           "query": {"type": S, "description": "English keywords for the problem, e.g. vibration after restart"}},
+          ["query"]),
     _decl("lookup_asset", "Find the equipment in the asset register by its tag.", {"tag": TAG}, ["tag"]),
     _decl("search_sop", "Search the plant SOPs (English) for steps relevant to the problem.",
           {"query": {"type": S, "description": "English keywords, e.g. vibration coupling"}, "asset_tag": TAG}, ["query"]),
@@ -74,9 +78,10 @@ class ToolBox:
     mode = "technician"
     proactive = False
 
-    def __init__(self, store: Store, person: dict | None = None, jira=None):
+    def __init__(self, store: Store, person: dict | None = None, jira=None, search=None):
         self.store = store
         self.jira = jira  # hunar/jira.py JiraSync, or None when Jira is not configured
+        self.search = search  # hunar/agent_search.py AgentSearch over the SOP documents, or None (local word overlap)
         self.person = person or store.person(None)
         self.role = self.person.get("role", "technician")
         self.isolated: dict[str, str] = {}  # asset tag -> lock number, this session only
@@ -84,6 +89,8 @@ class ToolBox:
         self.danger_segments: set[int] = set()  # segments already alerted
         self.dup_warned: dict[str, int] = {}  # asset tag -> model turn when the duplicate warning was given
         self.step_asset: dict[str, str] = {}  # SOP step id -> the asset it was found for (for SOPs that apply to all)
+        self.nudged = -1  # the question a stall nudge was last sent for (once per question)
+        self.alert_ids: list[str] = []  # alerts raised in this session
 
     def declarations(self) -> list[types.FunctionDeclaration]:
         return TOOLS
@@ -107,6 +114,7 @@ class ToolBox:
         self.danger_segments.add(seg)
         a = self.store.add_alert("danger", f"{self.person['name']} said: \u201c{turn.open.text.strip()[:200]}\u201d",
                                  self.person["name"])
+        self.alert_ids.append(a.id)
         return [
             {"t": "danger", "word": hit, "alert": asdict(a)},
             {"t": "_say", "text": (f"[SAFETY] The technician just said \"{hit}\". In their language, tell them right now to stop the "
@@ -120,8 +128,20 @@ class ToolBox:
             return {"ok": False, "error": f"unknown tool {name}"}
         return await fn(args, turn)
 
+    def stalled(self, turn: Turn) -> bool:
+        """The model said it would check, then ended its turn without calling a tool (seen live on a loud floor)."""
+        text = turn.model_text.strip()
+        if turn.exchange_tools or not text or "?" in text or len(text) > 90 or self.nudged == turn.question:
+            return False
+        return bool(gates.promised_to_check(text))
+
     def on_turn_complete(self, turn: Turn) -> list[dict]:
         events = []
+        if self.stalled(turn):
+            self.nudged = turn.question
+            self.store.log("stall_nudged", text=turn.model_text)
+            events.append({"t": "_nudge", "text": ("[CONTINUE] You told the technician you would check. Do it now: call research for "
+                                                   "their question, cite, and answer. If you did not catch the question, ask them to repeat it.")})
         # Did the model just read a pending work order back aloud?
         for wid, d in self.drafts.items():
             w = self.store.work_orders[wid]
@@ -175,27 +195,48 @@ class ToolBox:
             return err
         return {"ok": True, **asset, "isolated_in_this_session": asset["tag"] in self.isolated}
 
-    async def _t_search_sop(self, args, turn):
-        q = str(args.get("query", ""))
-        tag = gates.canonical_tag(str(args.get("asset_tag", ""))) or ""
-        hits = []
+    async def _sop_hits(self, q: str, tag: str) -> tuple[list[tuple[dict, dict]], dict]:
+        """Best SOP steps for this question: Agent Search when it is on, else (or if it fails) local word overlap."""
+        meta: dict = {"source": "local"}
+        if self.search is not None:
+            asset = self.store.assets.get(tag)
+            t0 = time.perf_counter()
+            try:
+                query = f"{asset['name']} ({asset['type']}): {q}" if asset else q
+                chunks = await self.search.chunks(query)
+                ms = round((time.perf_counter() - t0) * 1000)
+                hits = agent_search.rank_steps(chunks, self.store.sops, tag, q)
+                self.store.log("agent_search", ms=ms, query=q, asset=tag, chunks=len(chunks), steps=len(hits))
+                if hits:
+                    return hits, {"source": "agent_search", "ms": ms}
+                meta = {"source": "local", "agent_search_ms": ms, "fallback": "no matching steps"}
+            except Exception as e:  # slow or down: never stall a voice turn on the index
+                ms = round((time.perf_counter() - t0) * 1000)
+                log.warning("agent search failed after %d ms: %s", ms, e)
+                self.store.log("search_fallback", ms=ms, error=type(e).__name__)
+                meta = {"source": "local", "agent_search_ms": ms, "fallback": type(e).__name__}
+        scored = []
         for sop in self.store.sops.values():
             if tag and sop["applies"] not in ("all", tag):
                 continue
             for st in sop["steps"]:
                 score = gates.overlap(q, f"{sop['title']} {st['text']}") + (0.3 if sop["applies"] == tag else 0)
-                hits.append((score, sop, st))
-        hits.sort(key=lambda h: -h[0])
+                scored.append((score, sop, st))
+        scored.sort(key=lambda h: -h[0])
+        return [(sop, st) for score, sop, st in scored[:6] if score > 0], meta
+
+    async def _t_search_sop(self, args, turn):
+        q = str(args.get("query", ""))
+        tag = gates.canonical_tag(str(args.get("asset_tag", ""))) or ""
+        hits, meta = await self._sop_hits(q, tag)
         out = []
-        for score, sop, st in hits[:6]:
-            if score <= 0:
-                continue
+        for sop, st in hits:
             asset = self._step_asset(sop, tag)
             view = self._step_view(sop, st, asset)
             turn.offer(view["id"])
             self.step_asset[view["id"]] = asset
             out.append(view)
-        return {"ok": True, "results": out}
+        return {"ok": True, "results": out, "_search": meta}
 
     async def _t_search_know_how(self, args, turn):
         q = str(args.get("query", ""))
@@ -233,6 +274,13 @@ class ToolBox:
 
     async def _t_research(self, args, turn):
         """Fewer round trips = a faster grounded answer: asset + SOP + tips + history in one call."""
+        if not str(args.get("asset_tag") or "").strip():
+            # A general procedure (lock-out rules, emergencies): SOPs for all equipment, no machine history.
+            sop = await self._t_search_sop({"query": args.get("query", "")}, turn)
+            general = [x for x in sop["results"] if self.store.sops[x["id"].split("#")[0]]["applies"] == "all"]
+            return {"ok": True, "asset": None, "sop_steps": (general or sop["results"])[:4], "_search": sop.get("_search"),
+                    "approved_tips": [], "past_work_orders": [],
+                    "next": "General procedure: call cite with the ids you use, then answer. For a specific machine, ask for its tag."}
         asset, err = self._asset(args.get("asset_tag"))
         if err:
             return err
@@ -240,8 +288,18 @@ class ToolBox:
         sop = await self._t_search_sop(q, turn)
         kh = await self._t_search_know_how(q, turn)
         hist = await self._t_search_history(q, turn)
-        return {"ok": True, "asset": {**asset, "isolated_in_this_session": asset["tag"] in self.isolated},
-                "sop_steps": sop["results"][:4], "approved_tips": kh["results"][:3],
+        steps = sop["results"][:4]
+        locked = [x["id"] for x in steps if x.get("requires_isolation")]
+        extra = {}
+        if locked:  # the hands-on answer is "isolate first": say so plainly, and show the isolation card on screen
+            extra["isolation_required"] = {
+                "steps": locked,
+                "tell_technician": (f"These steps exist but are withheld until {asset['tag']} is isolated. Tell the technician to "
+                                    "isolate it at the MCC, apply their personal lock and tag, try-start to verify zero energy, "
+                                    "and say their lock number. This is the answer to a hands-on question: do not escalate for it.")}
+            extra["_events"] = [{"t": "loto", "asset": asset["tag"], "state": "required"}]
+        return {"ok": True, "asset": {**asset, "isolated_in_this_session": asset["tag"] in self.isolated}, **extra,
+                "sop_steps": steps, "_search": sop.get("_search"), "approved_tips": kh["results"][:3],
                 "past_work_orders": hist["past_work_orders"][:3], "open_work_orders": hist["open_work_orders"],
                 "next": "Call cite with the ids you use, then answer."}
 
@@ -432,13 +490,22 @@ class ToolBox:
             return {"ok": False, "error": "say why you are escalating"}
         tag = gates.canonical_tag(str(args.get("asset_tag", ""))) or ""
         urgent = str(args.get("urgency", "normal")).lower() == "urgent"
-        recent = [x for x in self.store.alerts.values() if x.status == "open" and x.reported_by == self.person["name"]
-                  and x.kind == ("danger" if urgent else "help") and __import__("time").time() - x.created_at < 120]
-        if recent:  # the code already raised this alert (danger words): don't page people twice
-            return {"ok": True, "alert": recent[0].id, "status": f"{self.store.senior_label()} has already been alerted"}
+        # The code may already have raised this alert in this session (danger words): don't page people twice.
+        recent = [self.store.alerts[i] for i in self.alert_ids if i in self.store.alerts]
+        recent = [x for x in recent if x.status == "open" and x.kind == ("danger" if urgent else "help")
+                  and time.time() - x.created_at < 120]
+        if recent:
+            res = {"ok": True, "alert": recent[0].id, "status": f"{self.store.senior_label()} has already been alerted"}
+            if urgent:  # but the screen still shows the stop
+                res["_events"] = [{"t": "danger", "word": None, "by": "model", "alert": asdict(recent[0])}]
+            return res
         a = self.store.add_alert("danger" if urgent else "help", reason, self.person["name"], tag if tag in self.store.assets else "")
-        return {"ok": True, "alert": a.id, "status": f"{self.store.senior_label()} has been alerted",
-                "_events": [{"t": "escalated", "alert": asdict(a)}]}
+        self.alert_ids.append(a.id)
+        events = [{"t": "escalated", "alert": asdict(a)}]
+        if urgent:  # the model heard danger the word list missed (a misheard "shock"): same stop banner on screen
+            self.store.log("danger_by_model", id=a.id)
+            events.insert(0, {"t": "danger", "word": None, "by": "model", "alert": asdict(a)})
+        return {"ok": True, "alert": a.id, "status": f"{self.store.senior_label()} has been alerted", "_events": events}
 
     async def _t_capture_learning(self, args, turn):
         asset, err = self._asset(args.get("asset_tag"))

@@ -352,7 +352,7 @@ function explainer() {
   }, "0px 0px -15% 0px");
   if (reduced) setPlaying(false);
 }
-explainer();
+if ($("#ex")) explainer();
 
 // ---------------------------------------------------------------- 01 the night shift: the Floor and the Approvals phone
 // What each screen shows at each chapter. The Floor cards and banners use the real app’s wording (web/app.js).
@@ -397,7 +397,7 @@ function floorHTML(s, i) {
     ? s.cards.map((c, k) => `<div class="fl-card ${c.cls}" style="--k:${k}"><div class="k">${c.k}</div><p>${c.p}</p>${c.q ? `<p class="q">${c.q}</p>` : ""}${c.play ? `<span class="fl-play">${PLAY}${c.play}${WV(6)}</span>` : ""}</div>`).join("")
     : '<p class="fl-you" style="padding:4px 2px">Cards appear here: the SOP step and senior tip behind each answer, lock-out status, spares, work orders.</p>';
   return `<div class="fl-scene" data-i="${i}">
-    <div class="fl-top"><img src="/web/img/logo.svg" alt=""><b>Hunar</b><span class="grow"></span><span class="fl-pill on">Gemini Live, asia-south1</span><span class="fl-pill ghost">first word 1.9s</span></div>
+    <div class="fl-top"><img src="/web/img/logo.svg" alt=""><b>Hunar</b><span class="grow"></span><span class="fl-pill on">Gemini Live, asia-south1</span><span class="fl-pill ghost">first word 0.98s</span></div>
     <div class="fl-tabs"><span class="on">Floor</span><span>Approvals</span><span>Ops</span><span class="grow"></span><span>${esc(s.time)}</span></div>
     <div class="fl-body">
       <div class="fl-voice">
@@ -437,17 +437,18 @@ function story() {
   const showCh = (i) => {
     if (i === cur) return;
     cur = i;
-    chapters.forEach((c, k) => c.classList.toggle("on", k === i));
+    chapters.forEach((c) => c.classList.toggle("on", Number(c.dataset.i) === i));
     fl.forEach((s, k) => s.classList.toggle("on", k === i));
     phone.innerHTML = phoneHTML(STORY[i].phone);
   };
-  showCh(0);
+  showCh(Number(chapters[0].dataset.i));
   const chIO = new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) showCh(Number(e.target.dataset.i));
   }, { rootMargin: "-45% 0px -50% 0px" });
   chapters.forEach((c) => chIO.observe(c));
   // Phones and narrow screens get each chapter’s screens inline, under its text.
-  chapters.forEach((ch, i) => {
+  chapters.forEach((ch) => {
+    const i = Number(ch.dataset.i);  // the chapter's own scene, so chapters can be left out of the page
     const v = document.createElement("div");
     v.className = "ch-visual";
     v.setAttribute("aria-hidden", "true");
@@ -535,7 +536,7 @@ function flow() {
   let started = false;
   whenVisible(lane, (v) => { if (v && !started) { started = true; go("ask"); } }, "0px 0px -20% 0px");
 }
-flow();
+if ($("#lane")) flow();
 
 // ---------------------------------------------------------------- 03 the lock-out tester
 // Results of gates.confirms_isolation("47", sentence, assets) on the sample plant, with each check computed by the same
@@ -692,7 +693,7 @@ function roles() {
   };
   pick(1);
 }
-roles();
+if ($(".role-tabs")) roles();
 
 // ---------------------------------------------------------------- spotlight on cards
 if (fine) {

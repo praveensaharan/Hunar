@@ -360,7 +360,11 @@ function renderOps() {
     ["", `${m.approved_by_supervisor ?? 0}/${m.approvals_routed ?? 0}`, "supervisor approvals / routed"],
     ["", `${m.danger_alerts ?? 0} / ${m.help_requests ?? 0}`, "danger alerts / help requests"],
     ["", m.permission_blocks ?? 0, "actions blocked by role limits"],
-    ["", m.est_cost_per_answer_usd != null ? `$${m.est_cost_per_answer_usd}` : "–", `Live audio cost per answer (est., ${m.audio_in_min ?? 0} min in / ${m.audio_out_min ?? 0} min out)`],
+    ["", m.agent_search_p50_ms != null ? sec(m.agent_search_p50_ms) : "off", `SOP search in Agent Search, p50 (${m.agent_search_samples ?? 0} searches, ${m.search_fallbacks ?? 0} fell back)`],
+    ["", m.approved_in_gemini_enterprise ?? 0, "decisions made on Gemini Enterprise cards"],
+    ["", m.est_cost_per_answer_usd != null ? `$${m.est_cost_per_answer_usd}` : "–", m.cost_from_tokens
+      ? "Gemini Live cost per answer, from Gemini's token counts"
+      : `Live audio cost per answer (est., ${m.audio_in_min ?? 0} min in / ${m.audio_out_min ?? 0} min out)`],
   ];
   $("tiles").innerHTML = tiles.map(([c, v, l]) => `<div class="tile ${c}"><b>${v}</b><span>${l}</span></div>`).join("");
   const jl = $("jira-line");
@@ -384,7 +388,8 @@ function renderOps() {
 
 $("reset").onclick = async () => {
   if (!confirm("Reset work orders, captured learnings and numbers? Senior recordings for seed tips are kept.")) return;
-  await fetch("/api/reset", { method: "POST" });
+  const r = await guarded("/api/reset", { method: "POST" });  // asks for the PIN when the server has one
+  if (!r.ok) return;
   $("cards").innerHTML = '<li class="empty">Cards appear here.</li>';
   refresh();
 };

@@ -171,6 +171,16 @@ def test_reset_keeps_senior_recordings(env):
     assert store.know_how["K-seed01"].clip == clip and (store.clips / clip).exists()
 
 
+def test_reset_needs_the_pin_when_one_is_set(tmp_path):
+    from hunar.app import create
+    from hunar.config import ROOT, load_settings
+    app = create(load_settings(data_dir=tmp_path, seed_dir=ROOT / "seed", approver_pin="2468"), live_client=FakeClient())
+    with TestClient(app) as client:
+        assert client.post("/api/reset").status_code == 403
+        assert client.post("/api/reset", headers={"X-Approver-Pin": "1111"}).status_code == 403
+        assert client.post("/api/reset", headers={"X-Approver-Pin": "2468"}).json()["ok"]
+
+
 def wait_for(cond, timeout=3.0):
     end = time.time() + timeout
     while time.time() < end:
@@ -182,7 +192,7 @@ def wait_for(cond, timeout=3.0):
 
 def test_pages_are_served(env):
     client, _, _ = env
-    for path, marker in (("/", "Hunar in one minute"), ("/demo", "demo view"), ("/app", 'id="floor"')):
+    for path, marker in (("/", "How it fits together"), ("/demo", "demo view"), ("/app", 'id="floor"')):
         r = client.get(path)
         assert r.status_code == 200, path
         assert marker in r.text, path

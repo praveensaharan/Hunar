@@ -22,6 +22,7 @@ import asyncio
 import base64
 import logging
 import time
+from collections import deque
 from typing import Any, Awaitable, Callable
 
 from google import genai
@@ -51,6 +52,8 @@ class LiveBridge:
         voice: str | None = None,
         vad_threshold: float = 0.015,
         max_reconnects: int = 4,
+        silence_ms: int = 800,
+        nudge_after_s: float = 2.5,
     ):
         self.client = client
         self.model = model
@@ -62,6 +65,11 @@ class LiveBridge:
         self.turn = Turn(mode=toolbox.mode)
         self.timer = SpeechTimer(threshold=vad_threshold)
         self.max_reconnects = max_reconnects
+        # Gemini ends a turn after this much silence. Its voice-activity "end" arrives that long after the speech
+        # really stopped (measured: about 820 ms with the default), so it is set explicitly and subtracted.
+        self.silence_ms = silence_ms
+        self.nudge_after_s = nudge_after_s
+        self.activity = 0  # model audio chunks and tool calls so far: a stall nudge is dropped if this moves
 
         self.session = None
         self.ready = asyncio.Event()
@@ -78,6 +86,12 @@ class LiveBridge:
         self.call_offers: dict[str, dict[str, int | None]] = {}  # tool call id -> sources it offered (and what they were before)
         self.in_bytes = 0  # audio sent to Gemini (16 kHz)
         self.out_bytes = 0  # audio received (24 kHz)
+        self.tokens: dict[str, int] = {}  # billed tokens from Gemini's usage_metadata, by direction and modality
+        # (seconds of audio sent on this connection, wall-clock time it left): turns Gemini's own end-of-speech
+        # offset into the moment the technician stopped talking, which a loudness check can't find on a loud floor.
+        self.audio_clock: deque[tuple[float, float]] = deque(maxlen=3000)
+        self.conn_audio_s = 0.0
+        self.gemini_end: float | None = None  # wall time of the latest end of speech by Gemini's own voice activity
 
     # ---- plumbing ----
     async def emit(self, msg: dict) -> None:
@@ -96,6 +110,9 @@ class LiveBridge:
             session_resumption=types.SessionResumptionConfig(handle=self.handle),
             context_window_compression=types.ContextWindowCompressionConfig(
                 sliding_window=types.SlidingWindow()
+            ),
+            realtime_input_config=types.RealtimeInputConfig(
+                automatic_activity_detection=types.AutomaticActivityDetection(silence_duration_ms=self.silence_ms)
             ),
         )
         if self.toolbox.proactive:
@@ -117,7 +134,8 @@ class LiveBridge:
             for t in tasks:
                 t.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
-            self.store.log("usage", in_s=round(self.in_bytes / 32000, 1), out_s=round(self.out_bytes / 48000, 1))
+            self.store.log("usage", in_s=round(self.in_bytes / 32000, 1), out_s=round(self.out_bytes / 48000, 1),
+                           tokens=self.tokens)
 
     # ---- browser -> Gemini ----
     async def _from_client(self) -> None:
@@ -142,6 +160,8 @@ class LiveBridge:
                     audio=types.Blob(data=pcm, mime_type=f"audio/pcm;rate={IN_RATE}")
                 )
                 self.in_bytes += len(pcm)
+                self.conn_audio_s += len(pcm) / 2 / IN_RATE
+                self.audio_clock.append((self.conn_audio_s, time.time()))
         elif t == "v" and self.ready.is_set():
             await self.session.send_realtime_input(
                 video=types.Blob(data=base64.b64decode(msg["d"]), mime_type="image/jpeg")
@@ -165,6 +185,8 @@ class LiveBridge:
             try:
                 async with self.client.aio.live.connect(model=self.model, config=self.live_config()) as s:
                     self.session = s
+                    self.conn_audio_s = 0.0  # Gemini's audio offsets count from the start of each connection
+                    self.audio_clock.clear()
                     self.ready.set()
                     await self.emit({"t": "status", "state": "connected", "resumed": bool(self.handle), "model": self.model})
                     await self._pump(s)
@@ -196,7 +218,46 @@ class LiveBridge:
             if got == 0:  # server closed the stream
                 return
 
+    async def _usage(self, um: types.UsageMetadata) -> None:
+        """Gemini's own token count for a response: the real basis for cost (input context is billed every turn)."""
+        row: dict[str, int] = {}
+        for prefix, details in (("in", um.prompt_tokens_details), ("out", um.response_tokens_details),
+                                ("tool", um.tool_use_prompt_tokens_details), ("cached", um.cache_tokens_details)):
+            for d in details or []:
+                if d.token_count:
+                    key = f"{prefix}_{str(d.modality).split('.')[-1].lower()}"
+                    row[key] = row.get(key, 0) + d.token_count
+        for key, val in (("prompt", um.prompt_token_count), ("response", um.response_token_count),
+                         ("thoughts", um.thoughts_token_count), ("total", um.total_token_count)):
+            if val:
+                row[key] = val
+        for k, v in row.items():
+            self.tokens[k] = self.tokens.get(k, 0) + v
+        await self.emit({"t": "usage", **row})
+
+    def _speech_end_from_gemini(self, va: types.VoiceActivity) -> None:
+        """Gemini's voice activity end: the audio offset where the speech stopped -> the wall time that audio left us."""
+        if va.voice_activity_type != types.VoiceActivityType.ACTIVITY_END or not va.audio_offset:
+            return
+        try:
+            offset = float(str(va.audio_offset).rstrip("s"))
+        except ValueError:
+            return
+        hit = next(((a, w) for a, w in self.audio_clock if a >= offset), None)
+        if hit:  # that chunk left at w and ended at audio time a; Gemini fired silence_ms after the speech stopped
+            self.gemini_end = hit[1] - (hit[0] - offset) - self.silence_ms / 1000
+
+    def _speech_end(self) -> tuple[float | None, str]:
+        """When the person stopped talking: Gemini's own voice activity if it saw this utterance, else loudness."""
+        if self.gemini_end and self.gemini_end > self.last_model_end:
+            return self.gemini_end, "gemini"
+        return self.timer.last_end, "loudness"
+
     async def _on_message(self, m: types.LiveServerMessage, s) -> None:
+        if m.usage_metadata:
+            await self._usage(m.usage_metadata)
+        if m.voice_activity:
+            self._speech_end_from_gemini(m.voice_activity)
         upd = m.session_resumption_update
         if upd and upd.resumable and upd.new_handle:
             self.handle = upd.new_handle
@@ -206,6 +267,7 @@ class LiveBridge:
         if m.tool_call_cancellation and m.tool_call_cancellation.ids:
             self._cancelled(m.tool_call_cancellation.ids)
         if m.tool_call and m.tool_call.function_calls:
+            self.activity += 1
             self._mark_turn_start()
             responses = [await self._tool(fc) for fc in m.tool_call.function_calls]
             await s.send_tool_response(function_responses=responses)
@@ -226,6 +288,7 @@ class LiveBridge:
         if sc.model_turn:
             for p in sc.model_turn.parts or []:
                 if p.inline_data and p.inline_data.data:
+                    self.activity += 1
                     if not self.model_speaking:
                         await self._first_audio()
                     if self.await_grounded:
@@ -263,19 +326,20 @@ class LiveBridge:
         self.turn_started = True
         self.spoke_this_turn = True
         now = time.time()
-        end = self.timer.last_end
+        end, by = self._speech_end()
         # Only a fresh utterance that finished after the model last spoke counts.
         if end and end > self.last_model_end and now - end < 20:
             self.exchange_end = end
             ms = round((now - end) * 1000)
-            self.store.log("latency", ms=ms, mode=self.toolbox.mode)
-            await self.emit({"t": "latency", "ms": ms})
+            self.store.log("latency", ms=ms, mode=self.toolbox.mode, end_by=by)
+            await self.emit({"t": "latency", "ms": ms, "end_by": by})
             self.timer.last_end = None
+            self.gemini_end = None
 
     async def _grounded_audio(self) -> None:
         """Time from the end of the question to the first audio after a passed citation."""
         self.await_grounded = False
-        end = self.exchange_end or self.timer.last_end
+        end = self.exchange_end or self._speech_end()[0]
         if end and time.time() - end < 30:
             ms = round((time.time() - end) * 1000)
             self.store.log("grounded_latency", ms=ms)
@@ -283,7 +347,10 @@ class LiveBridge:
 
     async def _turn_complete(self) -> None:
         for ev in self.toolbox.on_turn_complete(self.turn):
-            await self.emit(ev)
+            if ev["t"] == "_nudge":
+                asyncio.create_task(self._nudge_later(ev["text"], self.activity))
+            else:
+                await self.emit(ev)
         await self.emit({"t": "turn_end", "text": self.turn.model_text})
         self.turn.close()
         self.model_speaking = False
@@ -291,6 +358,13 @@ class LiveBridge:
         if self.spoke_this_turn:  # a tool-only turn doesn't end the wait for audio
             self.last_model_end = time.time()
         self.spoke_this_turn = False
+
+    async def _nudge_later(self, text: str, activity: int) -> None:
+        """The model promised to check and stopped. If it still hasn't moved after a moment, tell it to go on."""
+        await asyncio.sleep(self.nudge_after_s)
+        if self.activity == activity and not self.closed and self.ready.is_set() and not self.timer.speaking:
+            await self._say(text)
+            await self.emit({"t": "nudge", "reason": "stalled after promising to check"})
 
     def _cancelled(self, ids: list[str]) -> None:
         """Gemini cancelled these calls (the person talked over them): their sources can't be cited."""
@@ -306,11 +380,15 @@ class LiveBridge:
         name, args = fc.name or "", dict(fc.args or {})
         self.turn.add_tool(name)
         before = dict(self.turn.offered)
+        t0 = time.perf_counter()
         try:
             result: dict[str, Any] = await self.toolbox.handle(name, args, self.turn)
         except Exception as e:
             log.exception("tool %s failed", name)
             result = {"ok": False, "error": f"tool failed: {type(e).__name__}"}
+        tool_ms = round((time.perf_counter() - t0) * 1000)
+        search = result.pop("_search", None)  # where the SOP steps came from (Agent Search or local) and how long it took
+        self.store.log("tool_ms", name=name, ms=tool_ms, search=(search or {}).get("source"))
         offered = {sid: before.get(sid) for sid, q in self.turn.offered.items() if before.get(sid) != q}
         if offered and fc.id:
             self.call_offers[fc.id] = offered
@@ -320,9 +398,10 @@ class LiveBridge:
         events = result.pop("_events", [])
         if result.pop("_grounded", False):
             self.await_grounded = True
-            if self.timer.last_end:  # no audio yet for this question: it ended at last_end
-                self.exchange_end = self.timer.last_end
-        await self.emit({"t": "tool", "name": name, "args": args, "result": result})
+            end = self._speech_end()[0]
+            if end:  # no audio yet for this question: it ended then
+                self.exchange_end = end
+        await self.emit({"t": "tool", "name": name, "args": args, "result": result, "ms": tool_ms, "search": search})
         for ev in events:
             await self.emit(ev)
         return types.FunctionResponse(id=fc.id, name=name, response=result)

@@ -1,5 +1,6 @@
 [
   {"tag": "P-101", "name": "Cooling water pump P-101", "type": "Centrifugal pump, 45 kW, spacer coupling", "area": "Utility block", "state": "running", "criticality": "A"},
+  {"tag": "P-102", "name": "Standby cooling water pump P-102", "type": "Centrifugal pump, 45 kW, spacer coupling", "area": "Utility block", "state": "standby", "criticality": "B"},
   {"tag": "CV-204", "name": "Clinker conveyor CV-204", "type": "Belt conveyor, 1200 mm", "area": "Clinker yard", "state": "running", "criticality": "A"},
   {"tag": "C-301", "name": "Instrument air compressor C-301", "type": "Screw compressor, 75 kW", "area": "Compressor house", "state": "standby", "criticality": "B"}
 ]
