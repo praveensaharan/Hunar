@@ -39,6 +39,14 @@ class Settings:
     agent_search_location: str = "global"
     agent_search_timeout: float = 2.5
     docs_bucket: str | None = None
+    # The equipment makers' manuals (hunar/manuals.py, scripts/sync_reference.py): search_manual is on when this is set
+    manual_search_engine: str | None = None
+    manual_search_timeout: float = 4.0
+    # The last-resort web search (hunar/websearch.py): Gemini Flash with Grounding with Google Search, on when WEB_SEARCH=1
+    web_search: bool = False
+    web_search_model: str | None = None
+    web_search_timeout: float = 10.0
+    web_search_hedge: float = 4.5  # a second, hedged call if the first hasn't answered by then
     live_silence_ms: int = 800  # Gemini's end-of-turn silence window (automatic activity detection)
     # Hunar Approvals for the Gemini Enterprise app (hunar/a2a.py): on when HUNAR_A2A_URL is this service's /a2a URL
     a2a_url: str | None = None
@@ -86,6 +94,12 @@ def load_settings(**override) -> Settings:
         agent_search_location=os.getenv("AGENT_SEARCH_LOCATION", "global"),
         agent_search_timeout=float(os.getenv("AGENT_SEARCH_TIMEOUT", "2.5")),
         docs_bucket=os.getenv("HUNAR_DOCS_BUCKET") or None,
+        manual_search_engine=os.getenv("MANUAL_SEARCH_ENGINE") or None,
+        manual_search_timeout=float(os.getenv("MANUAL_SEARCH_TIMEOUT", "4.0")),
+        web_search=os.getenv("WEB_SEARCH", "0") == "1",
+        web_search_model=os.getenv("WEB_SEARCH_MODEL") or None,
+        web_search_timeout=float(os.getenv("WEB_SEARCH_TIMEOUT", "10.0")),
+        web_search_hedge=float(os.getenv("WEB_SEARCH_HEDGE", "4.5")),
         live_silence_ms=int(os.getenv("LIVE_SILENCE_MS", "800")),
         a2a_url=os.getenv("HUNAR_A2A_URL") or None,
         a2a_as=os.getenv("HUNAR_A2A_AS", "ramesh"),

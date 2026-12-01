@@ -1,0 +1,16 @@
+{
+  "_note": "Makers' manuals and industry guides that search_manual may quote (scripts/sync_reference.py indexes them). 'doc' is the PDF's file name without .pdf. 'for' lists words that must appear in an asset's type for the manual to apply to it ('*' = any asset). None of these is a specific machine's own manual. A document in the index but not listed here never reaches the model (the gas turbine and foundry PDFs are left out on purpose).",
+  "manuals": [
+    {"id": "MAN-PHL", "doc": "puiom00079593_en_a4", "title": "Flowserve PHL single-stage horizontal centrifugal pump manual", "kind": "pump manual", "for": ["centrifugal pump"], "year": 2010},
+    {"id": "MAN-UB", "doc": "puiom71569247_en_ltr", "title": "Flowserve 8-UB-1 centrifugal pump manual", "kind": "pump manual", "for": ["centrifugal pump"], "year": 2004},
+    {"id": "MAN-MFC", "doc": "puiom71569256_en_ltr", "title": "Flowserve MFC/MFV grease-lubricated centrifugal pump manual", "kind": "pump manual", "for": ["centrifugal pump"], "year": 2004},
+    {"id": "MAN-BJ", "doc": "puiom85392711_en_a4", "title": "Byron Jackson Type M submersible pumping unit manual", "kind": "pump manual", "for": ["submersible pump"], "year": 2004},
+    {"id": "MAN-SEAL", "doc": "ssiomfis144_en_a5", "title": "Flowserve general mechanical seal installation and maintenance instructions", "kind": "seal manual", "for": ["pump"]},
+    {"id": "MAN-SLM6000", "doc": "ssiomfis134_en_hl", "title": "Flowserve SLM-6000/6100 cartridge slurry seal instructions", "kind": "seal manual", "for": ["pump"]},
+    {"id": "MAN-SLM6200", "doc": "ssiomfis159_en_hl", "title": "Flowserve SLM-6200 dual cartridge slurry seal instructions", "kind": "seal manual", "for": ["pump"]},
+    {"id": "MAN-CHEMIEPAC", "doc": "ssiomfis177_en_a5", "title": "Flowserve Chemiepac mechanical seal manual", "kind": "seal manual", "for": ["pump"]},
+    {"id": "REF-CII-BENCH", "doc": "CementBenchmarking14_May_25", "title": "CII Energy Benchmarking for the Indian Cement Industry", "kind": "industry guide", "for": ["*"], "year": 2025},
+    {"id": "REF-BEE-PAT", "doc": "Cement", "title": "BEE PAT normalisation and M&V guidelines for the cement sector", "kind": "industry guide", "for": ["*"], "year": 2015},
+    {"id": "REF-CII-BEST", "doc": "manual-on-best-practices-in-indian-and-international-cement-plants", "title": "CII Manual on Best Practices in Indian and International Cement Plants", "kind": "industry guide", "for": ["*"], "year": 2006}
+  ]
+}

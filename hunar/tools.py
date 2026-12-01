@@ -1,6 +1,7 @@
 """Tools for Gemini Live, each behind a code gate.
 
-Know:  research (all of the below in one round trip), lookup_asset, search_sop, search_know_how, search_history, cite
+Know:  research (all of the below in one round trip), lookup_asset, search_sop, search_know_how, search_history, cite,
+       search_manual (the makers' manuals, only when MANUAL_SEARCH_ENGINE is set)
 Safe:  get_steps, confirm_isolation, escalate_to_senior (+ danger words detected in code)
 Act:   check_spares, draft_work_order, confirm_work_order, cancel_work_order
 Learn: capture_learning
@@ -20,6 +21,8 @@ from typing import Any
 from google.genai import types
 
 from . import agent_search, gates, prompts, roles
+from .manuals import HANDS_ON, applies as manual_applies, redact as redact_manual
+from .websearch import WEB_HANDS_ON, WEB_MARKER, held_words
 from .audio import trim_silence
 from .store import Store
 from .turn import Turn
@@ -73,15 +76,44 @@ TOOLS = [
           ["asset_tag", "finding", "quote"]),
 ]
 
+# Tools that answer the question or close it. Searching alone doesn't: a short "checking..." after a search is a stall.
+CLOSING_TOOLS = {"cite", "escalate_to_senior", "get_steps", "check_spares", "confirm_isolation", "draft_work_order",
+                 "confirm_work_order", "cancel_work_order", "capture_learning"}
+
+# Declared only when the makers' manuals are connected (MANUAL_SEARCH_ENGINE).
+SEARCH_MANUAL = _decl(
+    "search_manual",
+    "Search the equipment makers' manuals (pumps, mechanical seals) and cement industry guides, for when research found "
+    "nothing that answers. Returns short passages with the manual and page. They are general guidance for this type of "
+    "equipment, not this plant's approved procedure and not this machine's own manual.",
+    {"asset_tag": {"type": S, "description": "Equipment tag, e.g. P-101; empty for a plant-wide question"},
+     "query": {"type": S, "description": "English keywords, e.g. minimum gland leakage drops per minute"}},
+    ["query"])
+
+# Declared only when the web search is on (WEB_SEARCH=1).
+SEARCH_WEB = _decl(
+    "search_web",
+    "Last resort: search the open web with Google Search, only after research (and search_manual, if you have it) found "
+    "nothing for this question. Returns a short unverified answer with the websites it came from. Hands-on advice is "
+    "never returned.",
+    {"asset_tag": {"type": S, "description": "Equipment tag, e.g. C-301; empty for a plant-wide question"},
+     "query": {"type": S, "description": "English: the problem in a few words, e.g. screw compressor high discharge temperature"}},
+    ["query"])
+
 
 class ToolBox:
     mode = "technician"
     proactive = False
 
-    def __init__(self, store: Store, person: dict | None = None, jira=None, search=None):
+    def __init__(self, store: Store, person: dict | None = None, jira=None, search=None, manuals=None, web=None):
         self.store = store
         self.jira = jira  # hunar/jira.py JiraSync, or None when Jira is not configured
         self.search = search  # hunar/agent_search.py AgentSearch over the SOP documents, or None (local word overlap)
+        self.manuals = manuals  # hunar/manuals.py ManualSearch over the makers' manuals, or None (no search_manual tool)
+        self.manual_found: dict[str, dict] = {}  # passage id -> {entry, page, text, asset}, raw text kept here only
+        self.web = web  # hunar/websearch.py WebSearch (Gemini Flash + Google Search), or None (no search_web tool)
+        self.web_found: dict[str, dict] = {}  # WEB-n -> {text, sites, query}, raw text kept here only
+        self.searched: dict[int, set[str]] = {}  # question -> the tools that answered for it (search_web comes last)
         self.person = person or store.person(None)
         self.role = self.person.get("role", "technician")
         self.isolated: dict[str, str] = {}  # asset tag -> lock number, this session only
@@ -93,10 +125,11 @@ class ToolBox:
         self.alert_ids: list[str] = []  # alerts raised in this session
 
     def declarations(self) -> list[types.FunctionDeclaration]:
-        return TOOLS
+        return [*TOOLS, *([SEARCH_MANUAL] if self.manuals is not None else []), *([SEARCH_WEB] if self.web is not None else [])]
 
     def system_instruction(self) -> str:
-        return prompts.technician(self.store.plant, self.store.assets, self.person)
+        return prompts.technician(self.store.plant, self.store.assets, self.person, manuals=self.manuals is not None,
+                                  web=self.web is not None)
 
     def _blocked(self, reason: str, **log) -> dict:
         self.store.log("permission_blocked", role=self.role, reason=reason, **log)
@@ -126,22 +159,40 @@ class ToolBox:
         fn = getattr(self, f"_t_{name}", None)
         if fn is None:
             return {"ok": False, "error": f"unknown tool {name}"}
-        return await fn(args, turn)
+        question = turn.question
+        result = await fn(args, turn)
+        if result.get("ok") is not False:
+            self.searched.setdefault(question, set()).add(name)
+        return result
 
     def stalled(self, turn: Turn) -> bool:
-        """The model said it would check, then ended its turn without calling a tool (seen live on a loud floor)."""
+        """The model said it would check, then ended its turn without answering: before any tool (seen live on a loud
+        floor), or after searching with nothing cited or escalated yet (seen live after search_manual)."""
         text = turn.model_text.strip()
-        if turn.exchange_tools or not text or "?" in text or len(text) > 90 or self.nudged == turn.question:
+        if not text or "?" in text or len(text) > 90 or self.nudged == turn.question:
+            return False
+        if CLOSING_TOOLS.intersection(turn.exchange_tools):
             return False
         return bool(gates.promised_to_check(text))
+
+    def _carry_on(self, turn: Turn) -> str:
+        """What a stalled model should do next for this question."""
+        done = self.searched.get(turn.question, set())
+        if not done & {"research", "search_sop"}:
+            return ("[CONTINUE] You told the technician you would check. Do it now: call research for their question, cite, "
+                    "and answer. If you did not catch the question, ask them to repeat it.")
+        nxt = ("search_manual" if self.manuals is not None and "search_manual" not in done else
+               "search_web" if self.web is not None and "search_web" not in done else None)
+        then = f"call {nxt}" if nxt else f"call escalate_to_senior and tell them {self.store.senior_label()} has been alerted"
+        return ("[CONTINUE] You said you would check, then stopped. Carry on now, without repeating yourself: if what you "
+                f"found answers the question, call cite and answer; if not, {then}.")
 
     def on_turn_complete(self, turn: Turn) -> list[dict]:
         events = []
         if self.stalled(turn):
             self.nudged = turn.question
             self.store.log("stall_nudged", text=turn.model_text)
-            events.append({"t": "_nudge", "text": ("[CONTINUE] You told the technician you would check. Do it now: call research for "
-                                                   "their question, cite, and answer. If you did not catch the question, ask them to repeat it.")})
+            events.append({"t": "_nudge", "text": self._carry_on(turn)})
         # Did the model just read a pending work order back aloud?
         for wid, d in self.drafts.items():
             w = self.store.work_orders[wid]
@@ -186,7 +237,36 @@ class ToolBox:
             ids[k.id] = {"kind": "know_how", "know_how": k}
         for h in self.store.history:
             ids[h["key"]] = {"kind": "history", "history": h}
+        for pid in self.manual_found:
+            ids[pid] = {"kind": "manual"}
+        for wid in self.web_found:
+            ids[wid] = {"kind": "web"}
         return ids
+
+    def _web_view(self, wid: str) -> dict:
+        """A web answer as the model and the screen may see it: hands-on advice always withheld, isolated or not."""
+        w = self.web_found[wid]
+        text, withheld = redact_manual(w["text"], WEB_HANDS_ON, WEB_MARKER)
+        view = {"id": wid, "source": "the web (Google Search), unverified", "text": text, "sites": w["sites"][:5]}
+        if withheld:
+            view["withheld"] = f"{withheld} hands-on sentence(s) from the web withheld. Hands-on steps never come from the web."
+        return view
+
+    def _manual_view(self, pid: str) -> dict:
+        """A manual passage as the model and the screen may see it: hands-on sentences withheld until the asset it was
+        found for is isolated in this session (with no asset named, always withheld)."""
+        p = self.manual_found[pid]
+        isolated = bool(p["asset"]) and p["asset"] in self.isolated
+        text, withheld = (p["text"], 0) if isolated else redact_manual(p["text"])
+        view = {"id": pid, "manual": p["entry"]["title"], "kind": p["entry"]["kind"], "page": p["page"],
+                "requires_isolation": withheld > 0, "text": text}
+        if p["entry"].get("year"):
+            view["year"] = p["entry"]["year"]
+        if withheld:
+            view["withheld"] = (f"{withheld} hands-on sentence(s) withheld until {p['asset'] or 'the equipment'} is isolated. "
+                                "Tell the technician to isolate at the MCC, apply their personal lock, try-start to verify "
+                                "zero energy, and say their lock number.")
+        return view
 
     # ---- tools ----
     async def _t_lookup_asset(self, args, turn):
@@ -209,7 +289,11 @@ class ToolBox:
                 self.store.log("agent_search", ms=ms, query=q, asset=tag, chunks=len(chunks), steps=len(hits))
                 if hits:
                     docs = list(dict.fromkeys(c["sop_id"] for c in chunks if c.get("sop_id") in self.store.sops))
-                    return hits, {"source": "agent_search", "ms": ms, "chunks": len(chunks), "docs": docs[:4]}
+                    # for the screen only (the bridge keeps _search away from the model): lock-out text masked
+                    shown = agent_search.preview(chunks[:5], self.store.sops,
+                                                 unlocked=lambda sop: self._step_asset(sop, tag) in self.isolated)
+                    return hits, {"source": "agent_search", "ms": ms, "chunks": len(chunks), "docs": docs[:4],
+                                  "query": query, "previews": shown}
                 meta = {"source": "local", "agent_search_ms": ms, "fallback": "no matching steps"}
             except Exception as e:  # slow or down: never stall a voice turn on the index
                 ms = round((time.perf_counter() - t0) * 1000)
@@ -269,6 +353,13 @@ class ToolBox:
                               "text": view["text"], "requires_isolation": view["requires_isolation"]})
             elif item["kind"] == "history":
                 cards.append({"kind": "history", **item["history"]})
+            elif item["kind"] == "web":
+                view = self._web_view(i)
+                cards.append({"kind": "web", "id": i, "text": view["text"], "sites": view["sites"]})
+            elif item["kind"] == "manual":
+                view = self._manual_view(i)
+                cards.append({"kind": "manual", "id": i, "title": view["manual"], "page": view["page"], "year": view.get("year"),
+                              "text": view["text"], "requires_isolation": view["requires_isolation"]})
             else:
                 cards.append({"kind": "know_how", **asdict(item["know_how"])})
         return {"ok": True, "cited": ids, "_grounded": True, "_events": [{"t": "citation", "cards": cards}]}
@@ -281,7 +372,8 @@ class ToolBox:
             general = [x for x in sop["results"] if self.store.sops[x["id"].split("#")[0]]["applies"] == "all"]
             return {"ok": True, "asset": None, "sop_steps": (general or sop["results"])[:4], "_search": sop.get("_search"),
                     "approved_tips": [], "past_work_orders": [],
-                    "next": "General procedure: call cite with the ids you use, then answer. For a specific machine, ask for its tag."}
+                    "next": "General procedure: call cite with the ids you use, then answer. For a specific machine, ask for its tag."
+                            + self._manual_hint()}
         asset, err = self._asset(args.get("asset_tag"))
         if err:
             return err
@@ -302,7 +394,136 @@ class ToolBox:
         return {"ok": True, "asset": {**asset, "isolated_in_this_session": asset["tag"] in self.isolated}, **extra,
                 "sop_steps": steps, "_search": sop.get("_search"), "approved_tips": kh["results"][:3],
                 "past_work_orders": hist["past_work_orders"][:3], "open_work_orders": hist["open_work_orders"],
-                "next": "Call cite with the ids you use, then answer."}
+                "next": "Call cite with the ids you use, then answer." + self._manual_hint()}
+
+    def _manual_hint(self) -> str:
+        nxt = "search_manual" if self.manuals is not None else "search_web" if self.web is not None else ""
+        return f" If none of these answers the question, call {nxt} before escalating." if nxt else ""
+
+    def _first(self, turn, name: str) -> dict | None:
+        """search_manual and search_web are fallbacks: the plant's own sources come first, for this same question."""
+        done = self.searched.get(turn.question, set())
+        if not done & {"research", "search_sop"}:
+            self.store.log("fallback_blocked", tool=name, reason="no research for this question")
+            return {"ok": False, "error": f"search the plant's own sources first: call research for this question, then {name} only if nothing answers"}
+        if name == "search_web" and self.manuals is not None and "search_manual" not in done:
+            self.store.log("fallback_blocked", tool=name, reason="no search_manual for this question")
+            return {"ok": False, "error": "check the makers' manuals first: call search_manual for this question, then search_web only if nothing answers"}
+        return None
+
+    async def _t_search_manual(self, args, turn):
+        """The makers' manuals, for when the plant's own sources have no answer. Only catalogued manuals for this type
+        of equipment come back, and hands-on sentences are withheld until the asset is isolated."""
+        if self.manuals is None:
+            return {"ok": False, "error": "the makers' manuals are not connected; escalate_to_senior if nothing else answers"}
+        blocked = self._first(turn, "search_manual")
+        if blocked:
+            return blocked
+        asset = None
+        if str(args.get("asset_tag") or "").strip():
+            asset, err = self._asset(args.get("asset_tag"))
+            if err:
+                return err
+        q = str(args.get("query", ""))
+        query = f"{asset['name']} ({asset['type']}): {q}" if asset else q
+        t0 = time.perf_counter()
+        try:
+            found = await self.manuals.passages(query)
+        except Exception as e:  # slow or down: say so, never stall the voice turn
+            ms = round((time.perf_counter() - t0) * 1000)
+            log.warning("manual search failed after %d ms: %s", ms, e)
+            self.store.log("manual_search_failed", ms=ms, error=type(e).__name__)
+            return {"ok": False, "error": "the makers' manuals did not answer in time; call escalate_to_senior",
+                    "_search": {"source": "manual_search", "ms": ms, "fallback": type(e).__name__}}
+        ms = round((time.perf_counter() - t0) * 1000)
+        tag = asset["tag"] if asset else ""
+        kept: dict[str, dict] = {}  # passage id -> passage, best first, at most 4
+        skipped = set()
+        for f in found:
+            entry = self.store.manuals.get(f["doc"])
+            if entry is None or not manual_applies(entry, asset):  # not catalogued, or a manual for other equipment
+                skipped.add(f["doc"])
+                continue
+            pid = f"{entry['id']}-p{f['page'] or '0'}"
+            if pid in kept:
+                kept[pid]["text"] += " " + f["text"]  # a second answer from the same page
+            elif len(kept) < 4:
+                kept[pid] = {"entry": entry, "page": f["page"], "text": f["text"], "asset": tag}
+        self.manual_found.update(kept)
+        views = []
+        for pid in kept:
+            turn.offer(pid)
+            views.append(self._manual_view(pid))
+        withheld = [v["id"] for v in views if v["requires_isolation"]]
+        words = held_words(" ".join(kept[i]["text"] for i in withheld), HANDS_ON)
+        self.store.log("manual_search", ms=ms, query=q, asset=tag, passages=len(found), kept=[v["id"] for v in views],
+                       skipped=sorted(skipped), withheld=withheld)
+        meta = {"source": "manual_search", "ms": ms, "query": query, "skipped": len(skipped),
+                "docs": list(dict.fromkeys(v["id"].rsplit("-p", 1)[0] for v in views)), "withheld_words": words}
+        web_next = " If none answers, call search_web now." if self.web is not None else ""
+        if not views:
+            return {"ok": True, "results": [], "_search": meta,
+                    "note": ("No maker's manual covers this." + web_next) if web_next else
+                            "No maker's manual covers this. Don't guess: call escalate_to_senior."}
+        out = {"ok": True, "results": views, "_search": meta,
+               "note": ("Makers' general manuals for this type of equipment: not this plant's approved procedure and not this "
+                        "machine's own manual. Use a passage only if it answers the question. Say which manual and page, cite "
+                        "the ids you use, and also call escalate_to_senior so the senior can confirm it for this plant. "
+                        "If an SOP or approved tip says something different, follow the plant." + web_next)}
+        if withheld and asset:
+            out["_events"] = [{"t": "loto", "asset": tag, "state": "required"}]
+        return out
+
+    async def _t_search_web(self, args, turn):
+        """The last resort, after the plant's sources and the manuals: Google Search through Gemini Flash. Only sentences
+        grounded in a web page come back, hands-on advice never does, and the model is told to escalate as well."""
+        if self.web is None:
+            return {"ok": False, "error": "web search is not connected; escalate_to_senior if nothing else answers"}
+        blocked = self._first(turn, "search_web")
+        if blocked:
+            return blocked
+        asset = None
+        if str(args.get("asset_tag") or "").strip():
+            asset, err = self._asset(args.get("asset_tag"))
+            if err:
+                return err
+        q = str(args.get("query", "")).strip()
+        # Only the kind of equipment and the problem go to Google: never the plant, the tag or a person.
+        query = f"{asset['type']}: {q}" if asset else q
+        t0 = time.perf_counter()
+        try:
+            found = await self.web.answer(query)
+        except Exception as e:  # slow or down: say so, never stall the voice turn
+            ms = round((time.perf_counter() - t0) * 1000)
+            log.warning("web search failed after %d ms: %s", ms, e)
+            self.store.log("web_search_failed", ms=ms, error=type(e).__name__)
+            return {"ok": False, "error": "the web search did not answer in time; call escalate_to_senior",
+                    "_search": {"source": "web", "ms": ms, "query": query, "fallback": type(e).__name__}}
+        ms = round((time.perf_counter() - t0) * 1000)
+        domains = list(dict.fromkeys(s["domain"] for s in found["sites"] if s["domain"]))
+        meta = {"source": "web", "ms": ms, "query": query, "queries": found["queries"], "sites": found["sites"][:8],
+                "rendered": found.get("rendered")}
+        if not found["text"] or "no clear answer" in found["text"].lower():
+            self.store.log("web_search", ms=ms, query=query, sites=len(domains), kept=0)
+            return {"ok": True, "results": [], "_search": meta,
+                    "note": "The web had no clear, sourced answer. Don't guess: call escalate_to_senior."}
+        wid = f"WEB-{len(self.web_found) + 1}"
+        self.web_found[wid] = {"text": found["text"], "sites": domains, "query": query}
+        turn.offer(wid)
+        view = self._web_view(wid)
+        meta["withheld"] = view["text"] is None or "withheld" in view
+        meta["withheld_words"] = held_words(found["text"], WEB_HANDS_ON)
+        self.store.log("web_search", ms=ms, query=query, sites=len(domains), kept=1, id=wid, withheld=bool(view.get("withheld")),
+                       withheld_by=meta["withheld_words"])
+        senior = self.store.senior_label()
+        if view["text"] is None:
+            return {"ok": True, "results": [view], "_search": meta,
+                    "note": f"What the web says is all hands-on work, which never comes from the web. Call escalate_to_senior so {senior} can help."}
+        return {"ok": True, "results": [view], "_search": meta,
+                "note": (f"Unverified text from the open web: not this plant's procedure and not a maker's manual. Use it only "
+                         f"if it answers the question, and only for likely causes or normal readings. Say it is from the web "
+                         f"and not checked for this plant, cite {wid}, and call escalate_to_senior so {senior} can check it. "
+                         "Never give hands-on steps from the web.")}
 
     async def _t_search_history(self, args, turn):
         asset, err = self._asset(args.get("asset_tag"))

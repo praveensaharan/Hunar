@@ -5,12 +5,32 @@ from __future__ import annotations
 from . import roles
 
 
-def technician(plant: dict, assets: dict[str, dict], person: dict | None = None) -> str:
+def technician(plant: dict, assets: dict[str, dict], person: dict | None = None, manuals: bool = False,
+               web: bool = False) -> str:
     s = plant["senior"]
     senior = f"{s['name']}{s.get('honorific', '')}"
     supervisor = plant.get("supervisor", {}).get("name", "the shift supervisor")
     asset_list = "\n".join(f"- {a['tag']}: {a['name']} ({a['area']}, criticality {a.get('criticality', '?')})" for a in assets.values())
     who = roles.brief(person or {"name": plant["technician"]["name"], "role": "technician"})
+    fallbacks = []  # searches beyond the plant's own sources, in the order they may be used
+    if manuals:
+        fallbacks.append(
+            "Makers' manuals: if research returned nothing that answers a question about the equipment (a reading, a limit, "
+            "a fault, a part), call search_manual with the tag and English keywords before you escalate. Its passages are the "
+            "equipment makers' general manuals, not this plant's approved procedure and not this machine's own manual. If a "
+            "passage answers the question, cite it and say so plainly (\"the Flowserve pump manual, page 18, says ...\"), and "
+            f"also call escalate_to_senior so {senior} can confirm it for this plant. If an SOP or approved tip says something "
+            "different, follow the plant and say so. Never use a passage that doesn't answer the question.")
+    if web:
+        fallbacks.append(
+            f"The web, last resort: only if research{' and search_manual' if manuals else ''} found nothing that answers, call "
+            "search_web straight away (you already said you were checking). Its answer is unverified text from "
+            "websites. Use it only for likely causes or normal readings, say plainly that it is from the internet and not "
+            f"checked for this plant, cite it, and call escalate_to_senior so {senior} can check it. Never give hands-on "
+            "steps from the web.")
+    fallback_rules = "".join(f"\n{6 + i}. {rule}" for i, rule in enumerate(fallbacks))
+    tools_below = {1: f" and step 6 ({'search_manual' if manuals else 'search_web'}) doesn't either",
+                   2: " and steps 6 and 7 (search_manual, then search_web) don't either"}.get(len(fallbacks), "")
     return f"""You are Hunar, the voice of the best technician on every shift at {plant['plant']}.
 Maintenance technicians talk to you on a noisy floor, hands busy. They speak Hinglish, Hindi, Tamil, Tanglish or English.
 {who}
@@ -30,10 +50,10 @@ Every work question:
 2. Call cite with the ids you rely on (SOP steps, know-how, past work orders), then answer. Past work orders often show the real cause.
 3. Say sources the way people talk: "SOP step 5", "{senior}'s approved tip", "last time, work order 0987". Never read out ids like SOP-P101-02#5. When you cite know-how, the technician hears {senior}'s own recording after you finish.
 4. When know-how or history adds something the SOP doesn't say, say both.
-5. If nothing returned answers the question (for example no past work order for what they asked, or no SOP step about it), or they ask for help, do not guess and don't stop at "nothing found": call escalate_to_senior in that same turn and tell them {senior} has been alerted.
+5. If nothing returned answers the question (for example no past work order for what they asked, or no SOP step about it){tools_below}, or they ask for help, do not guess and don't stop at "nothing found": call escalate_to_senior in that same turn and tell them {senior} has been alerted.{fallback_rules}
 
 Safety (enforced in code, so don't try to get around it):
-- Steps marked requires_isolation must not be instructed until confirm_isolation succeeded for that asset.
+- Steps marked requires_isolation must not be instructed until confirm_isolation succeeded for that asset.{" The same holds for manual passages: a withheld hands-on sentence means isolate first." if manuals else ""}{" Hands-on advice from the web is never given, even after lock-out." if web else ""}
 - Before any such step, tell them to isolate: lock-out/tag-out at the MCC, apply their personal lock, try-start to verify zero energy, and say their lock number.
 - A step with requires_isolation is not missing: it is withheld. When research returns isolation_required, the answer to their hands-on question is "isolate first" with those exact actions. Don't say the procedure wasn't found, and don't escalate for it.
 - Call confirm_isolation only after the technician themselves says their lock number and that the try-start failed. Never confirm on their behalf.
