@@ -13,6 +13,7 @@ Settings, in .env and never in the repo: JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOK
 
 from __future__ import annotations
 
+import copy
 import logging
 import threading
 from typing import Any
@@ -111,6 +112,46 @@ class JiraClient:
             return False
         self._call("POST", f"/rest/api/3/issue/{key}/transitions", json={"transition": {"id": done["id"]}})
         return True
+
+    # ---- a plant's own project, for onboarding (hunar/onboarding.py) ----
+    def for_project(self, key: str) -> "JiraClient":
+        """The same site and account, raising issues in another project (each onboarded plant has its own)."""
+        other = copy.copy(self)
+        other.project = key
+        return other
+
+    def browse_url_project(self, key: str) -> str:
+        return f"{self.base}/browse/{key}"
+
+    def myself(self) -> dict:
+        return self._call("GET", "/rest/api/3/myself") or {}
+
+    def project_info(self, key: str) -> dict | None:
+        """The project, or None when there is none with this key (or this account can't see it)."""
+        r = self.http.get(f"/rest/api/3/project/{key}")
+        if r.status_code == 404:
+            return None
+        if r.status_code >= 400:
+            raise JiraError(f"GET /rest/api/3/project/{key} returned {r.status_code}: {r.text[:300]}")
+        return r.json()
+
+    def validate_key(self, key: str) -> str:
+        """Jira's own check of a new project key: '' when it is free, else Jira's reason."""
+        r = self._call("GET", "/rest/api/3/projectvalidate/key", params={"key": key}) or {}
+        errors = r.get("errors") or {}
+        return " ".join(str(v) for v in errors.values()) or " ".join(r.get("errorMessages") or [])
+
+    def create_project(self, key: str, name: str, lead_account_id: str, description: str = "",
+                       template: str = "com.pyxis.greenhopper.jira:gh-simplified-kanban-classic") -> dict:
+        """A company-managed software project (needs the Administer Jira permission). Returns {id, key, self}."""
+        body = {"key": key, "name": name[:80], "projectTypeKey": "software", "projectTemplateKey": template,
+                "leadAccountId": lead_account_id, "assigneeType": "PROJECT_LEAD", "description": description[:1000]}
+        return self._call("POST", "/rest/api/3/project", json=body) or {}
+
+    def issue_types(self, key: str) -> list[str]:
+        """The issue types a new issue in this project can have."""
+        r = self._call("GET", f"/rest/api/3/issue/createmeta/{key}/issuetypes") or {}
+        return [t.get("name", "") for t in r.get("issueTypes") or r.get("values") or []]
 
 
 class JiraSync:

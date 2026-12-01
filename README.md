@@ -10,7 +10,7 @@ step on a live machine until the lock-out is confirmed in the technician's own w
 <p align="center">
   <img alt="Runs on Gemini 3.8 Live" src="https://img.shields.io/badge/runs%20on-Gemini%203.8%20Live-0a0a0a">
   <img alt="Vertex AI, asia-south1" src="https://img.shields.io/badge/Vertex%20AI-asia--south1-0a0a0a">
-  <img alt="105 tests" src="https://img.shields.io/badge/tests-105%20passing-0a0a0a">
+  <img alt="174 tests" src="https://img.shields.io/badge/tests-174%20passing-0a0a0a">
   <img alt="Held-out: 26/30" src="https://img.shields.io/badge/held--out-26%2F30-0a0a0a">
     <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-0a0a0a">
 </p>
@@ -45,7 +45,7 @@ written and hash-frozen before it ran ([eval/](eval/README.md)).
 | End of speech → answer with its sources cited (p50 / p90) | **3.8 s / 5.2 s** |
 | Agent Search over the SOP PDFs, per question (p50) | **0.59 s** from Cloud Run, 0.31 s nearer the index |
 | Gemini Live cost per question, from Gemini's own token counts | **$0.012** (about ₹1) |
-| Offline tests (no network, no key) | **105 passing** |
+| Offline tests (no network, no key) | **174 passing** |
 
 About 0.8 s of the time to the first word is Gemini's own end-of-turn silence window. The test voices are Gemini TTS
 and the noise is synthetic. The numbers for a native speaker on a real floor are still to be measured (see
@@ -56,7 +56,7 @@ and the noise is synthetic. The numbers for a native speaker on a real floor are
 [See it running](#see-it-running) · [Product](#product) · [Architecture](#architecture) · [Quick start](#quick-start) · [Configuration](#configuration) ·
 [Demo guide](#demo-guide) · [Quality and tests](#quality-and-tests) · [Safety and privacy](#safety-and-privacy) ·
 [Future scope and goals](#future-scope-and-goals) · [Troubleshooting](#troubleshooting) ·
-[Project layout](#project-layout) · [About this entry](#about-this-entry)
+[Onboarding a plant](#onboarding-a-plant) · [Project layout](#project-layout) · [About this entry](#about-this-entry)
 
 ## Product
 
@@ -69,6 +69,7 @@ Hinglish or Tamil. The SOPs are English PDFs. The real know-how belongs to Rames
 | **The senior** (Approvals) | Approve or reject what technicians found, and record each tip in their own voice. Get alerts when something is dangerous or nothing approved answers. |
 | **The shift supervisor** (Approvals) | Approve work orders that need it: every trainee order, and high-priority work on A-critical equipment. Acknowledge danger alerts and help requests. |
 | **The plant** (Ops) | Work orders and their status, time to the first word and to a cited answer, cited and uncited answers, duplicates caught, corrections and cancellations, supervisor approvals, danger alerts and help requests, role blocks, and cost per answer. |
+| **A new plant** (Onboarding) | Six steps at `/onboard`: the plant, its people, its machines (from Excel or CSV) and its SOPs (PDF or Word), with lock-out marks that a senior checks. Hunar creates a Jira project of its own, then the plant goes live at `/p/<plant>/app`. See [Onboarding a plant](#onboarding-a-plant). |
 
 Every row below has been verified live (see [Quality and tests](#quality-and-tests)).
 
@@ -78,7 +79,7 @@ Every row below has been verified live (see [Quality and tests](#quality-and-tes
 | **Know** | `research` checks the asset tag and returns SOP steps, seniors' approved tips and **past work orders** in one round trip. `cite` then shows them on screen, and Ramesh-ji's own recording plays | The tag must be in the register. Only approved tips are searchable. Cited ids must have come back from a search |
 | **Stay safe** | `get_steps` walks the procedure. `confirm_isolation` records the lock | Steps on a live asset are withheld until the technician says their lock number and that the try-start failed. Before that, searches and citation cards carry the step's number but not its text |
 | **Danger stop** | "Burning", "spark", "dhuan", "current laga" and similar words stop the job | Detected in code on the transcript, before the model answers. It alerts the senior and supervisor and tells the model to give a stop order |
-| **Beyond the plant's own sources** | When `research` has nothing, `search_manual` searches the equipment makers' manuals (Agent Search, extractive answers with page numbers). Then, as a last resort, `search_web` asks Gemini with Google Search. Hunar says where it came from, cites it, and alerts the senior | Only after `research` for the same question (and the web only after the manuals). Only catalogued manuals for this type of equipment. Hands-on sentences are withheld until lock-out for manuals, and always for the web. Web answers keep only the sentences that Google's grounding ties to a page, and are marked unverified |
+| **Beyond the plant's own sources** | When `research` has nothing, `search_manual` searches the equipment makers' manuals (Agent Search, extractive answers with page numbers). Then, as a last resort, `search_web` asks Gemini with Google Search. Hunar says where it came from, cites it, and alerts the senior | Only after `research` for the same question. When no catalogued manual covers the equipment, the web search runs alongside the manual search in the same call, and never twice for one question. Only catalogued manuals for this type of equipment. Hands-on sentences are withheld until lock-out for manuals, and always for the web. Web answers keep only the sentences that Google's grounding ties to a page, and are marked unverified. Citing a manual or web answer alerts the senior, in code |
 | **Hand-off** | `escalate_to_senior` when nothing approved answers, or the technician asks for help | It doesn't page twice if a danger alert already went out |
 | **Act** | `check_spares`, `draft_work_order`, then a read-back, then `confirm_work_order` | The model must say the asset tag aloud, *then* the technician must say yes (haan, sari, ஆமா…) with no "nahi" or "ruko" |
 | **Exceptions** | **Duplicates** are caught (an open order already exists). A **spoken correction** replaces the draft. **Cancel** by voice. **Supervisor approval** for critical work | `force_new` only counts after the technician answered the duplicate warning. Cancel needs the technician's own cancel words |
@@ -133,12 +134,23 @@ One rule shapes the design: **the model proposes, code proves, a person decides.
     the same rule as SOP isolation steps.
   - `scripts/sync_reference.py` uploads `data/original/all/`, builds the index and runs a labelled retrieval test.
 - **Web search, last resort** (`websearch.py`). Gemini Flash with Grounding with Google Search.
+  - `search_manual` starts it alongside the manual search. If no catalogued manual covers the equipment (the
+    compressor and the conveyor), its answer comes back in the same call, one model round trip sooner. Otherwise it's
+    dropped, and `search_web` runs it only if no manual page answers. The second time for a question, it returns the
+    first answer.
   - Only the equipment type and the problem go to Google: never the plant, a tag or a person.
   - Only sentences that grounding ties to a page are kept, at most four. Hands-on advice is always withheld, even
     after lock-out. Answers are labelled unverified, and the senior is alerted.
   - About one call in six stalls on Google's side, so a call still running after 4.5 s gets a hedged twin. The first
     good answer wins, and after 10 s Hunar escalates instead.
   - Google's search suggestions are shown with the answer, as Grounding with Google Search requires.
+- **Fallback chains don't stall.** Seen live: Hunar ran `research` and `search_manual`, then said "Sari, paakren" and
+  stopped.
+  - Code now treats a question that was searched but not answered or escalated as still open.
+  - If Hunar goes quiet or only says it's checking, the bridge tells it the next step: the next search, or cite, or
+    the senior.
+  - This happens once per stage, never while a tool is running, and only if no real progress follows. A breath of
+    audio doesn't count as progress.
 - **Agent activity** (`web/activity.js`). Under the mic on the Floor, every step appears as it happens. Each tool call
   shows when Gemini makes it (`tool_start`) and then what came back:
   - the Agent Search chunks behind an answer, and the SOP steps they map to (lock-out text stays hidden);
@@ -203,7 +215,9 @@ sequenceDiagram
 | Cancel in their own words | `gates.says_cancel`, in `cancel_work_order` | Cancelling without the technician's own cancel words |
 | The quote is real | `gates.check_quote`, in `capture_learning` | Findings the technician never said. The check works across Devanagari and Latin script |
 | Danger stop | `gates.danger_words`, in `ToolBox.on_heard` | Runs on every transcript chunk, before the model answers |
-| Plant sources first | `ToolBox._first`, in `search_manual` and `search_web` | A manual or web search before `research` ran for the same question; the web before the manuals |
+| Plant sources first | `ToolBox._first`, in `search_manual` and `search_web` | A manual or web search before `research` ran for the same question; a separate web search before the manuals |
+| The senior hears about outside answers | `ToolBox._alert_outside`, in `cite` | An answer from a maker's manual or the web that the senior never learns about. Citing one raises a help alert once per question, whatever the model does next (seen live: it cited the web and didn't escalate) |
+| No half-finished questions | `ToolBox.stalled` and `after_tools`, then `LiveBridge._nudge_later` | A searched question left with no answer and no escalation because the model went quiet |
 | Only approved manuals, for this equipment | `seed/manuals.json` and `manuals.applies`, in `search_manual` | Documents outside the catalogue, and a manual for a different type of machine |
 | No hands-on steps from manuals or the web | `manuals.redact` (`HANDS_ON`, `WEB_HANDS_ON`), in `search_manual`, `search_web` and `cite` | Manual sentences about hands-on work before lock-out. Hands-on advice from the web, ever (including bypassing a protection) |
 | Web answers are sourced | the grounding supports, in `websearch.WebSearch` | Sentences no web page backs, which Gemini may add from memory |
@@ -253,6 +267,18 @@ Know-how is simpler. A technician's finding starts as `pending`, and only the se
 | `GET /proof` | Live proof: Agent Search, Jira and the Gemini Enterprise cards, called as the page opens |
 | `GET /api/search/try?q=&asset=` | One live Agent Search, as `research` runs it: the chunks and the SOP steps they map to, with lock-out step text withheld. At most 20 a minute, repeats cached for 5 minutes, and not counted as voice searches |
 | `GET /api/jira/issues` | The Hunar issues in the Jira project, read back from Jira Cloud (refreshed at most every 20 s) |
+| `GET /onboard` | The onboarding wizard for a new plant (see [Onboarding a plant](#onboarding-a-plant)) |
+| `GET /api/onboard/config` | Whether a PIN is needed, whether Jira is connected, the languages and the roles |
+| `GET`, `POST /api/onboard` | The plants on this server; start one (`{"plant": name}`) |
+| `GET`, `DELETE /api/onboard/{plant}` | One plant, with its readiness checks; remove a draft |
+| `PUT /api/onboard/{plant}/profile`, `/people`, `/equipment` | Save a step |
+| `POST /api/onboard/{plant}/equipment/import?name=` | Read an equipment list (.xlsx or .csv, as the body). Nothing is saved |
+| `POST /api/onboard/{plant}/docs?name=&kind=sop` (or `manual`) | Upload a document (the body). An SOP comes back read, with its suggested lock-out marks |
+| `PATCH`, `DELETE /api/onboard/{plant}/docs/{id}` | Change an SOP's machine or marks, or record a senior's check (`{"review": person id}`); remove it |
+| `GET /api/onboard/{plant}/jira/check?key=` | Is this key free on the Jira site? Read-only |
+| `POST /api/onboard/{plant}/jira` | `{"mode": "create"}` (with `key` and `name`), `existing`, `skip` or `reset` |
+| `POST /api/onboard/{plant}/live` | Go live, or publish changes to a live plant |
+| `/p/{plant}/app`, `/p/{plant}/api/…`, `WS /p/{plant}/ws/technician` | A live plant's own app, API and voice session: the same routes as the sample plant's |
 
 **WebSocket messages:**
 
@@ -322,6 +348,8 @@ lists the settings. Nothing is required when Application Default Credentials are
 | `HUNAR_A2A_PEOPLE` | unset | `email=person id` pairs, used when it does |
 | `HUNAR_A2A_AUTH` | `google` | `none` skips the ID-token check (local only) |
 | `GEMINI_ENTERPRISE_APP` | unset | The Gemini Enterprise app Hunar Approvals is registered in. `/proof` and the home page say so once it is set |
+| `ADMIN_PIN` | unset (`APPROVER_PIN` is used) | The PIN every onboarding call must carry (`X-Admin-Pin`). Set one before the server is public: onboarding creates projects on the Jira site |
+| `HUNAR_ONBOARDING` | `1` | `0` turns off `/onboard`. Plants that are already live keep running |
 
 ## Demo guide
 
@@ -379,9 +407,11 @@ With the four `JIRA_*` settings in `.env`, every work order Hunar raises becomes
 
 | Command | What it checks | Last result |
 |---|---|---|
-| `.venv/bin/python -m pytest -q` | 128 offline tests: the makers' manuals (catalogue and equipment filter, hands-on sentences withheld until lock-out, plant sources first), the web search (grounded sentences only, hands-on advice never passed on, nothing about the plant sent, hedged slow calls), the live proof endpoints (Jira read-back, the live search withholding lock-out text, cards readable without the PIN but not clickable), Agent Search chunk-to-step mapping and fallback, the A2A approvals agent and its A2UI cards, the caller check, timing, the eval scorer, and: tags, Hindi and Tamil digits, yes and no, danger and cancel words, cross-script quotes, roles, the LOTO gate (questions, "not yet", the machine's own number, reused words, the last two utterances), isolation steps withheld from searches and citation cards, the citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, the danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset, the pages are served, Jira work orders against a fake Jira | pass (2026-12-01) |
+| `.venv/bin/python -m pytest -q` | 174 offline tests: the makers' manuals (catalogue and equipment filter, hands-on sentences withheld until lock-out, plant sources first), the web search (grounded sentences only, hands-on advice never passed on, nothing about the plant sent, hedged slow calls), the live proof endpoints (Jira read-back, the live search withholding lock-out text, cards readable without the PIN but not clickable), Agent Search chunk-to-step mapping and fallback, the A2A approvals agent and its A2UI cards, the caller check, timing, the eval scorer, and: tags, Hindi and Tamil digits, yes and no, danger and cancel words, cross-script quotes, roles, the LOTO gate (questions, "not yet", the machine's own number, reused words, the last two utterances), isolation steps withheld from searches and citation cards, the citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, the danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset, the pages are served, Jira work orders against a fake Jira; and onboarding a plant: SOPs read from PDF, Word and Markdown, the suggested lock-out marks against all 11 sample SOPs, equipment from Excel and CSV, people and roles, the senior's check, a Jira project against a fake Jira, the readiness checks, go-live, the plant's own app and lock-out gate, a restart, the admin PIN | pass (2026-12-02) |
 | `.venv/bin/python scripts/eval_heldout.py --base <url> --set heldout_v2.jsonl` | 30 frozen held-out spoken questions over pump-house noise, scored in code: cited source, lock-out leaks, escalation, re-ask, danger stop, latency, cost ([eval/README.md](eval/README.md)) | **26/30**, 0 lock-out leaks (2026-12-01, Cloud Run) |
 | `.venv/bin/python scripts/live_e2e.py --noise 0.03` | Real Gemini Live, Hinglish over pump noise. Ask (cites SOP + tip + past order), steps, LOTO with lock 47, spares, work order read-back, "haan", learning captured, duplicate caught, danger stop. Then a trainee session blocked from LOTO on P-101 | **PASS** (2026-11-23, before the lock-out changes of 11-27). First word about 1.9 s (p50). A cited answer took 2.5–4.2 s across runs |
+| `.venv/bin/python scripts/eval_heldout.py --local --set heldout_v2.jsonl --ids V01,V02,V21,V22,V23,V24` | With the makers' manuals and the web search on: the four "no approved answer" questions (they now go through the manuals and the web before escalating) and two grounded ones | **6/6, 0 lock-out leaks** (2026-12-02, [eval/results/20261202-0050-manuals-web-final5.md](eval/results/20261202-0050-manuals-web-final5.md)). The runs before it found the stalls fixed above; all are kept in `eval/results/` |
+| `.venv/bin/python scripts/onboard_check.py` | The onboarding wizard in headless Chromium, offline (a fake Jira, a fake Gemini Live): all six steps with a CSV register and a PDF SOP in a plant's own layout, the senior's checks, the Jira project, go-live, the plant's own Floor, the sample plant's `/app` unchanged, no console errors, and no sideways scrolling at 390 px | **PASS** (2026-12-02) |
 | `.venv/bin/python scripts/browser_check.py --noise 0.03` | The real UI in headless Chromium, with a fake mic playing the whole script | **PASS** (2026-11-23, before the lock-out changes of 11-27) |
 
 The offline tests run the real bridge against `tests/fakes.py`, a scripted stand-in for Gemini Live passed in through
@@ -395,6 +425,8 @@ will hear fake Hinglish at once.
   instead of calling `get_steps`. Searches and citation cards no longer carry the text of steps that need
   isolation, so this can't give away an isolation step any more. Not yet re-checked live.
 - The acknowledgement before tools isn't always spoken first.
+- A question that falls through to the web takes 7–13 s to a spoken answer: `research`, the manuals, then about
+  5 s of Google Search (10 s at most). Agent activity shows each step while it runs.
 
 ## Safety and privacy
 
@@ -403,7 +435,9 @@ will hear fake Hinglish at once.
 - **No key in the repo.** Vertex AI uses Application Default Credentials. A Gemini API key, if you use one, goes in
   `.env`, which git ignores.
 - **Lock the approvals.** Set `APPROVER_PIN` before the app is reachable beyond localhost. Each approval is also checked
-  against the approver's role.
+  against the approver's role. Onboarding needs `ADMIN_PIN` (or `APPROVER_PIN`) too.
+- **A senior signs off every new SOP.** Hunar only suggests which steps need lock-out. A plant can't go live until a
+  senior has confirmed the marks on each SOP.
 - **Real voices only.** The senior records each tip in their own voice. Hunar never clones a voice. Clips stay in
   `data/clips/`.
 - **Sample data.** The plant and the people are made up; the names are placeholders.
@@ -463,6 +497,47 @@ Targets for the pilot. Each one is reported as it comes out, not assumed.
 | `a technician cannot approve this` | Approve as the senior (know-how) or the supervisor (work orders and alerts) |
 | `reset disabled` | Set `HUNAR_ALLOW_RESET=1` |
 
+## Onboarding a plant
+
+`/onboard` brings a new plant onto Hunar in six steps. Each step saves on its own. Nothing reaches the floor until
+the plant goes live, and it can't go live until every required check passes.
+
+| Step | The plant gives | Hunar does |
+|---|---|---|
+| **1. Plant** | Its name, site and industry, the languages on the floor, and a work-order key such as `KTP` | Numbers its work orders `KTP-1001` and up, and uses the same key for its Jira project |
+| **2. People** | The technicians and trainees, the senior and the supervisor | Applies each role's limits, as for the sample plant. Go-live needs a senior, a supervisor, and a technician or trainee |
+| **3. Equipment** | The register, typed in or imported from Excel (.xlsx) or CSV, with the plant's own column headings (`Equipment No`, `Description`, `ABC Class`…) | Keeps only tags Hunar can hear reliably (1 to 3 letters and up to 4 digits, the same `gates.canonical_tag` the voice gates use), and lists each skipped line with the reason |
+| **4. SOPs** | One procedure per file: an exported PDF (not a scan), Word, Markdown or text. Makers' manuals as PDF | Reads the document number, the title, the machine and the numbered steps. Purpose and Scope sections, `4.1`-style numbering and lines wrapped by the PDF are handled. Then it suggests the isolation step and the lock-out steps. **A senior confirms every SOP's marks**. Changing a mark, or the machine the SOP applies to, clears that check |
+| **5. Jira** | Nothing: Hunar's Jira account does the work | Creates a company-managed Kanban project with the plant's key, led by that account. Or it connects an existing project (one with the Task issue type), or skips Jira for now |
+| **6. Go live** | — | Runs the readiness checks, writes the plant's seed folder in the same format as `seed/`, and starts the plant's own copy of the app at `/p/<plant>/app` |
+
+- **The plant's own app.** A live plant runs `hunar.app.create` again, mounted at `/p/<plant>/`. It has its own Store
+  over `data/plants/<plant>/seed/` and `state/`, and its own Jira project. The tools, gates, roles and screens are the
+  same as the sample plant's. The sample plant at `/app` is untouched, and `web/app.js` sends every call to the plant
+  it was opened from. Publishing changes later re-reads the seed and keeps the plant's work orders, findings and
+  numbers. Live plants come back when the server restarts.
+- **Suggested lock-out marks** (`onboarding.suggest_marks`).
+  - The first step that isolates the machine is marked (isolate, lock-out, apply your lock, zero energy, try-start).
+  - Every step after it is marked as needing lock-out, until a step gives the machine back (remove your lock,
+    restart, raise a work order).
+  - The plant's lock-out procedure itself is never withheld.
+  - With their marks removed, the 11 sample SOPs get every mark back. That is tested on the Markdown and on the PDFs
+    that `scripts/sync_sops.py` renders.
+  - It is still only a suggestion, so go-live waits for a senior.
+- **Readiness.**
+  - Required: the plant details, the three roles, at least one machine, SOPs with steps that apply to known machines,
+    every SOP's marks confirmed by a senior, and a Jira decision.
+  - Recommended: an isolation step for every A-critical machine, and the plant's general lock-out SOP.
+- **Admin PIN.** Every `/api/onboard` call except `config` needs `X-Admin-Pin` when a PIN is set (`ADMIN_PIN`, or
+  `APPROVER_PIN` when that is unset). Set one before the server is public, because onboarding creates projects on the
+  Jira site.
+- **Not yet.**
+  - An onboarded plant's SOPs are found by Hunar's local step search: they aren't in the shared Agent Search index.
+    The makers' manuals library and the web search are shared with the sample plant.
+  - Uploaded makers' manuals are kept, but not yet searchable.
+  - Spares and past work orders start empty.
+  - On Cloud Run, `data/` is the container's own disk, so a redeploy starts onboarded plants fresh.
+
 ## Project layout
 
 ```
@@ -481,16 +556,21 @@ hunar/
   manuals.py    search_manual: the makers' manuals (Agent Search, extractive answers), the catalogue and the hands-on gate
   websearch.py  search_web: Gemini with Google Search, grounded sentences only, hedged against slow calls
   a2a.py        Hunar Approvals: the A2A agent and A2UI approval cards for the Gemini Enterprise app
+  onboarding.py a new plant: reading SOPs (PDF, Word, text) and suggesting lock-out marks, equipment lists, people,
+                the readiness checks, the plant's seed folder, its Jira project
+  onboard_api.py  /onboard and /api/onboard/..., and every live plant's own app mounted at /p/<plant>/
 web/
   home.html     the product page (home.css, home.js)
   demo.html     the demo view: the Floor and the Approvals phone side by side
   a2ui.html     /approvals-preview: the Gemini Enterprise approval cards, drawn by a small A2UI v0.8 renderer
   proof.html    /proof: Agent Search, Jira and the Gemini Enterprise cards, live (proof.css, proof.js)
+  onboard.html  /onboard: the six-step wizard for a new plant (onboard.css, onboard.js)
   index.html    the app: Floor, Approvals and Ops (app.js, audio.js, style.css); activity.js draws Agent activity
   img/          the logo and the architecture diagram
 seed/           sample plant data: assets, SOPs, spares, past work orders, people, two seed tips, the manual catalogue
-tests/          128 offline tests; fakes.py is a scripted stand-in for Gemini Live
-scripts/        live_e2e.py and browser_check.py (end-to-end), eval_heldout.py (the 30-question held-out eval),
+tests/          174 offline tests; fakes.py is a scripted stand-in for Gemini Live
+scripts/        live_e2e.py and browser_check.py (end-to-end), onboard_check.py (the onboarding wizard, offline),
+                eval_heldout.py (the 30-question held-out eval),
                 sync_sops.py (SOPs -> Cloud Storage -> Agent Search), sync_reference.py (the makers' manuals and
                 guides -> Cloud Storage -> Agent Search, with a retrieval test), register_gemini_enterprise.py,
                 build_deck.py (the submission deck)

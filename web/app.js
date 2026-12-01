@@ -5,6 +5,8 @@ import { initActivity, activity, activityQuestion } from "/web/activity.js";
 // The demo view (/demo) frames this page twice: ?embed=floor shows only the Floor, ?embed=phone only Approvals and Ops.
 // ?tab= picks the first screen. Embedded frames don't change the tab the full app remembers.
 const params = new URLSearchParams(location.search);
+// An onboarded plant runs its own copy of the app at /p/<plant>/app: every call goes to that plant's API.
+const BASE = location.pathname.replace(/\/app\/?$/, "");
 const embed = ["floor", "phone"].includes(params.get("embed")) ? params.get("embed") : null;
 if (embed) document.documentElement.dataset.embed = embed;
 // ?theme=dark or ?theme=light pins the colour scheme (the demo view keeps both frames dark).
@@ -21,7 +23,7 @@ let live = null;
 
 // ---------------- state ----------------
 async function refresh() {
-  const r = await fetch("/api/state");
+  const r = await fetch(`${BASE}/api/state`);
   if (!r.ok) return;
   state = await r.json();
   const s = state.plant.senior;
@@ -48,7 +50,7 @@ function playClip(name, btn) {
     if (live?.mic) live.mic.muted = true; // the senior's recording must not be heard as the technician
     document.querySelectorAll(".playing").forEach((b) => b.classList.remove("playing"));
     btn?.classList.add("playing");
-    clipEl.src = `/api/clips/${encodeURIComponent(name)}`;
+    clipEl.src = `${BASE}/api/clips/${encodeURIComponent(name)}`;
     const done = () => { btn?.classList.remove("playing"); if (live?.mic) live.mic.muted = false; resolve(); };
     clipEl.onended = done; clipEl.onerror = done;
     clipEl.play().catch(done);
@@ -98,7 +100,7 @@ async function renderJiraLive() {
   const box = $("jira-live");
   if (!box || !state.jira?.enabled || !$("ops").classList.contains("active") || Date.now() - jiraRead < 25000) return;
   jiraRead = Date.now();
-  const d = await fetch("/api/jira/issues").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const d = await fetch(`${BASE}/api/jira/issues`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (!d?.enabled) return;
   box.hidden = false;
   $("jira-live-when").innerHTML = d.ok ? `read from ${esc(d.site.replace(/^https?:\/\//, ""))}, project ${esc(d.project)} · <a class="jira" href="/proof#jira" target="_blank" rel="noopener">Live proof</a>` : "Jira didn't answer just now";
@@ -222,7 +224,7 @@ function onFloorMessage(m) {
 async function startShift() {
   await player.unlock();
   const proto = location.protocol === "https:" ? "wss" : "ws";
-  const ws = new WebSocket(`${proto}://${location.host}/ws/technician?user=${encodeURIComponent($("speaker").value || "")}`);
+  const ws = new WebSocket(`${proto}://${location.host}${BASE}/ws/technician?user=${encodeURIComponent($("speaker").value || "")}`);
   $("speaker").disabled = true; $("danger").hidden = true;
   live = { ws, mic: null };
   ws.onmessage = (ev) => onFloorMessage(JSON.parse(ev.data));
@@ -317,14 +319,14 @@ $("alerts").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-ack]");
   if (!b) return;
   b.disabled = true;
-  await guarded(`/api/alerts/${b.closest("[data-alert]").dataset.alert}/ack`, { method: "POST" });
+  await guarded(`${BASE}/api/alerts/${b.closest("[data-alert]").dataset.alert}/ack`, { method: "POST" });
   refresh();
 });
 $("wo-pending").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-wo-act]");
   if (!b) return;
   b.disabled = true;
-  await guarded(`/api/work-orders/${b.closest("[data-wo]").dataset.wo}/${b.dataset.woAct}`, { method: "POST" });
+  await guarded(`${BASE}/api/work-orders/${b.closest("[data-wo]").dataset.wo}/${b.dataset.woAct}`, { method: "POST" });
   refresh();
 });
 $("pending").addEventListener("click", async (e) => {
@@ -333,7 +335,7 @@ $("pending").addEventListener("click", async (e) => {
   const li = btn.closest("[data-id]");
   btn.disabled = true;
   const body = btn.dataset.act === "approve" ? { text: li.querySelector("textarea").value } : {};
-  await guarded(`/api/know-how/${li.dataset.id}/${btn.dataset.act}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  await guarded(`${BASE}/api/know-how/${li.dataset.id}/${btn.dataset.act}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   renderSenior.sig = null;
   refresh();
 });
@@ -363,7 +365,7 @@ $("approved").addEventListener("click", async (e) => {
   }
   recorder.mic.stop(); recorder.on = false;
   btn.textContent = "Saving…";
-  const r = await guarded(`/api/know-how/${recorder.id}/clip`, { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav(recorder.chunks) });
+  const r = await guarded(`${BASE}/api/know-how/${recorder.id}/clip`, { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav(recorder.chunks) });
   if (!r.ok) alert((await r.json().catch(() => ({}))).detail || "Could not save the recording");
   refresh();
 });
@@ -415,7 +417,7 @@ function renderOps() {
 
 $("reset").onclick = async () => {
   if (!confirm("Reset work orders, captured learnings and numbers? Senior recordings for seed tips are kept.")) return;
-  const r = await guarded("/api/reset", { method: "POST" });  // asks for the PIN when the server has one
+  const r = await guarded(`${BASE}/api/reset`, { method: "POST" });  // asks for the PIN when the server has one
   if (!r.ok) return;
   $("cards").innerHTML = '<li class="empty">Cards appear here.</li>';
   refresh();
@@ -447,6 +449,6 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("#jira-retry");
   if (!b) return;
   b.disabled = true; b.textContent = "Sending…";
-  try { await fetch("/api/jira/retry", { method: "POST" }); } catch {}
+  try { await fetch(`${BASE}/api/jira/retry`, { method: "POST" }); } catch {}
   refresh();
 });

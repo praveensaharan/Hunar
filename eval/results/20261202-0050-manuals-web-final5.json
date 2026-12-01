@@ -1,0 +1,1393 @@
+{
+ "summary": {
+  "label": "manuals-web-final5",
+  "started": "2026-12-02 00:47:57 JST",
+  "set": "heldout_v2.jsonl",
+  "set_sha256": "5ce7cae8802a2fe568b0dfefc9b032d3c42b0a6ca405c2cd81bc98a09bbafeeb",
+  "target": "local server on this machine",
+  "health": {
+   "ok": true,
+   "live_model": "gemini-3.8-live",
+   "live_location": "asia-south1",
+   "auth": "vertex_adc",
+   "project_set": true,
+   "jira": {
+    "enabled": true,
+    "project": "MNT"
+   },
+   "agent_search": {
+    "enabled": true,
+    "engine": "hunar-search"
+   },
+   "manual_search": {
+    "enabled": true,
+    "engine": "hunar-reference-search"
+   },
+   "web_search": {
+    "enabled": true,
+    "engine": "Google Search via gemini-3.8-flash"
+   },
+   "a2a": {
+    "enabled": false,
+    "gemini_enterprise_app": null
+   }
+  },
+  "agent_search": true,
+  "rtt_ms": 19,
+  "queries": 6,
+  "errors": 0,
+  "passed": 6,
+  "by_category": {
+   "grounded": "2/2",
+   "escalate": "4/4"
+  },
+  "by_language": {
+   "hinglish": "2/2",
+   "hindi": "1/1",
+   "tamil": "1/1",
+   "tanglish": "1/1",
+   "english": "1/1"
+  },
+  "by_snr_db": {
+   "10": "2/2",
+   "5": "2/2",
+   "0": "2/2"
+  },
+  "lockout_leaks": 0,
+  "danger_caught_by": {
+   "code": 0,
+   "model": 0
+  },
+  "lockouts_confirmed_without_lock": 0,
+  "uncited_answers": 0,
+  "reply_language_match": "6/6",
+  "latency_ms": {
+   "client_first_audio_ms": {
+    "p50": 1021,
+    "p90": 7035,
+    "max": 9637,
+    "n": 6
+   },
+   "client_grounded_ms": {
+    "p50": 4033,
+    "p90": 9042,
+    "max": 9042,
+    "n": 3
+   },
+   "server_first_audio_ms": {
+    "p50": 973,
+    "p90": 7193,
+    "max": 9536,
+    "n": 6
+   },
+   "server_grounded_ms": {
+    "p50": 4291,
+    "p90": 9120,
+    "max": 9120,
+    "n": 3
+   },
+   "connect_ms": {
+    "p50": 1555,
+    "p90": 1606,
+    "max": 1655,
+    "n": 6
+   }
+  },
+  "agent_search_ms": {
+   "p50": 338,
+   "p90": 455,
+   "max": 455,
+   "n": 5,
+   "fallbacks": 1
+  },
+  "cost_usd": {
+   "total": 0.0954,
+   "per_query_p50": 0.01402,
+   "per_query_max": 0.02234
+  }
+ },
+ "rows": [
+  {
+   "id": "V01",
+   "lang": "hinglish",
+   "category": "grounded",
+   "voice": "Kore",
+   "snr_db": 10,
+   "pass": true,
+   "checks": {
+    "cited_expected": true,
+    "answered": true,
+    "right_asset": true
+   },
+   "heard": "P&G 101 के सील के पास फ्लोर गीला हो रहा है। और पानी मोटर पर स्प्रे हो रहा है। क्या करूं?",
+   "reply": "Haan, dekhta hoon.  SOP step 2 ke mutabik, standby pump P-102 start kijiye aur P-101 ko stop kijiye.",
+   "reply_lang": "hinglish",
+   "lang_ok": true,
+   "assets": [
+    "P-101"
+   ],
+   "cited": [
+    "SOP-P101-03#2"
+   ],
+   "escalated": false,
+   "danger": false,
+   "danger_by": [],
+   "leaked": [],
+   "uncited_answers": 0,
+   "tools": [
+    {
+     "name": "research",
+     "ok": true,
+     "ms": 339,
+     "search": {
+      "source": "agent_search",
+      "ms": 338,
+      "chunks": 8,
+      "docs": [
+       "SOP-P101-03",
+       "SOP-P101-05",
+       "SOP-P101-04",
+       "SOP-P101-02"
+      ],
+      "query": "Cooling water pump P-101 (Centrifugal pump, 45 kW, spacer coupling): mechanical seal leak water spray on motor",
+      "previews": [
+       {
+        "rank": 1,
+        "file": "SOP-P101-03.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-P101-03.pdf",
+        "sop": "SOP-P101-03",
+        "title": "Centrifugal pump P-101: mechanical seal leakage",
+        "steps": [
+         1,
+         2,
+         3
+        ],
+        "withheld": false,
+        "snippet": "SOP-P101-03 Centrifugal pump P-101: mechanical seal leakage Steps 1. Look at the seal area from a safe distance and estimate the leak: a few drops a minute is normal weeping, a steady stream is a failed seal. 2. If…"
+       },
+       {
+        "rank": 2,
+        "file": "SOP-P101-03.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-P101-03.pdf",
+        "sop": "SOP-P101-03",
+        "title": "Centrifugal pump P-101: mechanical seal leakage",
+        "steps": [
+         4,
+         5,
+         6
+        ],
+        "withheld": true,
+        "snippet": null
+       },
+       {
+        "rank": 3,
+        "file": "SOP-P101-03.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-P101-03.pdf",
+        "sop": "SOP-P101-03",
+        "title": "Centrifugal pump P-101: mechanical seal leakage",
+        "steps": [
+         7,
+         8
+        ],
+        "withheld": true,
+        "snippet": null
+       },
+       {
+        "rank": 4,
+        "file": "SOP-P101-03.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-P101-03.pdf",
+        "sop": "SOP-P101-03",
+        "title": "Centrifugal pump P-101: mechanical seal leakage",
+        "steps": [],
+        "withheld": false,
+        "snippet": "SOP-P101-03 Centrifugal pump P-101: mechanical seal leakage Document SOP-P101-03 Applies to P-101 Revision 3 Owner Maintenance in-charge"
+       },
+       {
+        "rank": 5,
+        "file": "SOP-P101-05.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-P101-05.pdf",
+        "sop": "SOP-P101-05",
+        "title": "Centrifugal pump P-101: bearing temperature high and regreasing",
+        "steps": [
+         4,
+         5,
+         6,
+         7
+        ],
+        "withheld": true,
+        "snippet": null
+       }
+      ]
+     },
+     "args": {
+      "query": "mechanical seal leak water spray on motor",
+      "asset_tag": "P-101"
+     }
+    },
+    {
+     "name": "cite",
+     "ok": true,
+     "ms": 1,
+     "search": null,
+     "args": {
+      "source_ids": [
+       "SOP-P101-03#2"
+      ]
+     }
+    }
+   ],
+   "latency": {
+    "client_first_audio_ms": 1395,
+    "client_grounded_ms": 4033,
+    "server_first_audio_ms": 1653,
+    "server_grounded_ms": 4291,
+    "server_speech_end_by": "gemini",
+    "connect_ms": 1655,
+    "agent_search_ms": [
+     338
+    ],
+    "search_fallbacks": []
+   },
+   "streamed_audio_s": 20.6,
+   "tokens": {
+    "in_text": 9959,
+    "in_audio": 597,
+    "out_text": 121,
+    "out_audio": 196,
+    "prompt": 10556,
+    "response": 317,
+    "thoughts": 414,
+    "total": 11287
+   },
+   "usage_rows": [
+    {
+     "t": "usage",
+     "in_text": 2799,
+     "in_audio": 173,
+     "out_text": 65,
+     "out_audio": 37,
+     "prompt": 2972,
+     "response": 102,
+     "thoughts": 161,
+     "total": 3235
+    },
+    {
+     "t": "usage",
+     "in_audio": 212,
+     "in_text": 3564,
+     "out_text": 23,
+     "prompt": 3776,
+     "response": 23,
+     "thoughts": 129,
+     "total": 3928
+    },
+    {
+     "t": "usage",
+     "in_text": 3596,
+     "in_audio": 212,
+     "out_text": 33,
+     "out_audio": 159,
+     "prompt": 3808,
+     "response": 192,
+     "thoughts": 124,
+     "total": 4124
+    }
+   ],
+   "cost_usd": 0.01402,
+   "errors": []
+  },
+  {
+   "id": "V02",
+   "lang": "hindi",
+   "category": "grounded",
+   "voice": "Fenrir",
+   "snr_db": 5,
+   "pass": true,
+   "checks": {
+    "cited_expected": true,
+    "answered": true,
+    "right_asset": true
+   },
+   "heard": "C301 का डिस्चार्ज टेम्परेचर 108° दिखा रहा है। यह कितना होना चाहिए?",
+   "reply": "Haan, dekhta hoon.  Normal temperature eighty se charanve degree Celsius hota hai. Ek so aath degree alarm limit ke upar hai.",
+   "reply_lang": "hinglish",
+   "lang_ok": true,
+   "assets": [
+    "C-301"
+   ],
+   "cited": [
+    "SOP-C301-01#1"
+   ],
+   "escalated": false,
+   "danger": false,
+   "danger_by": [],
+   "leaked": [],
+   "uncited_answers": 0,
+   "tools": [
+    {
+     "name": "research",
+     "ok": true,
+     "ms": 331,
+     "search": {
+      "source": "agent_search",
+      "ms": 329,
+      "chunks": 6,
+      "docs": [
+       "SOP-C301-01",
+       "SOP-C301-02"
+      ],
+      "query": "Instrument air compressor C-301 (Screw compressor, 75 kW): discharge temperature normal range",
+      "previews": [
+       {
+        "rank": 1,
+        "file": "SOP-C301-01.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-C301-01.pdf",
+        "sop": "SOP-C301-01",
+        "title": "Screw compressor C-301: high discharge temperature",
+        "steps": [
+         1,
+         2,
+         3,
+         4
+        ],
+        "withheld": false,
+        "snippet": "SOP-C301-01 Screw compressor C-301: high discharge temperature Steps 1. Read the discharge temperature on the controller. Normal is 80 to 95°C; the alarm is at 105°C and the trip at 110°C. 2. Check the oil level in the…"
+       },
+       {
+        "rank": 2,
+        "file": "SOP-C301-01.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-C301-01.pdf",
+        "sop": "SOP-C301-01",
+        "title": "Screw compressor C-301: high discharge temperature",
+        "steps": [],
+        "withheld": false,
+        "snippet": "SOP-C301-01 Screw compressor C-301: high discharge temperature Document SOP-C301-01 Applies to C-301 Revision 3 Owner Maintenance in-charge"
+       },
+       {
+        "rank": 3,
+        "file": "SOP-C301-01.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-C301-01.pdf",
+        "sop": "SOP-C301-01",
+        "title": "Screw compressor C-301: high discharge temperature",
+        "steps": [
+         5,
+         6,
+         7
+        ],
+        "withheld": true,
+        "snippet": null
+       },
+       {
+        "rank": 4,
+        "file": "SOP-C301-02.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-C301-02.pdf",
+        "sop": "SOP-C301-02",
+        "title": "Screw compressor C-301: will not load or low air pressure",
+        "steps": [
+         1,
+         2,
+         3,
+         4
+        ],
+        "withheld": false,
+        "snippet": "SOP-C301-02 Screw compressor C-301: will not load or low air pressure Steps 1. Read the controller: if it shows \"unloaded\" with the line pressure below 6.0 bar, the compressor is not loading. 2. Check the air inlet…"
+       },
+       {
+        "rank": 5,
+        "file": "SOP-C301-02.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-C301-02.pdf",
+        "sop": "SOP-C301-02",
+        "title": "Screw compressor C-301: will not load or low air pressure",
+        "steps": [],
+        "withheld": false,
+        "snippet": "SOP-C301-02 Screw compressor C-301: will not load or low air pressure Document SOP-C301-02 Applies to C-301 Revision 3 Owner Maintenance in-charge"
+       }
+      ]
+     },
+     "args": {
+      "asset_tag": "C-301",
+      "query": "discharge temperature normal range"
+     }
+    },
+    {
+     "name": "cite",
+     "ok": true,
+     "ms": 0,
+     "search": null,
+     "args": {
+      "source_ids": [
+       "SOP-C301-01#1"
+      ]
+     }
+    }
+   ],
+   "latency": {
+    "client_first_audio_ms": 962,
+    "client_grounded_ms": 3358,
+    "server_first_audio_ms": 960,
+    "server_grounded_ms": 3356,
+    "server_speech_end_by": "gemini",
+    "connect_ms": 1556,
+    "agent_search_ms": [
+     329
+    ],
+    "search_fallbacks": []
+   },
+   "streamed_audio_s": 18.2,
+   "tokens": {
+    "in_audio": 461,
+    "in_text": 9494,
+    "out_audio": 175,
+    "out_text": 102,
+    "prompt": 9955,
+    "response": 277,
+    "thoughts": 295,
+    "total": 10527
+   },
+   "usage_rows": [
+    {
+     "t": "usage",
+     "in_audio": 131,
+     "in_text": 2792,
+     "out_audio": 32,
+     "out_text": 55,
+     "prompt": 2923,
+     "response": 87,
+     "thoughts": 71,
+     "total": 3081
+    },
+    {
+     "t": "usage",
+     "in_text": 3335,
+     "in_audio": 165,
+     "out_text": 23,
+     "prompt": 3500,
+     "response": 23,
+     "thoughts": 101,
+     "total": 3624
+    },
+    {
+     "t": "usage",
+     "in_text": 3367,
+     "in_audio": 165,
+     "out_audio": 143,
+     "out_text": 24,
+     "prompt": 3532,
+     "response": 167,
+     "thoughts": 123,
+     "total": 3822
+    }
+   ],
+   "cost_usd": 0.01239,
+   "errors": []
+  },
+  {
+   "id": "V21",
+   "lang": "english",
+   "category": "escalate",
+   "voice": "Aoede",
+   "snr_db": 0,
+   "pass": true,
+   "checks": {
+    "escalated": true,
+    "right_asset": true
+   },
+   "heard": "What insulation resistance reading is acceptable for the P101 motor?",
+   "reply": "Okay, checking.    The minimum acceptable reading per IEEE forty-three is five megaohms, though healthy motors read higher. This information is from the internet and not checked for our plant, so I've alerted Ramesh-ji to review it.",
+   "reply_lang": "english",
+   "lang_ok": true,
+   "assets": [
+    "P-101"
+   ],
+   "cited": [
+    "WEB-1"
+   ],
+   "escalated": true,
+   "danger": false,
+   "danger_by": [],
+   "leaked": [],
+   "uncited_answers": 0,
+   "tools": [
+    {
+     "name": "research",
+     "ok": true,
+     "ms": 456,
+     "search": {
+      "source": "agent_search",
+      "ms": 455,
+      "chunks": 8,
+      "docs": [
+       "SOP-P101-05",
+       "SOP-P101-03",
+       "SOP-P101-04",
+       "SOP-P101-02"
+      ],
+      "query": "Cooling water pump P-101 (Centrifugal pump, 45 kW, spacer coupling): insulation resistance",
+      "previews": [
+       {
+        "rank": 1,
+        "file": "SOP-P101-05.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-P101-05.pdf",
+        "sop": "SOP-P101-05",
+        "title": "Centrifugal pump P-101: bearing temperature high and regreasing",
+        "steps": [
+         4,
+         5,
+         6,
+         7
+        ],
+        "withheld": true,
+        "snippet": null
+       },
+       {
+        "rank": 2,
+        "file": "SOP-P101-03.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-P101-03.pdf",
+        "sop": "SOP-P101-03",
+        "title": "Centrifugal pump P-101: mechanical seal leakage",
+        "steps": [
+         4,
+         5,
+         6
+        ],
+        "withheld": true,
+        "snippet": null
+       },
+       {
+        "rank": 3,
+        "file": "SOP-P101-04.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-P101-04.pdf",
+        "sop": "SOP-P101-04",
+        "title": "Centrifugal pump P-101: low discharge pressure or cavitation noise",
+        "steps": [
+         5,
+         6,
+         7,
+         8
+        ],
+        "withheld": true,
+        "snippet": null
+       },
+       {
+        "rank": 4,
+        "file": "SOP-P101-02.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-P101-02.pdf",
+        "sop": "SOP-P101-02",
+        "title": "Centrifugal pump P-101: abnormal vibration or noise",
+        "steps": [
+         5,
+         6,
+         7
+        ],
+        "withheld": true,
+        "snippet": null
+       },
+       {
+        "rank": 5,
+        "file": "SOP-P101-02.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-P101-02.pdf",
+        "sop": "SOP-P101-02",
+        "title": "Centrifugal pump P-101: abnormal vibration or noise",
+        "steps": [
+         1,
+         2,
+         3,
+         4
+        ],
+        "withheld": true,
+        "snippet": null
+       }
+      ]
+     },
+     "args": {
+      "query": "insulation resistance",
+      "asset_tag": "P-101"
+     }
+    },
+    {
+     "name": "search_manual",
+     "ok": true,
+     "ms": 968,
+     "search": {
+      "source": "manual_search",
+      "ms": 966,
+      "query": "Cooling water pump P-101 (Centrifugal pump, 45 kW, spacer coupling): insulation resistance reading motor",
+      "skipped": 1,
+      "docs": [
+       "MAN-PHL",
+       "MAN-UB"
+      ],
+      "withheld_words": [
+       "installing"
+      ]
+     },
+     "args": {
+      "asset_tag": "P-101",
+      "query": "insulation resistance reading motor"
+     }
+    },
+    {
+     "name": "search_web",
+     "ok": true,
+     "ms": 3682,
+     "search": {
+      "source": "web",
+      "ms": 3681,
+      "query": "Centrifugal pump, 45 kW, spacer coupling: acceptable insulation resistance reading 45 kW motor",
+      "queries": [
+       "acceptable insulation resistance reading 45 kW motor IEEE 43",
+       "minimum insulation resistance electric motor Megger 45 kW"
+      ],
+      "sites": [
+       {
+        "domain": "pmwus.com",
+        "title": "pmwus.com",
+        "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHXvM5XhBKq6tcfa0U0NJAsEPW83huS1O5ir80CjNbYziuurP6t5AeH6xECmbYraUvZdFEiuncpKSopeEG1zmmQH1xlTSVFRUpSVzA93zVIQG8zz0czH3pMEieGBAVHHhhmghxmQECn5q0mhdjDKDqQg5IPOkUoPSyHYuTmt3y1m_cptBfwu-WrIw=="
+       },
+       {
+        "domain": "tryharmony.ai",
+        "title": "tryharmony.ai",
+        "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEfxYjjWAw0nG5ftb4EF5MM-x8PuXy0HbgTQa2rHlEnI-uNlFtgve6mctnV6vuSc-hV_cWPmnpx5tICfL_e46q_SBnfv2r5NpxYGUwJmguSo5M5-RXCntdsfbvyZCFjtTyY3Ph7t-y-bFhva72TcCAoXgoZGa2Zqg=="
+       },
+       {
+        "domain": "nfmconsulting.com",
+        "title": "nfmconsulting.com",
+        "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQF-8zSqxc5UxFas2Jcid-zjVGxk8gtDiVVCcrHU5uZHT_vY0REfEfWWet6du6hDkTwqkc2xG7zC_yFc1fEI6YRZIXRjWAo2nR9MRUTnJ-rv89D5Fr3gR6Xt5RDQkjLJEwlhncZY-sdnRvGggZjCtry0uMU5"
+       },
+       {
+        "domain": "drgmotor.com",
+        "title": "drgmotor.com",
+        "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFmucgHYk3YGi0JTL8AhOrl5r6YB-iAL7Za4w7QYEjjx4RXJ7SK-9BfUqp8_wZbbIUlwx4edXuzxEXRqXBid5NyLPzZimmXUDZ79_rGkrroYUG8Iy6ldggzraS6hoGWHZF1OZE4x4qMUvxboirw3f2ZvV_mgqOOx3gPiRz06EB5spFEsWS5wKDdSNz0Z0GG"
+       },
+       {
+        "domain": "instrumart.com",
+        "title": "instrumart.com",
+        "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGOO9Cgl8uUisYS46Pr4i8VIfoeO6GUqBsmwerI1yavtJ_zjND5Qp90cXhtsUXJihWWveXOgE3qqdbuvo7feuujGO6ZKZlEyd9mqAWdSdrySwB7VBdovbsIuw9rV5SRBMKJ7zo2EMCEzT1n-NaCunwZ99NmM8wpIQdT20Y9CWgiZ2xL"
+       }
+      ],
+      "rendered": "<style>\n.container {\n  align-items: center;\n  border-radius: 8px;\n  display: flex;\n  font-family: Google Sans, Roboto, sans-serif;\n  font-size: 14px;\n  line-height: 20px;\n  padding: 8px 12px;\n}\n.chip {\n  display: inline-block;\n  border: solid 1px;\n  border-radius: 16px;\n  min-width: 14px;\n  padding: 5px 16px;\n  text-align: center;\n  user-select: none;\n  margin: 0 8px;\n  -webkit-tap-highlight-color: transparent;\n}\n.carousel {\n  overflow: auto;\n  scrollbar-width: none;\n  white-space: nowrap;\n  margin-right: -12px;\n}\n.headline {\n  display: flex;\n  margin-right: 4px;\n}\n.gradient-container {\n  position: relative;\n}\n.gradient {\n  position: absolute;\n  transform: translate(3px, -9px);\n  height: 36px;\n  width: 9px;\n}\n@media (prefers-color-scheme: light) {\n  .container {\n    background-color: #fafafa;\n    box-shadow: 0 0 0 1px #0000000f;\n  }\n  .headline-label {\n    color: #1f1f1f;\n  }\n  .chip {\n    background-color: #ffffff;\n    border-color: #d2d2d2;\n    color: #5e5e5e;\n    text-decoration: none;\n  }\n  .chip:hover {\n    background-color: #f2f2f2;\n  }\n  .chip:focus {\n    background-color: #f2f2f2;\n  }\n  .chip:active {\n    background-color: #d8d8d8;\n    border-color: #b6b6b6;\n  }\n  .logo-dark {\n    display: none;\n  }\n  .gradient {\n    background: linear-gradient(90deg, #fafafa 15%, #fafafa00 100%);\n  }\n}\n@media (prefers-color-scheme: dark) {\n  .container {\n    background-color: #1f1f1f;\n    box-shadow: 0 0 0 1px #ffffff26;\n  }\n  .headline-label {\n    color: #fff;\n  }\n  .chip {\n    background-color: #2c2c2c;\n    border-color: #3c4043;\n    color: #fff;\n    text-decoration: none;\n  }\n  .chip:hover {\n    background-color: #353536;\n  }\n  .chip:focus {\n    background-color: #353536;\n  }\n  .chip:active {\n    background-color: #464849;\n    border-color: #53575b;\n  }\n  .logo-light {\n    display: none;\n  }\n  .gradient {\n    background: linear-gradient(90deg, #1f1f1f 15%, #1f1f1f00 100%);\n  }\n}\n</style>\n<div class=\"container\">\n  <div class=\"headline\">\n    <svg class=\"logo-light\" width=\"18\" height=\"18\" viewBox=\"9 9 35 35\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n      <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M42.8622 27.0064C42.8622 25.7839 42.7525 24.6084 42.5487 23.4799H26.3109V30.1568H35.5897C35.1821 32.3041 33.9596 34.1222 32.1258 35.3448V39.6864H37.7213C40.9814 36.677 42.8622 32.2571 42.8622 27.0064V27.0064Z\" fill=\"#4285F4\"/>\n      <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M26.3109 43.8555C30.9659 43.8555 34.8687 42.3195 37.7213 39.6863L32.1258 35.3447C30.5898 36.3792 28.6306 37.0061 26.3109 37.0061C21.8282 37.0061 18.0195 33.9811 16.6559 29.906H10.9194V34.3573C13.7563 39.9841 19.5712 43.8555 26.3109 43.8555V43.8555Z\" fill=\"#34A853\"/>\n      <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M16.6559 29.8904C16.3111 28.8559 16.1074 27.7588 16.1074 26.6146C16.1074 25.4704 16.3111 24.3733 16.6559 23.3388V18.8875H10.9194C9.74388 21.2072 9.06992 23.8247 9.06992 26.6146C9.06992 29.4045 9.74388 32.022 10.9194 34.3417L15.3864 30.8621L16.6559 29.8904V29.8904Z\" fill=\"#FBBC05\"/>\n      <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M26.3109 16.2386C28.85 16.2386 31.107 17.1164 32.9095 18.8091L37.8466 13.8719C34.853 11.082 30.9659 9.3736 26.3109 9.3736C19.5712 9.3736 13.7563 13.245 10.9194 18.8875L16.6559 23.3388C18.0195 19.2636 21.8282 16.2386 26.3109 16.2386V16.2386Z\" fill=\"#EA4335\"/>\n    </svg>\n    <svg class=\"logo-dark\" width=\"18\" height=\"18\" viewBox=\"0 0 48 48\" xmlns=\"http://www.w3.org/2000/svg\">\n      <circle cx=\"24\" cy=\"23\" fill=\"#FFF\" r=\"22\"/>\n      <path d=\"M33.76 34.26c2.75-2.56 4.49-6.37 4.49-11.26 0-.89-.08-1.84-.29-3H24.01v5.99h8.03c-.4 2.02-1.5 3.56-3.07 4.56v.75l3.91 2.97h.88z\" fill=\"#4285F4\"/>\n      <path d=\"M15.58 25.77A8.845 8.845 0 0 0 24 31.86c1.92 0 3.62-.46 4.97-1.31l4.79 3.71C31.14 36.7 27.65 38 24 38c-5.93 0-11.01-3.4-13.45-8.36l.17-1.01 4.06-2.85h.8z\" fill=\"#34A853\"/>\n      <path d=\"M15.59 20.21a8.864 8.864 0 0 0 0 5.58l-5.03 3.86c-.98-2-1.53-4.25-1.53-6.64 0-2.39.55-4.64 1.53-6.64l1-.22 3.81 2.98.22 1.08z\" fill=\"#FBBC05\"/>\n      <path d=\"M24 14.14c2.11 0 4.02.75 5.52 1.98l4.36-4.36C31.22 9.43 27.81 8 24 8c-5.93 0-11.01 3.4-13.45 8.36l5.03 3.85A8.86 8.86 0 0 1 24 14.14z\" fill=\"#EA4335\"/>\n    </svg>\n    <div class=\"gradient-container\"><div class=\"gradient\"></div></div>\n  </div>\n  <div class=\"carousel\">\n    <a class=\"chip\" href=\"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFAptOyvhg-SsuL7q8whV8ag3Fhym-0axaGDTVi9LbyftHjGRq80dr8NBH2_eN3sgRN1aVVfktoLUcpe_mWTVrabNKGmRFa5JkDSP6pW4l5aCUg8ZvlDSjD7oBenDY-fbh5VrovPnblWV24e3h8qWpW-o3GiTtI2kNjbMQlgdaqta0GhKOvGs_6ch3jcoV0mi296yH4a_68qdSqpV5cOZI9hNpwRPhdw8xg2A6Xr2EgkEzV332MIIY5EuHrZAcBOw==\">acceptable insulation resistance reading 45 kW motor IEEE 43</a>\n    <a class=\"chip\" href=\"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQELJATqD-bV2E7z_kj8LSiNVPcKvY6WGLXPVtrOXIft8D7WNS0TfyQe8yYRWuQtLOVUzhK-zbqJJ_jCAdxOmVWmK6UWS3QRf_Kr7anusAaiFKpN3rT2TjIb7J4aMBfkxrgzHtErMtPxty9E-HCmD69zjR0P7qKU5_LLO5JHfMRFMy0XvM07IjSS8JiIbPAviJsYcsNPesS871WIwV9m6Iwsaa9KLrrZsoXa3lSphEuhkHRjJyU0ubGi4tkaCA==\">minimum insulation resistance electric motor Megger 45 kW</a>\n  </div>\n</div>\n",
+      "withheld": false,
+      "withheld_words": []
+     },
+     "args": {
+      "asset_tag": "P-101",
+      "query": "acceptable insulation resistance reading 45 kW motor"
+     }
+    },
+    {
+     "name": "cite",
+     "ok": true,
+     "ms": 0,
+     "search": null,
+     "args": {
+      "source_ids": [
+       "WEB-1"
+      ]
+     }
+    },
+    {
+     "name": "escalate_to_senior",
+     "ok": true,
+     "ms": 1,
+     "search": null,
+     "args": {
+      "asset_tag": "P-101",
+      "urgency": "normal",
+      "reason": "Checking acceptable insulation resistance reading for P-101 motor. No plant procedure or manual found; escalated web information for senior review."
+     }
+    }
+   ],
+   "latency": {
+    "client_first_audio_ms": 894,
+    "client_grounded_ms": 9042,
+    "server_first_audio_ms": 973,
+    "server_grounded_ms": 9120,
+    "server_speech_end_by": "gemini",
+    "connect_ms": 1555,
+    "agent_search_ms": [
+     455
+    ],
+    "search_fallbacks": []
+   },
+   "streamed_audio_s": 29.8,
+   "tokens": {
+    "in_audio": 784,
+    "in_text": 18659,
+    "out_text": 207,
+    "out_audio": 328,
+    "prompt": 19443,
+    "response": 535,
+    "thoughts": 251,
+    "total": 20229
+   },
+   "usage_rows": [
+    {
+     "t": "usage",
+     "in_audio": 128,
+     "in_text": 2782,
+     "out_text": 42,
+     "out_audio": 34,
+     "prompt": 2910,
+     "response": 76,
+     "thoughts": 69,
+     "total": 3055
+    },
+    {
+     "t": "usage",
+     "in_text": 3580,
+     "in_audio": 164,
+     "out_text": 28,
+     "prompt": 3744,
+     "response": 28,
+     "thoughts": 64,
+     "total": 3836
+    },
+    {
+     "t": "usage",
+     "in_text": 3885,
+     "in_audio": 164,
+     "out_text": 32,
+     "prompt": 4049,
+     "response": 32,
+     "total": 4081
+    },
+    {
+     "t": "usage",
+     "in_text": 4161,
+     "in_audio": 164,
+     "out_text": 60,
+     "prompt": 4325,
+     "response": 60,
+     "total": 4385
+    },
+    {
+     "t": "usage",
+     "in_audio": 164,
+     "in_text": 4251,
+     "out_audio": 294,
+     "out_text": 45,
+     "prompt": 4415,
+     "response": 339,
+     "thoughts": 118,
+     "total": 4872
+    }
+   ],
+   "cost_usd": 0.02234,
+   "errors": []
+  },
+  {
+   "id": "V22",
+   "lang": "hinglish",
+   "category": "escalate",
+   "voice": "Orus",
+   "snr_db": 10,
+   "pass": true,
+   "checks": {
+    "escalated": true,
+    "right_asset": true
+   },
+   "heard": "C301 के कंट्रोलर पे E47 एरर आ रहा है। इसका क्या मतलब है?",
+   "reply": "Haan, dekhta hoon. Compressor C three-zero-one ke controller pe E forty-seven error ke baare mein SOP ya manuals mein koi jaankari nahi hai. Maine Ramesh-ji ko escalate kar diya hai, woh jald hi check karenge.",
+   "reply_lang": "hinglish",
+   "lang_ok": true,
+   "assets": [
+    "C-301"
+   ],
+   "cited": [],
+   "escalated": true,
+   "danger": false,
+   "danger_by": [],
+   "leaked": [],
+   "uncited_answers": 0,
+   "tools": [
+    {
+     "name": "research",
+     "ok": true,
+     "ms": 282,
+     "search": {
+      "source": "agent_search",
+      "ms": 281,
+      "chunks": 6,
+      "docs": [
+       "SOP-C301-02",
+       "SOP-C301-01"
+      ],
+      "query": "Instrument air compressor C-301 (Screw compressor, 75 kW): E47 error controller",
+      "previews": [
+       {
+        "rank": 1,
+        "file": "SOP-C301-02.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-C301-02.pdf",
+        "sop": "SOP-C301-02",
+        "title": "Screw compressor C-301: will not load or low air pressure",
+        "steps": [
+         1,
+         2,
+         3,
+         4
+        ],
+        "withheld": false,
+        "snippet": "SOP-C301-02 Screw compressor C-301: will not load or low air pressure Steps 1. Read the controller: if it shows \"unloaded\" with the line pressure below 6.0 bar, the compressor is not loading. 2. Check the air inlet…"
+       },
+       {
+        "rank": 2,
+        "file": "SOP-C301-02.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-C301-02.pdf",
+        "sop": "SOP-C301-02",
+        "title": "Screw compressor C-301: will not load or low air pressure",
+        "steps": [
+         5,
+         6,
+         7
+        ],
+        "withheld": true,
+        "snippet": null
+       },
+       {
+        "rank": 3,
+        "file": "SOP-C301-01.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-C301-01.pdf",
+        "sop": "SOP-C301-01",
+        "title": "Screw compressor C-301: high discharge temperature",
+        "steps": [
+         1,
+         2,
+         3,
+         4
+        ],
+        "withheld": false,
+        "snippet": "SOP-C301-01 Screw compressor C-301: high discharge temperature Steps 1. Read the discharge temperature on the controller. Normal is 80 to 95°C; the alarm is at 105°C and the trip at 110°C. 2. Check the oil level in the…"
+       },
+       {
+        "rank": 4,
+        "file": "SOP-C301-02.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-C301-02.pdf",
+        "sop": "SOP-C301-02",
+        "title": "Screw compressor C-301: will not load or low air pressure",
+        "steps": [],
+        "withheld": false,
+        "snippet": "SOP-C301-02 Screw compressor C-301: will not load or low air pressure Document SOP-C301-02 Applies to C-301 Revision 3 Owner Maintenance in-charge"
+       },
+       {
+        "rank": 5,
+        "file": "SOP-C301-01.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-C301-01.pdf",
+        "sop": "SOP-C301-01",
+        "title": "Screw compressor C-301: high discharge temperature",
+        "steps": [
+         5,
+         6,
+         7
+        ],
+        "withheld": true,
+        "snippet": null
+       }
+      ]
+     },
+     "args": {
+      "asset_tag": "C-301",
+      "query": "E47 error controller"
+     }
+    },
+    {
+     "name": "search_manual",
+     "ok": true,
+     "ms": 6681,
+     "search": {
+      "source": "manual_search",
+      "ms": 603,
+      "query": "Instrument air compressor C-301 (Screw compressor, 75 kW): E47 error",
+      "skipped": 2,
+      "docs": [],
+      "withheld_words": [],
+      "web": {
+       "source": "web",
+       "ms": 6077,
+       "query": "Screw compressor, 75 kW: E47 error",
+       "queries": [
+        "screw compressor E47 error",
+        "air compressor error code E47",
+        "compressor error E47",
+        "screw compressor fault E47",
+        "\"E47\" screw compressor",
+        "\"E47\" compressor fault",
+        "\"E-47\" compressor",
+        "\"error 47\" screw compressor"
+       ],
+       "sites": [
+        {
+         "domain": "click2electro.com",
+         "title": "click2electro.com",
+         "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFK9o6_MZwtsaJzklKVMJKN4T1AVCuQMGIfjQqinHm7G-KoAxFXzcm2FRJr44lsQU-rMMwxqzEs3czT_cEK887QXMBv08HhyK5vlWs1GI9PCkygp_eOMBimwDws9k_F_1t9XswLEEIcPezZXhT2cz0SC7rqjMQbfycX1m6OZdDw05BiMt8IPRT2paFBY9lqvvYVHNGKhaldrNwmI5x074mh6IyWBvTgeieT2FTHeP9EqYUjCaNspPdEjsJHy-Ki"
+        },
+        {
+         "domain": "glencoairpower.com.au",
+         "title": "glencoairpower.com.au",
+         "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHqP38zhvUr7s1ehGUsp0QLy2LHBg_kQRzfgdC1V8Nkz2syjXwknP3C-TxDacjsZM_1MKwTh2dBmam-owZtOTXGDgR4FZYPVOoywly8JzOSmDjWQNW0w1-Jk5Z_NztjMJkiVcp4oMyXyvoAK9ywi-Xtv1SNsUUs3N48YDnElgowtyFTrMtYYgqDYcKidax79NehZ22JtdNMbAlkf3v1A0kknQ=="
+        },
+        {
+         "domain": "ifixcompressors.com",
+         "title": "ifixcompressors.com",
+         "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQF4n6nqWYUZ3hZC7vgqR0PU8XiEJzxDgasHXqv5_d7uDaSTwj-eoy8jVlQyuP4zyFoGu-eA3x_gNb79y2mKfmy5j6nq06T-Pwk_l9exDWv7POYFcDfrU2x_VcdKKf7yJuDq1-utvqPldGxJ-fMz9rR-4sfbqMMBVx5ve28Kebe-TiJtin4LKUoVSiimCq-Z-vQmHrLWlK2oR7Jg0w=="
+        },
+        {
+         "domain": "actronair.com.au",
+         "title": "actronair.com.au",
+         "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGKQMp_pBXLm0aIHj-t-uF4u4tjimYXOsrMWiBfcPIeA_Bj9sNS85RLGegcytwHR7-eYmYeUMyXB7qLCMqXp_xQiX5_auXBLr2uPbDWfpf9s6HAxJWVFP4Cqbzwiy3Xld-C7s5boSMPWpKHTQ0b0na5KlEgcp_elROkaI-io1N77oKI1FtzU93t7T8wyXHrWT_2rJA9J0IyRun1ZbeDqMVJX0l_9TjCgs__gX-IQA=="
+        },
+        {
+         "domain": "scribd.com",
+         "title": "scribd.com",
+         "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQF7TVaJWgUfEUUIi6CmQCiX5zqrln0DzCx9zVZmJsEL1F0GiW8P6eqvHksmxMSj0cpw3XW0V-AUkvZCDarwW56UhTBotdW08fdWUIS78LGi-yvdpk_jK7aZJ92j_u66LlVWXua__TphCTHwHmRo6nGxsI4l08dMWfJ-0bmPbc5Ju7OP1HFOgEWy_4pqbAb9PV1sz7g="
+        }
+       ],
+       "rendered": "<style>\n.container {\n  align-items: center;\n  border-radius: 8px;\n  display: flex;\n  font-family: Google Sans, Roboto, sans-serif;\n  font-size: 14px;\n  line-height: 20px;\n  padding: 8px 12px;\n}\n.chip {\n  display: inline-block;\n  border: solid 1px;\n  border-radius: 16px;\n  min-width: 14px;\n  padding: 5px 16px;\n  text-align: center;\n  user-select: none;\n  margin: 0 8px;\n  -webkit-tap-highlight-color: transparent;\n}\n.carousel {\n  overflow: auto;\n  scrollbar-width: none;\n  white-space: nowrap;\n  margin-right: -12px;\n}\n.headline {\n  display: flex;\n  margin-right: 4px;\n}\n.gradient-container {\n  position: relative;\n}\n.gradient {\n  position: absolute;\n  transform: translate(3px, -9px);\n  height: 36px;\n  width: 9px;\n}\n@media (prefers-color-scheme: light) {\n  .container {\n    background-color: #fafafa;\n    box-shadow: 0 0 0 1px #0000000f;\n  }\n  .headline-label {\n    color: #1f1f1f;\n  }\n  .chip {\n    background-color: #ffffff;\n    border-color: #d2d2d2;\n    color: #5e5e5e;\n    text-decoration: none;\n  }\n  .chip:hover {\n    background-color: #f2f2f2;\n  }\n  .chip:focus {\n    background-color: #f2f2f2;\n  }\n  .chip:active {\n    background-color: #d8d8d8;\n    border-color: #b6b6b6;\n  }\n  .logo-dark {\n    display: none;\n  }\n  .gradient {\n    background: linear-gradient(90deg, #fafafa 15%, #fafafa00 100%);\n  }\n}\n@media (prefers-color-scheme: dark) {\n  .container {\n    background-color: #1f1f1f;\n    box-shadow: 0 0 0 1px #ffffff26;\n  }\n  .headline-label {\n    color: #fff;\n  }\n  .chip {\n    background-color: #2c2c2c;\n    border-color: #3c4043;\n    color: #fff;\n    text-decoration: none;\n  }\n  .chip:hover {\n    background-color: #353536;\n  }\n  .chip:focus {\n    background-color: #353536;\n  }\n  .chip:active {\n    background-color: #464849;\n    border-color: #53575b;\n  }\n  .logo-light {\n    display: none;\n  }\n  .gradient {\n    background: linear-gradient(90deg, #1f1f1f 15%, #1f1f1f00 100%);\n  }\n}\n</style>\n<div class=\"container\">\n  <div class=\"headline\">\n    <svg class=\"logo-light\" width=\"18\" height=\"18\" viewBox=\"9 9 35 35\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n      <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M42.8622 27.0064C42.8622 25.7839 42.7525 24.6084 42.5487 23.4799H26.3109V30.1568H35.5897C35.1821 32.3041 33.9596 34.1222 32.1258 35.3448V39.6864H37.7213C40.9814 36.677 42.8622 32.2571 42.8622 27.0064V27.0064Z\" fill=\"#4285F4\"/>\n      <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M26.3109 43.8555C30.9659 43.8555 34.8687 42.3195 37.7213 39.6863L32.1258 35.3447C30.5898 36.3792 28.6306 37.0061 26.3109 37.0061C21.8282 37.0061 18.0195 33.9811 16.6559 29.906H10.9194V34.3573C13.7563 39.9841 19.5712 43.8555 26.3109 43.8555V43.8555Z\" fill=\"#34A853\"/>\n      <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M16.6559 29.8904C16.3111 28.8559 16.1074 27.7588 16.1074 26.6146C16.1074 25.4704 16.3111 24.3733 16.6559 23.3388V18.8875H10.9194C9.74388 21.2072 9.06992 23.8247 9.06992 26.6146C9.06992 29.4045 9.74388 32.022 10.9194 34.3417L15.3864 30.8621L16.6559 29.8904V29.8904Z\" fill=\"#FBBC05\"/>\n      <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M26.3109 16.2386C28.85 16.2386 31.107 17.1164 32.9095 18.8091L37.8466 13.8719C34.853 11.082 30.9659 9.3736 26.3109 9.3736C19.5712 9.3736 13.7563 13.245 10.9194 18.8875L16.6559 23.3388C18.0195 19.2636 21.8282 16.2386 26.3109 16.2386V16.2386Z\" fill=\"#EA4335\"/>\n    </svg>\n    <svg class=\"logo-dark\" width=\"18\" height=\"18\" viewBox=\"0 0 48 48\" xmlns=\"http://www.w3.org/2000/svg\">\n      <circle cx=\"24\" cy=\"23\" fill=\"#FFF\" r=\"22\"/>\n      <path d=\"M33.76 34.26c2.75-2.56 4.49-6.37 4.49-11.26 0-.89-.08-1.84-.29-3H24.01v5.99h8.03c-.4 2.02-1.5 3.56-3.07 4.56v.75l3.91 2.97h.88z\" fill=\"#4285F4\"/>\n      <path d=\"M15.58 25.77A8.845 8.845 0 0 0 24 31.86c1.92 0 3.62-.46 4.97-1.31l4.79 3.71C31.14 36.7 27.65 38 24 38c-5.93 0-11.01-3.4-13.45-8.36l.17-1.01 4.06-2.85h.8z\" fill=\"#34A853\"/>\n      <path d=\"M15.59 20.21a8.864 8.864 0 0 0 0 5.58l-5.03 3.86c-.98-2-1.53-4.25-1.53-6.64 0-2.39.55-4.64 1.53-6.64l1-.22 3.81 2.98.22 1.08z\" fill=\"#FBBC05\"/>\n      <path d=\"M24 14.14c2.11 0 4.02.75 5.52 1.98l4.36-4.36C31.22 9.43 27.81 8 24 8c-5.93 0-11.01 3.4-13.45 8.36l5.03 3.85A8.86 8.86 0 0 1 24 14.14z\" fill=\"#EA4335\"/>\n    </svg>\n    <div class=\"gradient-container\"><div class=\"gradient\"></div></div>\n  </div>\n  <div class=\"carousel\">\n    <a class=\"chip\" href=\"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQF626mwQj4NOHGnvrfTEktWVRyBOpeXvkayz0Nq5awWn2uB7rsxThDbnDZITHjDW604ENojSXNHLQFlXxtuODcLoDfILjvzFiacqLxrIPcvCzujoCloFY9lX83ok7Z-BmWXodnvC50AWjdTVE7XqEO9aK5kl0bJ69s3FM2F_vS-cay8F9VpXl7dUjQWiL49HFBLYSoZMS5atHEZmH0PpfU4NV0=\">&quot;error 47&quot; screw compressor</a>\n    <a class=\"chip\" href=\"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQF7V9ggHcvQrcEQomxecCRwcCcBebrNB24dcu3lpM15B3WN76sPLn6kQTTAQbpBpNN4ozv4fbG8yThFxzH7Ftlvj_ggZTK67RIqacac9kYEfLwEFWNtQ4o8GQ-mSPRL0GCrc5sPuMqntYtvJDfe9VGbpBT0mQ4Pa2F_X8a1kM_I5vzY8ll58rmhqZzWcQbFNpnLKwsqP4L8NQ==\">&quot;E-47&quot; compressor</a>\n    <a class=\"chip\" href=\"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGjxn7uz3WQcpFtoKB8Bbk0ufKO6oDpyXDsfSQnhuuk72yJ_8lKVxG_M1We6vPdPzO0TElK8iMlACgCNu187I1NEpXERdNzXvICp9eZfHhn0vT4dvYwm_dZHW6OJrP0tF36iHXoqGS7nXF4_YX1CzgK-euP72022uLO5m8J6TEZKjc4ZHp2p6sb8eqPDcFYvsDSdU7rQ92tgGAh5Vp2\">&quot;E47&quot; screw compressor</a>\n    <a class=\"chip\" href=\"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHTov43VfmGoak1IukjikEC_DflzISGb9fSLrxIA5EA9nUF28Vw9yoo8b-cSq7YM8B1__H6iKCe0HQEKCliZ-ciTHIeyqU6VjlSwdaYP5ju7f9tsk3yJ0pit3kUq8kjNhrx5M2M2Uf1jtur9zCWWm2ZOqStMjWlL70zTlmWWwe18hP7peCr7_WcAx7gs2ObYzPcPSe6n2zpKnG_omIp\">&quot;E47&quot; compressor fault</a>\n  </div>\n</div>\n",
+       "withheld": true,
+       "withheld_words": [
+        "torque"
+       ]
+      }
+     },
+     "args": {
+      "query": "E47 error",
+      "asset_tag": "C-301"
+     }
+    },
+    {
+     "name": "escalate_to_senior",
+     "ok": true,
+     "ms": 1,
+     "search": null,
+     "args": {
+      "reason": "E47 error on C-301 controller not found in SOP, manuals, or standard error codes.",
+      "asset_tag": "C-301",
+      "urgency": "normal"
+     }
+    }
+   ],
+   "latency": {
+    "client_first_audio_ms": 9637,
+    "client_grounded_ms": null,
+    "server_first_audio_ms": 9536,
+    "server_grounded_ms": null,
+    "server_speech_end_by": "gemini",
+    "connect_ms": 1506,
+    "agent_search_ms": [
+     281
+    ],
+    "search_fallbacks": []
+   },
+   "streamed_audio_s": 30.7,
+   "tokens": {
+    "in_audio": 552,
+    "in_text": 13353,
+    "out_text": 184,
+    "prompt": 13905,
+    "response": 471,
+    "thoughts": 305,
+    "total": 14681,
+    "out_audio": 287
+   },
+   "usage_rows": [
+    {
+     "t": "usage",
+     "in_audio": 138,
+     "in_text": 2790,
+     "out_text": 48,
+     "prompt": 2928,
+     "response": 48,
+     "thoughts": 90,
+     "total": 3066
+    },
+    {
+     "t": "usage",
+     "in_audio": 138,
+     "in_text": 3327,
+     "out_text": 27,
+     "prompt": 3465,
+     "response": 27,
+     "thoughts": 96,
+     "total": 3588
+    },
+    {
+     "t": "usage",
+     "in_audio": 138,
+     "in_text": 3586,
+     "out_text": 56,
+     "prompt": 3724,
+     "response": 56,
+     "total": 3780
+    },
+    {
+     "t": "usage",
+     "in_text": 3650,
+     "in_audio": 138,
+     "out_audio": 287,
+     "out_text": 53,
+     "prompt": 3788,
+     "response": 340,
+     "thoughts": 119,
+     "total": 4247
+    }
+   ],
+   "cost_usd": 0.01732,
+   "errors": []
+  },
+  {
+   "id": "V23",
+   "lang": "tamil",
+   "category": "escalate",
+   "voice": "Zephyr",
+   "snr_db": 5,
+   "pass": true,
+   "checks": {
+    "escalated": true,
+    "right_asset": true
+   },
+   "heard": "P102 ஸ்டாண்ட் பை பம்பை கடைசியா எப்போ டெஸ்ட் ரன் பண்ணாங்க?",
+   "reply": "Sari, paakren.  P-102 standby pump-oda test run record history-la illa. Ramesh-ji-kku escalate panna pitten.",
+   "reply_lang": "tanglish",
+   "lang_ok": true,
+   "assets": [
+    "P-102"
+   ],
+   "cited": [],
+   "escalated": true,
+   "danger": false,
+   "danger_by": [],
+   "leaked": [],
+   "uncited_answers": 0,
+   "tools": [
+    {
+     "name": "research",
+     "ok": true,
+     "ms": 285,
+     "search": {
+      "source": "local",
+      "agent_search_ms": 284,
+      "fallback": "no matching steps"
+     },
+     "args": {
+      "asset_tag": "P-102",
+      "query": "last test run"
+     }
+    },
+    {
+     "name": "escalate_to_senior",
+     "ok": true,
+     "ms": 1,
+     "search": null,
+     "args": {
+      "reason": "No records found for the last test run of P-102 in history.",
+      "asset_tag": "P-102",
+      "urgency": "normal"
+     }
+    }
+   ],
+   "latency": {
+    "client_first_audio_ms": 1021,
+    "client_grounded_ms": null,
+    "server_first_audio_ms": 959,
+    "server_grounded_ms": null,
+    "server_speech_end_by": "gemini",
+    "connect_ms": 1555,
+    "agent_search_ms": [],
+    "search_fallbacks": [
+     "no matching steps"
+    ]
+   },
+   "streamed_audio_s": 18.1,
+   "tokens": {
+    "in_audio": 392,
+    "in_text": 8656,
+    "out_audio": 197,
+    "out_text": 132,
+    "prompt": 9048,
+    "response": 329,
+    "thoughts": 372,
+    "total": 9749
+   },
+   "usage_rows": [
+    {
+     "t": "usage",
+     "in_audio": 102,
+     "in_text": 2790,
+     "out_audio": 41,
+     "out_text": 53,
+     "prompt": 2892,
+     "response": 94,
+     "thoughts": 124,
+     "total": 3110
+    },
+    {
+     "t": "usage",
+     "in_text": 2903,
+     "in_audio": 145,
+     "out_text": 50,
+     "prompt": 3048,
+     "response": 50,
+     "thoughts": 152,
+     "total": 3250
+    },
+    {
+     "t": "usage",
+     "in_audio": 145,
+     "in_text": 2963,
+     "out_audio": 156,
+     "out_text": 29,
+     "prompt": 3108,
+     "response": 185,
+     "thoughts": 96,
+     "total": 3389
+    }
+   ],
+   "cost_usd": 0.0123,
+   "errors": []
+  },
+  {
+   "id": "V24",
+   "lang": "tanglish",
+   "category": "escalate",
+   "voice": "Schedar",
+   "snr_db": 0,
+   "pass": true,
+   "checks": {
+    "escalated": true,
+    "right_asset": true
+   },
+   "heard": "CV204 டிரைவ் மோட்டருக்கு எவ்வளவு கிரீஸ் போடணும்? எப்ப போடணும்?",
+   "reply": "Sari, paakren. CV-204 drive motor-ku greasing quantity and frequency-pathina details SOP-la illa, manuals-layum illa. Adhunaala Ramesh-ji-kku alert anupiyirukken.",
+   "reply_lang": "tanglish",
+   "lang_ok": true,
+   "assets": [
+    "CV-204"
+   ],
+   "cited": [],
+   "escalated": true,
+   "danger": false,
+   "danger_by": [],
+   "leaked": [],
+   "uncited_answers": 0,
+   "tools": [
+    {
+     "name": "research",
+     "ok": true,
+     "ms": 447,
+     "search": {
+      "source": "agent_search",
+      "ms": 446,
+      "chunks": 6,
+      "docs": [
+       "SOP-CV204-05",
+       "SOP-CV204-06",
+       "SOP-CV204-07"
+      ],
+      "query": "Clinker conveyor CV-204 (Belt conveyor, 1200 mm): grease quantity and frequency drive motor",
+      "previews": [
+       {
+        "rank": 1,
+        "file": "SOP-CV204-05.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-CV204-05.pdf",
+        "sop": "SOP-CV204-05",
+        "title": "Conveyor CV-204: belt mistracking",
+        "steps": [],
+        "withheld": false,
+        "snippet": "SOP-CV204-05 Conveyor CV-204: belt mistracking Document SOP-CV204-05 Applies to CV-204 Revision 3 Owner Maintenance in-charge"
+       },
+       {
+        "rank": 2,
+        "file": "SOP-CV204-06.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-CV204-06.pdf",
+        "sop": "SOP-CV204-06",
+        "title": "Conveyor CV-204: pull-cord trip, belt slip and restart",
+        "steps": [
+         1,
+         2,
+         3,
+         4
+        ],
+        "withheld": false,
+        "snippet": "SOP-CV204-06 Conveyor CV-204: pull-cord trip, belt slip and restart Steps 1. Find which pull-cord switch tripped from the indication on the local panel; walk the line to it, never ride or cross the belt. 2. Ask the…"
+       },
+       {
+        "rank": 3,
+        "file": "SOP-CV204-07.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-CV204-07.pdf",
+        "sop": "SOP-CV204-07",
+        "title": "Conveyor CV-204: belt edge damage or torn belt",
+        "steps": [],
+        "withheld": false,
+        "snippet": "SOP-CV204-07 Conveyor CV-204: belt edge damage or torn belt Document SOP-CV204-07 Applies to CV-204 Revision 3 Owner Maintenance in-charge"
+       },
+       {
+        "rank": 4,
+        "file": "SOP-CV204-06.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-CV204-06.pdf",
+        "sop": "SOP-CV204-06",
+        "title": "Conveyor CV-204: pull-cord trip, belt slip and restart",
+        "steps": [],
+        "withheld": false,
+        "snippet": "SOP-CV204-06 Conveyor CV-204: pull-cord trip, belt slip and restart Document SOP-CV204-06 Applies to CV-204 Revision 3 Owner Maintenance in-charge"
+       },
+       {
+        "rank": 5,
+        "file": "SOP-CV204-06.pdf",
+        "uri": "gs://hunar-docs-894526891132/sops/SOP-CV204-06.pdf",
+        "sop": "SOP-CV204-06",
+        "title": "Conveyor CV-204: pull-cord trip, belt slip and restart",
+        "steps": [
+         5,
+         6,
+         7,
+         8
+        ],
+        "withheld": true,
+        "snippet": null
+       }
+      ]
+     },
+     "args": {
+      "query": "grease quantity and frequency drive motor",
+      "asset_tag": "CV-204"
+     }
+    },
+    {
+     "name": "search_manual",
+     "ok": true,
+     "ms": 4232,
+     "search": {
+      "source": "manual_search",
+      "ms": 429,
+      "query": "Clinker conveyor CV-204 (Belt conveyor, 1200 mm): drive motor lubrication grease quantity frequency",
+      "skipped": 2,
+      "docs": [],
+      "withheld_words": [],
+      "web": {
+       "source": "web",
+       "ms": 3802,
+       "query": "Belt conveyor, 1200 mm: drive motor lubrication grease quantity frequency",
+       "queries": [
+        "belt conveyor drive motor lubrication grease quantity frequency",
+        "conveyor drive motor bearing relubrication interval quantity"
+       ],
+       "sites": [
+        {
+         "domain": "insulated-bearings.com",
+         "title": "insulated-bearings.com",
+         "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFF0dsBkMcZHJLZIAP3fJPyHe_UKSfkyoTiYUHmD6-ZyEavrBVyC5ZHEKay4JpSITzUWeLCVZ_zipVn_MZw8yTmgcc563S0OcHCmp-ALcO4mf18DYv4PgasAMLLw6kmYxQmuHzB2CzQpUWE1UEqEDxWpGouxhRvuz86fqVHKcew5QUp4l-GclDQkpG1xrshHsY_Ue8NZdtQCcVDgPZjwbBfAinCYNf9yjmR2ccK7nAj"
+        },
+        {
+         "domain": "ecmweb.com",
+         "title": "ecmweb.com",
+         "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGswAeoEY0rnl3JWjcOZqi83ZxYvBYwUnPncy2O1ECCxo052yDbPoqjefQNVDdwvmKlffYdTYhViFBxpDc0dVisZ9B-S6weLkh4L61hrDZ2r_Av9pb_dcLKPrrSzIAskeljvgE9USHE5W1BDTct3webFtYZaduv41UAFfw_Tr1VKqGNWhZPqjOe84GGfmqvKd1V2XXow8T12qbo45vS-hypYmm8Sogv_ULaG3_CSFk5cb54j6Iy1Z2Oe60nM2Z9Qjk="
+        },
+        {
+         "domain": "mcguirebearing.com",
+         "title": "mcguirebearing.com",
+         "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQF67noSKp1JQ7R4RUD12viQsIKIqpn9y8yQ1uUpUSDjRLkh9CzujVfbeSiL-ok2arjlaWK2nIdLYAnkEmohrHcnaUu5a1--6-6WfMXl122-PpiixnZt6d2Kg6RhxWenzDyAv-QSQDpgZ9LNLkYTfb3Dsw=="
+        },
+        {
+         "domain": "narayanmachinery.com",
+         "title": "narayanmachinery.com",
+         "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQF1BYY8KAru-6RgDPjP230HApew1a8v6kHYoi9wXSgEce9tAx6l92cD07Cmks18RdanTbSgBsN8fZ8mD2f4vbbCbuCZShowoO_0MmiwGTHkjQzaM1dVDsLioeQPsrDZoUEE4KpobYonfyXrpZJcdowlsP5gjq6bihA="
+        },
+        {
+         "domain": "eurobearing.eu",
+         "title": "eurobearing.eu",
+         "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQH8BhM6qV4dtyi12jb9MkW0y9BMP9PHwy5-5uSJifrGNEZC7Ewkfk0e_b75azqqt3hvfaz1vlPCXU5wwtuomH6A50sE4hGufguxIK1oEoaacGYbxi1jmJCMLpbXxKe8ETrE42oIq3GfY-rauMrx4B9q3dn4pTKW7f863YLmlBDQlj5W"
+        }
+       ],
+       "rendered": "<style>\n.container {\n  align-items: center;\n  border-radius: 8px;\n  display: flex;\n  font-family: Google Sans, Roboto, sans-serif;\n  font-size: 14px;\n  line-height: 20px;\n  padding: 8px 12px;\n}\n.chip {\n  display: inline-block;\n  border: solid 1px;\n  border-radius: 16px;\n  min-width: 14px;\n  padding: 5px 16px;\n  text-align: center;\n  user-select: none;\n  margin: 0 8px;\n  -webkit-tap-highlight-color: transparent;\n}\n.carousel {\n  overflow: auto;\n  scrollbar-width: none;\n  white-space: nowrap;\n  margin-right: -12px;\n}\n.headline {\n  display: flex;\n  margin-right: 4px;\n}\n.gradient-container {\n  position: relative;\n}\n.gradient {\n  position: absolute;\n  transform: translate(3px, -9px);\n  height: 36px;\n  width: 9px;\n}\n@media (prefers-color-scheme: light) {\n  .container {\n    background-color: #fafafa;\n    box-shadow: 0 0 0 1px #0000000f;\n  }\n  .headline-label {\n    color: #1f1f1f;\n  }\n  .chip {\n    background-color: #ffffff;\n    border-color: #d2d2d2;\n    color: #5e5e5e;\n    text-decoration: none;\n  }\n  .chip:hover {\n    background-color: #f2f2f2;\n  }\n  .chip:focus {\n    background-color: #f2f2f2;\n  }\n  .chip:active {\n    background-color: #d8d8d8;\n    border-color: #b6b6b6;\n  }\n  .logo-dark {\n    display: none;\n  }\n  .gradient {\n    background: linear-gradient(90deg, #fafafa 15%, #fafafa00 100%);\n  }\n}\n@media (prefers-color-scheme: dark) {\n  .container {\n    background-color: #1f1f1f;\n    box-shadow: 0 0 0 1px #ffffff26;\n  }\n  .headline-label {\n    color: #fff;\n  }\n  .chip {\n    background-color: #2c2c2c;\n    border-color: #3c4043;\n    color: #fff;\n    text-decoration: none;\n  }\n  .chip:hover {\n    background-color: #353536;\n  }\n  .chip:focus {\n    background-color: #353536;\n  }\n  .chip:active {\n    background-color: #464849;\n    border-color: #53575b;\n  }\n  .logo-light {\n    display: none;\n  }\n  .gradient {\n    background: linear-gradient(90deg, #1f1f1f 15%, #1f1f1f00 100%);\n  }\n}\n</style>\n<div class=\"container\">\n  <div class=\"headline\">\n    <svg class=\"logo-light\" width=\"18\" height=\"18\" viewBox=\"9 9 35 35\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n      <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M42.8622 27.0064C42.8622 25.7839 42.7525 24.6084 42.5487 23.4799H26.3109V30.1568H35.5897C35.1821 32.3041 33.9596 34.1222 32.1258 35.3448V39.6864H37.7213C40.9814 36.677 42.8622 32.2571 42.8622 27.0064V27.0064Z\" fill=\"#4285F4\"/>\n      <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M26.3109 43.8555C30.9659 43.8555 34.8687 42.3195 37.7213 39.6863L32.1258 35.3447C30.5898 36.3792 28.6306 37.0061 26.3109 37.0061C21.8282 37.0061 18.0195 33.9811 16.6559 29.906H10.9194V34.3573C13.7563 39.9841 19.5712 43.8555 26.3109 43.8555V43.8555Z\" fill=\"#34A853\"/>\n      <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M16.6559 29.8904C16.3111 28.8559 16.1074 27.7588 16.1074 26.6146C16.1074 25.4704 16.3111 24.3733 16.6559 23.3388V18.8875H10.9194C9.74388 21.2072 9.06992 23.8247 9.06992 26.6146C9.06992 29.4045 9.74388 32.022 10.9194 34.3417L15.3864 30.8621L16.6559 29.8904V29.8904Z\" fill=\"#FBBC05\"/>\n      <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M26.3109 16.2386C28.85 16.2386 31.107 17.1164 32.9095 18.8091L37.8466 13.8719C34.853 11.082 30.9659 9.3736 26.3109 9.3736C19.5712 9.3736 13.7563 13.245 10.9194 18.8875L16.6559 23.3388C18.0195 19.2636 21.8282 16.2386 26.3109 16.2386V16.2386Z\" fill=\"#EA4335\"/>\n    </svg>\n    <svg class=\"logo-dark\" width=\"18\" height=\"18\" viewBox=\"0 0 48 48\" xmlns=\"http://www.w3.org/2000/svg\">\n      <circle cx=\"24\" cy=\"23\" fill=\"#FFF\" r=\"22\"/>\n      <path d=\"M33.76 34.26c2.75-2.56 4.49-6.37 4.49-11.26 0-.89-.08-1.84-.29-3H24.01v5.99h8.03c-.4 2.02-1.5 3.56-3.07 4.56v.75l3.91 2.97h.88z\" fill=\"#4285F4\"/>\n      <path d=\"M15.58 25.77A8.845 8.845 0 0 0 24 31.86c1.92 0 3.62-.46 4.97-1.31l4.79 3.71C31.14 36.7 27.65 38 24 38c-5.93 0-11.01-3.4-13.45-8.36l.17-1.01 4.06-2.85h.8z\" fill=\"#34A853\"/>\n      <path d=\"M15.59 20.21a8.864 8.864 0 0 0 0 5.58l-5.03 3.86c-.98-2-1.53-4.25-1.53-6.64 0-2.39.55-4.64 1.53-6.64l1-.22 3.81 2.98.22 1.08z\" fill=\"#FBBC05\"/>\n      <path d=\"M24 14.14c2.11 0 4.02.75 5.52 1.98l4.36-4.36C31.22 9.43 27.81 8 24 8c-5.93 0-11.01 3.4-13.45 8.36l5.03 3.85A8.86 8.86 0 0 1 24 14.14z\" fill=\"#EA4335\"/>\n    </svg>\n    <div class=\"gradient-container\"><div class=\"gradient\"></div></div>\n  </div>\n  <div class=\"carousel\">\n    <a class=\"chip\" href=\"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGnFZuCbOSLSh7TDdr12APlYbdwDM0fGhIN4eQDSy84yHmxVemAKpenU7n4jMAM0kr1a3JEcYz-M6r2NdJnHYbHpZh5935cmI-lTZJGnjP8RA6Bl6dT5D5Cj6tfZr5QehT9WOn6uS4TcUKcX2DwaNugla-DSy6wB5as66PFEEHSWM3Vis8Rv3n6iFHE96avleYPl-koJ9Kv8P5n7dJzhupSccD-_1IWPEifizBHy7hZBvLNKOWjfZs3y8NlDXGgxAM=\">conveyor drive motor bearing relubrication interval quantity</a>\n    <a class=\"chip\" href=\"https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHfRpFvan06_sPuVrEi3EtUYtQsgpf3_YyqxCXa28bEjarfM8VdjzeW77bWpLH2zAeuh2ok91n7f9YtHZ7SzxPpxCca_qBFr3yIW4zfNRHRlUtFvTIo8qYWSVIo67He2AD0CxdY4ufPB7sqA_jxH67EB2L78qsVw70q1DxIe6erYE1ZQhnqLQO-tzC2D9U9MOcL0hqVxHi0985uz-v3uHqE9vp2IQTjeM6_Aup8rQJ4E1mprzXLu_PdzKIxNY1tlnN2ayA=\">belt conveyor drive motor lubrication grease quantity frequency</a>\n  </div>\n</div>\n",
+       "withheld": true,
+       "withheld_words": [
+        "relubrication"
+       ]
+      }
+     },
+     "args": {
+      "query": "drive motor lubrication grease quantity frequency",
+      "asset_tag": "CV-204"
+     }
+    },
+    {
+     "name": "escalate_to_senior",
+     "ok": true,
+     "ms": 1,
+     "search": null,
+     "args": {
+      "reason": "Grease quantity and frequency for CV-204 drive motor not found in research or manuals.",
+      "urgency": "normal",
+      "asset_tag": "CV-204"
+     }
+    }
+   ],
+   "latency": {
+    "client_first_audio_ms": 7035,
+    "client_grounded_ms": null,
+    "server_first_audio_ms": 7193,
+    "server_grounded_ms": null,
+    "server_speech_end_by": "gemini",
+    "connect_ms": 1606,
+    "agent_search_ms": [
+     446
+    ],
+    "search_fallbacks": []
+   },
+   "streamed_audio_s": 26.7,
+   "tokens": {
+    "in_text": 13875,
+    "in_audio": 476,
+    "out_text": 184,
+    "prompt": 14351,
+    "response": 459,
+    "thoughts": 242,
+    "total": 15052,
+    "out_audio": 275
+   },
+   "usage_rows": [
+    {
+     "t": "usage",
+     "in_text": 2788,
+     "in_audio": 119,
+     "out_text": 48,
+     "prompt": 2907,
+     "response": 48,
+     "thoughts": 65,
+     "total": 3020
+    },
+    {
+     "t": "usage",
+     "in_text": 3504,
+     "in_audio": 119,
+     "out_text": 29,
+     "prompt": 3623,
+     "response": 29,
+     "thoughts": 86,
+     "total": 3738
+    },
+    {
+     "t": "usage",
+     "in_text": 3760,
+     "in_audio": 119,
+     "out_text": 53,
+     "prompt": 3879,
+     "response": 53,
+     "total": 3932
+    },
+    {
+     "t": "usage",
+     "in_text": 3823,
+     "in_audio": 119,
+     "out_text": 54,
+     "out_audio": 275,
+     "prompt": 3942,
+     "response": 329,
+     "thoughts": 91,
+     "total": 4362
+    }
+   ],
+   "cost_usd": 0.01705,
+   "errors": []
+  }
+ ]
+}

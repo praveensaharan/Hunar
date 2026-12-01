@@ -125,7 +125,7 @@ def test_search_manual_filters_redacts_and_cites(make_env):
         assert phl["requires_isolation"] and "120 drops per minute" in phl["text"] and "withheld" in phl
         dumped = json.dumps(r)
         assert "slacken" not in dumped and "tightened" not in dumped and "replace faulty" not in dumped
-        assert "escalate_to_senior" in r["note"] and "not this plant's approved procedure" in r["note"]
+        assert "alerts the senior" in r["note"] and "not this plant's approved procedure" in r["note"]
         fake.session.push(call("cite", call_id="c1", source_ids=["MAN-PHL-p18"]))
         cit, _ = until(ws, "citation")
         card = cit["cards"][0]

@@ -19,7 +19,7 @@ from pydantic import BaseModel
 from .audio import duration_s, resample, trim_silence, wav_to_pcm
 from .bridge import LiveBridge
 from .jira import JiraSync, from_settings as jira_from_settings
-from . import a2a, agent_search, gates, manuals, websearch
+from . import a2a, agent_search, gates, manuals, onboard_api, websearch
 from .config import ROOT, Settings, load_settings, make_client
 from . import roles
 from .store import Store
@@ -43,7 +43,7 @@ class Decision(BaseModel):
 
 
 def create(settings: Settings | None = None, live_client=None, jira_client=None, search_client=None,
-           manual_client=None, web_client=None) -> FastAPI:
+           manual_client=None, web_client=None, *, host_plants: bool = True) -> FastAPI:
     s = settings or load_settings()
     store = Store(s.data_dir, s.seed_dir)
     # Agent Search over the SOP documents in Cloud Storage: a client passed in (tests), or one from AGENT_SEARCH_ENGINE.
@@ -410,5 +410,11 @@ def create(settings: Settings | None = None, live_client=None, jira_client=None,
                 await websocket.close()
             except Exception:
                 pass
+
+    # ---- onboarding a new plant (/onboard), and every live plant's own copy of this app at /p/<plant>/ ----
+    if host_plants:
+        onboard_api.install(app, s, jira=jira, web_dir=WEB, build=lambda ps, jira_client: create(
+            ps, live_client=live_client, jira_client=jira_client, manual_client=manual_search, web_client=web,
+            host_plants=False))
 
     return app

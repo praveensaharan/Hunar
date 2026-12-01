@@ -77,9 +77,27 @@ def test_no_nudge_when_the_tool_call_follows(env):
         fake.session.push(*said("Haan, dekhta hoon."))
         until(ws, "turn_end")
         tool(ws, fake, "research", "r1", asset_tag="P-101", query="bearing temperature")  # arrives before the nudge
+        # ...and the answer follows the search, as it should
+        tool(ws, fake, "cite", "c1", source_ids=["SOP-P101-05#1"])
+        fake.session.push(*said("SOP step 1: bearing housing 80 degree se upar abnormal hai."))
+        until(ws, "turn_end")
         import time
         time.sleep(0.5)
     assert not any(t.startswith("[CONTINUE]") for t in fake.session.texts)
+
+
+def test_silence_after_a_search_gets_one_nudge(env):
+    """Seen live: research, then nothing at all (no promise, no answer). Code tells the model the next step, once."""
+    client, fake, store = env
+    with client.websocket_connect("/ws/technician") as ws:
+        until(ws, "status")
+        fake.session.push(heard("P-102 ka last test run kab hua tha?"))
+        tool(ws, fake, "research", "r1", asset_tag="P-102", query="last test run")
+        until(ws, "nudge")
+        assert fake.session.texts[-1].startswith("[CONTINUE]") and "escalate_to_senior" in fake.session.texts[-1]
+        import time
+        time.sleep(0.6)  # still silent: no second nudge for the same stage
+    assert sum(t.startswith("[CONTINUE]") for t in fake.session.texts) == 1
 
 
 def test_no_nudge_for_a_question_back_or_an_answer(env):
@@ -152,3 +170,26 @@ def test_the_same_sessions_danger_is_not_paged_twice_but_still_shown(env):
         assert "already" in m["result"]["status"]
         until(ws, "danger")
     assert sum(1 for a in store.alerts.values() if a.kind == "danger") == 1
+
+
+def test_a_silent_end_after_a_search_is_nudged_but_a_continuation_is_not(env):
+    """The model ends its turn with nothing said after searching: nudge, unless it carries on by itself."""
+    from .test_flow import done
+
+    client, fake, store = env
+    with client.websocket_connect("/ws/technician") as ws:
+        until(ws, "status")
+        fake.session.push(heard("C-301 ke controller pe E47 error aa raha hai."))
+        tool(ws, fake, "research", "r1", asset_tag="C-301", query="controller E47 error")
+        fake.session.push(*said("Haan, dekhta hoon."))  # promise: the first nudge is due...
+        fake.session.push(*said("Ramesh-ji ko bata diya hai.", complete=False))  # ...but the model carries on
+        tool(ws, fake, "escalate_to_senior", "e1", asset_tag="C-301", reason="E47 not in SOP")
+        fake.session.push(done())
+        import time
+        time.sleep(0.6)
+        assert not any(t.startswith("[CONTINUE]") for t in fake.session.texts)
+        fake.session.push(heard("Aur C-301 ka oil level kitna hona chahiye?"))
+        tool(ws, fake, "research", "r2", asset_tag="C-301", query="oil level")
+        fake.session.push(done())  # a tool-only turn and then silence
+        until(ws, "nudge")
+        assert fake.session.texts[-1].startswith("[CONTINUE]")

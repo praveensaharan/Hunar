@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hunar onboarding</title>
+  <meta name="description" content="Bring Hunar to a new plant: its details, people and machines, its SOPs with lock-out marks checked by a senior, a Jira project for its work orders, then the Floor link for its technicians.">
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="/web/img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&family=Manrope:wght@500..700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/web/home.css">
+  <link rel="stylesheet" href="/web/onboard.css">
+  <script type="module" src="/web/onboard.js"></script>
+</head>
+<body>
+  <!-- Onboarding a new plant. The page is the landing (what it takes, the plants so far) and the six-step wizard for
+       one plant (#/<plant>/<step>). Every step saves to /api/onboard/...; the plant goes live at /p/<plant>/app. -->
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav scrolled" id="nav">
+    <div class="wrap nav-in">
+      <a class="logo" href="/" aria-label="Hunar home"><img class="mark" src="/web/img/logo.svg" alt="" width="28" height="28"><span class="wordmark">Hunar<span class="deva" lang="hi">हुनर</span></span></a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#how">How it works</a>
+        <a href="#plants">Your plants</a>
+        <a href="/proof">Live proof</a>
+      </nav>
+      <div class="nav-end">
+        <a class="btn ghost-dark sm" href="/">Home</a>
+        <a class="btn nav-cta sm" href="/demo">Open the demo</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============================================================ landing -->
+    <div id="landing">
+      <section class="dark ob-hero" aria-labelledby="ob-title">
+        <div class="wrap">
+          <span class="eyebrow ob-eyebrow">Onboarding</span>
+          <h1 class="ob-h1" id="ob-title">Bring Hunar to your&nbsp;plant.</h1>
+          <p class="lead">Upload your SOPs and list your machines and your people. Hunar creates a Jira project for your work orders. Before the first technician speaks, a senior checks every lock-out mark Hunar suggests.</p>
+          <div class="cta-row">
+            <a class="btn light lg" href="#start">Start onboarding</a>
+            <a class="btn ghost-dark lg" href="#how">See the six steps</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec ob-how" id="how" aria-labelledby="how-title">
+        <div class="wrap">
+          <div class="sec-head">
+            <span class="eyebrow">How it works</span>
+            <h2 id="how-title">Six steps, about half an hour.</h2>
+            <p class="sub">Each step saves as you go, so you can stop and come back. Nothing reaches the floor until the last step, and only once every required check passes.</p>
+          </div>
+          <ol class="ob-flow">
+            <li><span class="ob-n">1</span><b>Plant</b><p>The name your people use, the site, the languages on the floor, and the key for work-order numbers.</p></li>
+            <li><span class="ob-n">2</span><b>People</b><p>Technicians and trainees, the senior who approves know-how, and the supervisor who approves work orders. Each role’s limits are enforced in code.</p></li>
+            <li><span class="ob-n">3</span><b>Equipment</b><p>Every machine by its tag, like P-101. Import your register from Excel or CSV.</p></li>
+            <li><span class="ob-n">4</span><b>SOPs</b><p>Upload PDF or Word SOPs. Hunar reads the steps and suggests which need lock-out, and a senior checks each one.</p></li>
+            <li><span class="ob-n">5</span><b>Jira</b><p>Hunar creates the plant’s own Jira project. A work order lands there after the read-back and the technician’s “haan”.</p></li>
+            <li><span class="ob-n">6</span><b>Go live</b><p>The readiness checks, then the Floor link for your technicians and the Approvals link for the senior and the supervisor.</p></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="sec tint ob-start" id="start" aria-labelledby="start-title">
+        <div class="wrap ob-start-grid">
+          <div class="ob-start-copy">
+            <span class="eyebrow">Start</span>
+            <h2 id="start-title">What to have at hand.</h2>
+            <ul class="ob-need">
+              <li><i data-i="doc"></i><div><b>Your SOPs</b><small>PDF (exported, not scanned), Word or text. One procedure per file.</small></div></li>
+              <li><i data-i="grid"></i><div><b>The equipment register</b><small>Excel or CSV with each machine’s tag, name and type. Criticality A, B or C if you have it.</small></div></li>
+              <li><i data-i="users"></i><div><b>Who’s who</b><small>The senior technician, the shift supervisor and the technicians who will talk to Hunar.</small></div></li>
+            </ul>
+          </div>
+          <div class="ob-card ob-new">
+            <form id="new-form" novalidate>
+              <label class="ob-label" for="new-name">Plant name</label>
+              <input id="new-name" name="plant" maxlength="80" autocomplete="organization" placeholder="Kotputli Works, Line 1" required>
+              <p class="ob-hint">As your people say it. You can change it later.</p>
+              <p class="ob-err" id="new-err" role="alert" hidden></p>
+              <button class="btn dark-btn lg ob-wide" type="submit">Start onboarding<i data-i="arrow"></i></button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec ob-plants" id="plants" aria-labelledby="plants-title">
+        <div class="wrap">
+          <div class="ob-plants-head">
+            <div>
+              <span class="eyebrow">Your plants</span>
+              <h2 id="plants-title">Plants on this server.</h2>
+            </div>
+            <span class="ob-count" id="plants-count"></span>
+          </div>
+          <ul class="ob-plant-list" id="plant-list"><li class="ob-empty">Loading…</li></ul>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============================================================ the wizard for one plant -->
+    <div id="wizard" hidden>
+      <section class="dark ob-bar">
+        <div class="wrap ob-bar-in">
+          <a class="ob-back" href="#plants"><i data-i="back"></i>All plants</a>
+          <div class="ob-bar-title">
+            <h1 id="w-name">Plant</h1>
+            <span class="ob-status" id="w-status"></span>
+          </div>
+          <span class="ob-saved" id="w-saved" aria-live="polite"></span>
+        </div>
+      </section>
+      <div class="wrap ob-wiz">
+        <aside class="ob-rail" aria-label="Onboarding steps">
+          <div class="ob-progress"><span id="w-progress-label">0 of 6 done</span><b><i id="w-progress"></i></b></div>
+          <ol class="ob-steps" id="w-steps"></ol>
+          <p class="ob-rail-note">Each step saves on its own. Nothing reaches the floor until you go live.</p>
+        </aside>
+        <section class="ob-panel" id="panel" aria-live="polite"></section>
+      </div>
+    </div>
+  </main>
+
+  <dialog class="ob-dialog" id="pin-dialog" aria-labelledby="pin-title">
+    <form method="dialog" id="pin-form">
+      <h2 id="pin-title">Admin PIN</h2>
+      <p>Onboarding holds people’s names and creates projects in Jira, so this server asks for the admin PIN.</p>
+      <label class="sr" for="pin-input">Admin PIN</label>
+      <input id="pin-input" type="password" inputmode="numeric" autocomplete="off" required>
+      <p class="ob-err" id="pin-err" hidden></p>
+      <div class="ob-dialog-actions">
+        <button class="btn outline" value="cancel" type="button" id="pin-cancel">Cancel</button>
+        <button class="btn dark-btn" value="ok" type="submit">Continue</button>
+      </div>
+    </form>
+  </dialog>
+  <div class="ob-toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot-bottom">
+        <span>© 2026 Role Enterprise. All rights reserved.</span>
+        <p>Hunar supports your plant’s safety procedures and never replaces them. Lock-out still happens at the MCC, with each technician’s own lock.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

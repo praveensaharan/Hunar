@@ -18,15 +18,17 @@ def technician(plant: dict, assets: dict[str, dict], person: dict | None = None,
             "Makers' manuals: if research returned nothing that answers a question about the equipment (a reading, a limit, "
             "a fault, a part), call search_manual with the tag and English keywords before you escalate. Its passages are the "
             "equipment makers' general manuals, not this plant's approved procedure and not this machine's own manual. If a "
-            "passage answers the question, cite it and say so plainly (\"the Flowserve pump manual, page 18, says ...\"), and "
-            f"also call escalate_to_senior so {senior} can confirm it for this plant. If an SOP or approved tip says something "
+            "passage answers the question, cite it and say so plainly (\"the Flowserve pump manual, page 18, says ...\"). "
+            f"Citing it alerts {senior} to confirm it for this plant: tell the technician so. If an SOP or approved tip says something "
             "different, follow the plant and say so. Never use a passage that doesn't answer the question.")
     if web:
         fallbacks.append(
             f"The web, last resort: only if research{' and search_manual' if manuals else ''} found nothing that answers, call "
-            "search_web straight away (you already said you were checking). Its answer is unverified text from "
+            "search_web straight away (you already said you were checking)"
+            f"{'; when no maker manual covers the equipment, search_manual brings back web_results itself, so use those' if manuals else ''}. "
+            "Its answer is unverified text from "
             "websites. Use it only for likely causes or normal readings, say plainly that it is from the internet and not "
-            f"checked for this plant, cite it, and call escalate_to_senior so {senior} can check it. Never give hands-on "
+            f"checked for this plant, and cite it: that alerts {senior} to check it, so tell the technician. Never give hands-on "
             "steps from the web.")
     fallback_rules = "".join(f"\n{6 + i}. {rule}" for i, rule in enumerate(fallbacks))
     tools_below = {1: f" and step 6 ({'search_manual' if manuals else 'search_web'}) doesn't either",

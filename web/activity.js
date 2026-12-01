@@ -62,11 +62,18 @@ function newGroup() {
   el.className = "ai-group";
   el.innerHTML = `<div class="ai-q"><span class="ai-q-text">…</span><span class="ai-q-meta"></span></div><ol class="ai-steps"></ol>`;
   ui.list.prepend(el);
+  ui.list.scrollTop = 0;
   ui.group = { el, steps: el.querySelector(".ai-steps"), heard: "", t0: performance.now(), first: null, answer: null, n: 0 };
   while (ui.list.children.length > 8) ui.list.lastElementChild.remove();
   return ui.group;
 }
 function group() { return ui.group || newGroup(); }
+// keep the newest step in view inside the panel (not the page): in the demo frame the panel is short
+function reveal(li) {
+  const box = ui.list, b = box.getBoundingClientRect(), r = li.getBoundingClientRect();
+  if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom + 6;
+  else if (r.top < b.top) box.scrollTop -= b.top - r.top + 6;
+}
 function groupMeta() {
   const g = ui.group;
   if (!g) return;
@@ -96,6 +103,7 @@ function fill(li, { ic, title, cls = "", lines = [], more = null, moreLabel = ""
   li.querySelector(".ai-ms").textContent = sec(ms);
   li.querySelector(".ai-detail").innerHTML = lines.filter(Boolean).map((l) => `<p>${l}</p>`).join("")
     + (more ? `<button class="ai-more-btn" type="button" aria-expanded="false">${moreLabel}</button><div class="ai-more" hidden>${more}</div>` : "");
+  if (li.parentElement?.parentElement === ui.group?.el) reveal(li);
 }
 // running rows show a live timer
 function tick() {
@@ -195,10 +203,10 @@ function finished(m) {
     }
     case "search_manual": {
       const res = r.results || [];
-      if (!res.length) return { ...base, cls: "warn", title: "No maker's manual covers this", lines: [s?.skipped ? `${plural(s.skipped, "result")} for other equipment or outside the approved library skipped` : null] };
+      if (!res.length) return { ...base, cls: "warn", title: "No maker's manual covers this", lines: [s?.skipped ? `${plural(s.skipped, "result")} for other equipment or outside the approved library skipped` : null, s?.web ? "so the web was searched alongside" : null] };
       const held = res.filter((x) => x.requires_isolation).length;
       return { ...base, title: `Found ${plural(res.length, "passage")} in the makers' manuals`,
-        lines: [res.map((x) => `<span class="ai-chip">${esc(x.manual)} · p.${esc(x.page)}</span>`).join(" "),
+        lines: [res.map((x) => `<span class="ai-chip" title="${esc(x.manual)}">${esc(x.id.replace(/^(MAN|REF)-/, "").replace(/-p\d+$/, ""))} · p.${esc(x.page)}</span>`).join(" "),
                 held ? `${GATE} hands-on sentences held back until lock-out${words(s)}` : null,
                 s?.skipped ? `${GATE} ${plural(s.skipped, "result")} for other equipment skipped` : null,
                 '<span class="ai-sub">general guidance, not a plant SOP</span>'],
@@ -206,6 +214,7 @@ function finished(m) {
         moreLabel: "Read the passages" };
     }
     case "search_web": {
+      if (s?.cached) return { ...base, cls: "web", title: "Already searched the web for this question", lines: ["same answer, no second search"] };
       const res = r.results || [], sites = s?.sites || [];
       const chips = sites.slice(0, 6).map((x) => `<a class="ai-chip link" href="${esc(x.uri)}" target="_blank" rel="noopener">${esc(x.domain || x.title)}</a>`).join(" ");
       const queries = (s?.queries || []).map((q) => `“${esc(q)}”`).join(", ");
@@ -222,7 +231,8 @@ function finished(m) {
     case "cite": {
       const ids = r.cited || [];
       return { ...base, ic: "shield", cls: "gate", title: "Sources checked",
-        lines: [`${GATE} ${plural(ids.length, "source")}, all found for this question`, ids.map((i) => `<span class="ai-chip">${esc(citeLabel(i))}</span>`).join(" ")] };
+        lines: [`${GATE} ${plural(ids.length, "source")}, all found for this question`, ids.map((i) => `<span class="ai-chip">${esc(citeLabel(i))}</span>`).join(" "),
+                r.senior ? `${GATE} not approved for this plant: ${esc(r.senior.split(":")[0])}` : null] };
     }
     case "lookup_asset": return { ...base, title: `${esc(r.tag)} · ${esc(r.name)}`, lines: [esc(r.area || "")] };
     case "search_know_how": return { ...base, title: `${plural((r.results || []).length, "approved tip")}` };
@@ -265,6 +275,12 @@ export function activity(m) {
       const known = m.id && ui.rows.get(m.id);
       const li = known ? known.el : row(null);
       fill(li, finished(m));
+      // no maker's manual for this equipment: the web search ran in the same call, shown as its own step
+      if (m.name === "search_manual" && m.search?.web) {
+        const w = m.search.web;
+        fill(row(null), finished({ name: "search_web", args: m.args, ms: w.ms, search: w,
+          result: w.fallback ? { ok: false, error: m.result.note } : { ok: true, results: m.result.web_results || [] } }));
+      }
       if (m.name === "confirm_work_order" && m.args?.work_order_id) ui.orders.set(m.args.work_order_id, li);
       break;
     }
