@@ -44,6 +44,8 @@ const ICONS = {
   globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.6 5.4 3.6 8.5s-1.1 5.9-3.6 8.5c-2.5-2.6-3.6-5.4-3.6-8.5S9.5 6.1 12 3.5z"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  ticket: '<path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5V14a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/>',
+  phone: '<rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 18h2"/>',
 };
 function icons(scope = document) {
   for (const el of scope.querySelectorAll("i[data-i]")) {
@@ -160,16 +162,22 @@ function rotate(box) {
   if (!box || reduced) return;
   const words = box.dataset.words.split("|");
   const chips = { Hinglish: $('.langs [data-l="0"]'), Tamil: $('.langs [data-l="3"]') };
+  // every phrase is in the box from the start, stacked in one grid cell (home.css .rot): a swap only toggles classes,
+  // so the box keeps the longest phrase's width and nothing on the line moves
+  const spans = words.map((w, n) => Object.assign(document.createElement("span"), { className: n ? "rot-w" : "rot-w on", textContent: w }));
+  box.replaceChildren(...spans);
+  box.classList.add("cycling");
   let i = 0, visible = true;
   whenVisible(box, (v) => { visible = v; });
   setInterval(() => {
     if (!visible || document.hidden || heroPaused) return;
-    const cur = $(".rot-w:not(.out)", box);
+    const cur = spans[i];
     i = (i + 1) % words.length;
-    const next = Object.assign(document.createElement("span"), { className: "rot-w in", textContent: words[i] });
-    box.append(next);
-    cur.classList.add("out");
-    setTimeout(() => { cur.remove(); next.classList.remove("in"); }, 520);
+    const next = spans[i];
+    cur.classList.replace("on", "out");
+    next.classList.remove("out");
+    next.classList.add("on");
+    setTimeout(() => { if (!cur.classList.contains("on")) cur.classList.remove("out"); }, 700);  // back below, unseen
     Object.entries(chips).forEach(([k, el]) => el?.classList.toggle("on", words[i].includes(k)));
   }, 2800);
 }
@@ -401,6 +409,7 @@ const C = {
   learn: { cls: "learn", k: 'Finding saved <span class="t wait">for Ramesh-ji</span>', p: "If P-101 vibrates right after a restart and the spacer is worn, check the coupling bolts for looseness too.", q: "“Spacer ghisa hua tha, aur bolt loose the.”" },
   spare: { cls: "spare", k: "Spares", p: "CPL-SPC-45 Spacer coupling element set, 45 kW: <b>1</b> in Store B-14" },
   wo: { cls: "fwo wait", k: 'Work order <span class="t">MNT-1001</span><span class="t wait">waiting for supervisor</span>', p: "<b>P-101</b>: vibration after restart. Replace the spacer element and realign the coupling. CPL-SPC-45, high priority, lock 47." },
+  woJira: { cls: "fwo", k: 'Work order <span class="t">MNT-7</span><span class="t ok">raised · in Jira</span>', p: "<b>P-101</b>: vibration after restart. Approved by Meena. Hunar’s own reference: MNT-1001." },
   alert: { cls: "alert", k: 'Danger alert <span class="t lock">sent</span>', p: "Ravi said: “CV-204 ke motor se dhuan aa raha hai!”" },
   khNew: { cls: "kh", k: 'Senior know-how <span class="t ok">approved by Ramesh-ji</span>', p: "If P-101 vibrates right after a restart and the spacer is worn, check the coupling bolts for looseness too.", q: "Arjun: “Spacer ghisa hua tha, aur bolt loose the.”", play: "Ramesh-ji’s own voice, 7 s" },
 };
@@ -409,7 +418,8 @@ const P = {
   wo: { sec: "Work orders waiting for the supervisor", cls: "", k: 'MNT-1001, P-101, high <span class="t wait">for Meena</span>', p: "Replace spacer element CPL-SPC-45 and realign the coupling. Lock 47, raised by Arjun.", act: '<span class="ap">Approve</span><span class="rj">Reject</span>' },
   alert: { sec: "Alerts", cls: "alert", k: 'Danger at 03:05 <span class="t stop">urgent</span>', p: "Ravi said: “CV-204 ke motor se dhuan aa raha hai!”", act: '<span class="ack">Acknowledge</span>' },
   alertOk: { sec: "Alerts", cls: "ok", k: 'Danger at 03:05 <span class="t ok">acknowledged by Meena</span>', p: "Ravi said: “CV-204 ke motor se dhuan aa raha hai!”" },
-  woOk: { sec: "Work orders", cls: "ok", k: 'MNT-1001, P-101 <span class="t ok">raised, approved by Meena</span>', p: "Replace spacer element CPL-SPC-45 and realign the coupling. Lock 47." },
+  woJira: { sec: "Work orders", cls: "ok", k: 'MNT-7, P-101 <span class="t ok">approved · in Jira</span>', p: "Replace spacer element CPL-SPC-45 and realign the coupling. Lock 47, raised by Arjun.", act: '<span class="rec">Open MNT-7 in Jira</span>' },
+  woOk: { sec: "Work orders", cls: "ok", k: 'MNT-7, P-101 <span class="t ok">raised, approved by Meena</span>', p: "Replace spacer element CPL-SPC-45 and realign the coupling. Lock 47." },
   findOk: { sec: "Approved know-how", cls: "ok", k: 'P-101 <span class="t ok">approved by Ramesh-ji at 06:40</span>', p: "If P-101 vibrates right after a restart and the spacer is worn, check the coupling bolts for looseness too.", act: '<span class="rec">▶ his own voice, 0:07</span>' },
 };
 const STORY = [
@@ -420,9 +430,92 @@ const STORY = [
   { who: "Arjun, technician", time: "02:19", banner: ["iso", "P-101 isolated under lock 47. Zero energy confirmed by the technician."], you: ["Lock 47 laga diya, try-start nahi chala.", "Lock 47 is on. The try-start failed."], ai: ["Theek hai, lock 47. Step 4: bearing housing ka temperature dekho.", "OK, lock 47. Step 4: check the bearing housing temperature."], cards: [C.steps46, C.iso, C.req], phone: { as: "Meena, shift supervisor", cards: [] } },
   { who: "Arjun, technician", time: "02:31", banner: ["iso", "P-101 isolated under lock 47. Zero energy confirmed by the technician."], you: ["Spacer ghisa hua tha, aur bolt loose the.", "The spacer was worn, and the bolts were loose."], ai: ["Achha. Ramesh-ji ke approval ke liye save kar diya.", "Got it. Saved for Ramesh-ji to approve."], cards: [C.learn, C.steps46, C.iso], phone: { as: "Ramesh-ji, senior technician", cards: ["find"], fresh: "find" } },
   { who: "Arjun, technician", time: "02:34", banner: ["iso", "P-101 isolated under lock 47. Zero energy confirmed by the technician."], you: ["Haan, bana do.", "Yes, raise it."], ai: ["MNT-1001 ban gaya. High priority hai, isliye Meena approve karengi.", "MNT-1001 is raised. It’s high priority, so Meena approves it."], cards: [C.wo, C.spare, C.learn], phone: { as: "Meena, shift supervisor", cards: ["wo", "find"], fresh: "wo" } },
-  { who: "Ravi, trainee", time: "03:05", banner: ["danger", "STOP: “dhuan” reported. Senior and supervisor alerted."], stop: true, you: ["CV-204 ke motor se dhuan aa raha hai!", "Smoke is coming from CV-204's motor!"], ai: ["Ruko! Safe ho toh machine band karo aur peeche hato. Ramesh-ji aur Meena ko bata diya hai.", "Stop! If it’s safe, switch it off and step back. Ramesh-ji and Meena have been told."], cards: [C.alert], phone: { as: "Meena, shift supervisor", cards: ["alert", "wo", "find"], fresh: "alert" } },
+  { who: "Ravi, trainee", time: "03:05", banner: ["danger", "STOP: “dhuan” reported. Senior and supervisor alerted."], stop: true, you: ["CV-204 ke motor se dhuan aa raha hai!", "Smoke is coming from CV-204's motor!"], ai: ["Ruko! Safe ho toh machine band karo aur peeche hato. Ramesh-ji aur Meena ko bata diya hai.", "Stop! If it’s safe, switch it off and step back. Ramesh-ji and Meena have been told."], cards: [C.alert, C.woJira], phone: { as: "Meena, shift supervisor", cards: ["alert", "woJira", "find"], fresh: "alert" } },
   { who: "Arjun, technician", time: "22:10, next night", you: ["P-101 restart aana odane vibration varudhu, mudhalla enna check pannanum?", "P-101 vibrates right after a restart. What do I check first? (Tanglish)"], ai: ["Mudhalla coupling paarunga, bearing illa. Spacer theinjirundha, bolts-um check pannunga.", "Check the coupling first, not the bearing. If the spacer is worn, check the bolts too."], cards: [C.khNew, C.kh(false), C.hist], phone: { as: "Ramesh-ji, senior technician", cards: ["findOk", "woOk", "alertOk"], fresh: "findOk" } },
 ];
+STORY[9] = { who: "Arjun, technician", time: "02:41", banner: ["iso", "P-101 isolated under lock 47. Zero energy confirmed by the technician."], you: ["", ""], ai: ["", ""],
+  note: "Nobody speaks: the order card updates on its own once Meena approves.", cards: [C.woJira, C.spare, C.learn],
+  phone: { as: "Meena, shift supervisor", cards: ["woJira", "find"], fresh: "woJira" } };
+
+// What Hunar does behind each scene. The Floor's Agent activity panel (web/activity.js draws the real one) lists each tool
+// call and each code check; `g` marks a check made in code. Timings are only the measured ones (README, By the numbers).
+const ACT = {
+  0: [{ i: "ear", t: "Heard, in Hinglish", ms: "0.98 s", d: "to the first word: “Haan, dekhta hoon”" }, { run: 1, t: "research · P-101", d: "vibration right after a restart" }],
+  1: [{ i: "search", t: "research · P-101", ms: "0.59 s", d: "Agent Search: 8 chunks, mapped to SOP-P101-02 steps" },
+      { i: "lock", c: "warn", g: 1, t: "Step 5 text held back", d: "it needs isolation, and P-101 isn’t locked out" },
+      { i: "check", c: "ok", g: 1, t: "cite · 3 sources", d: "every id came back from this search" }],
+  2: [{ i: "check", c: "ok", g: 1, t: "cite · 3 sources", d: "SOP step 5, Ramesh-ji’s tip, MNT-0987" },
+      { i: "volume", c: "alert", t: "Ramesh-ji’s own recording", d: "his approved tip, in his voice" }],
+  3: [{ i: "doc", t: "get_steps · SOP-P101-02", d: "the pump’s own vibration SOP" },
+      { i: "lock", c: "blocked", g: 1, t: "Steps 4 to 6 held", d: "no lock number in Arjun’s own words yet" }],
+  4: [{ i: "shield", c: "ok", g: 1, t: "confirm_isolation · lock 47", d: "his words: lock 47, and the try-start failed" },
+      { i: "doc", c: "ok", t: "get_steps · steps 4 to 6", d: "unlocked for P-101 only" }],
+  5: [{ i: "pencil", c: "ok", g: 1, t: "capture_learning · P-101", d: "the quote matches what he said" },
+      { i: "bell", c: "alert", t: "Waiting for Ramesh-ji", d: "his words and his own clip" }],
+  6: [{ i: "search", t: "check_spares", d: "CPL-SPC-45: 1 in Store B-14" },
+      { i: "wrench", c: "ok", g: 1, t: "Read back, then “haan”", d: "P-101 said aloud before the yes" },
+      { i: "users", c: "alert", g: 1, t: "Routed to Meena", d: "high priority on A-critical P-101" }],
+  9: [{ i: "check", c: "ok", g: 1, t: "Approved by Meena", d: "a supervisor’s role, checked on the server" },
+      { i: "ticket", c: "ok", t: "Jira Cloud · MNT-7 created", d: "Task, High, labels hunar and P-101" }],
+  7: [{ i: "alert", c: "danger", g: 1, t: "Danger word: “dhuan”", d: "caught in code, before the model answers" },
+      { i: "bell", c: "alert", t: "Ramesh-ji and Meena alerted" }],
+  8: [{ i: "search", t: "research · P-101", ms: "0.59 s", d: "the SOPs, and the tip approved at 06:40" },
+      { i: "check", c: "ok", g: 1, t: "cite · 3 sources", d: "Ramesh-ji’s new tip first" }],
+};
+function actHTML(list) {
+  if (!list) return "";
+  return `<div class="fl-act"><div class="fl-act-h"><span class="dot live"></span><b>Agent activity</b><small>as it happens</small></div><ol>${list.map((a, k) =>
+    `<li class="${a.c || ""}" style="--k:${k}"><span class="fl-act-ic">${a.run ? '<span class="spin"></span>' : ico(a.i)}</span><div><span class="fl-act-t">${a.g ? "<em>code</em>" : ""}${esc(a.t)}${a.ms ? `<small>${esc(a.ms)}</small>` : ""}</span>${a.d ? `<span class="fl-act-d">${esc(a.d)}</span>` : ""}</div></li>`).join("")}</ol></div>`;
+}
+
+// Behind each chapter, on Google Cloud (and Jira Cloud): which service did what. Chapter 02:14 shows how an SOP PDF becomes
+// the chunks Agent Search returns, and chapter 02:41 the Jira issue as Hunar writes it (hunar/jira.py).
+const NODE = {
+  live: ["/web/img/gcp/vertex-ai.svg", "Gemini Live", "Vertex AI, Mumbai"], run: ["/web/img/gcp/cloud-run.svg", "Cloud Run", "Hunar’s code"],
+  gcs: ["/web/img/gcp/cloud-storage.svg", "Cloud Storage", "the SOP PDFs"], search: ["/web/img/gcp/vertex-ai.svg", "Agent Search", "100-token chunks"],
+  ge: ["/web/img/gcp/agents.svg", "Gemini Enterprise", "approval cards"], jira: ["ticket", "Jira Cloud", "project MNT"], phone: ["phone", "Approvals", "the supervisor’s phone"],
+};
+const CLOUD = {
+  0: { flow: ["live", "run"], text: "Gemini Live hears the Hinglish and proposes a tool call. Hunar’s own code checks that P-101 is a real tag before anything runs." },
+  1: { flow: ["gcs", "search", "run", "live"], chunks: true, text: "The SOPs are PDFs in Cloud Storage. Agent Search splits them into 100-token chunks with its layout parser. Hunar maps each chunk it returns to SOP step ids, so the model gets ids, and only the step text the lock-out gate allows." },
+  4: { flow: ["live", "run"], text: "Gemini proposes confirm_isolation. The check reads Arjun’s own transcript: his lock number, and a failed try-start, said as done." },
+  5: { flow: ["live", "run", "phone"], text: "The finding is saved with his exact words and a clip cut from his own audio, then waits for Ramesh-ji." },
+  6: { flow: ["live", "run", "phone"], text: "Gemini reads the order back in Hinglish. Code checks the tag was said and the yes is real, then routes it to Meena." },
+  9: { flow: ["phone", "run", "jira"], jira: true, text: "Meena’s approval goes through the same role check as every approval. Then Hunar creates the Jira issue, and the order takes Jira’s key." },
+  7: { flow: ["run", "live", "phone"], text: "Every transcript chunk is checked for danger words in code. Gemini gets a stop order, and the senior and the supervisor are alerted." },
+  8: { flow: ["ge", "search", "live"], text: "Ramesh-ji approves on Approvals, or on a card in the Gemini Enterprise app. The next question searches again and cites his tip." },
+};
+const node = (k) => {
+  const [icon, name, sub] = NODE[k];
+  return `<span class="cc-node">${icon.startsWith("/") ? `<img src="${icon}" alt="" width="22" height="22">` : `<span class="cc-ic">${ico(icon)}</span>`}<b>${name}</b><small>${sub}</small></span>`;
+};
+const CHUNKS = `<div class="cc-chunks">
+  <div class="cc-file">${ico("doc")}<code>gs://hunar-docs/sops/SOP-P101-02.pdf</code><small>layout parser · 100-token chunks</small></div>
+  <ol>
+    <li><span>1</span><div><b>SOP-P101-02 · steps 1 to 2</b><p>Inform the shift in-charge and note the vibration reading… start the standby pump P-102</p></div></li>
+    <li><span>2</span><div><b>SOP-P101-02 · step 3</b><p>Isolate P-101 at MCC panel 4, apply your personal lock and tag…</p></div></li>
+    <li class="held"><span>3</span><div><b>SOP-P101-02 · steps 4 to 6</b><p>${ico("lock")}Text held back until P-101 is locked out</p></div></li>
+  </ol>
+  <div class="cc-out">To Gemini: <code>SOP-P101-02#5</code><code>K-seed01</code><code>MNT-0987</code><a href="/proof#search">Run a live search</a></div>
+</div>`;
+const JIRA = `<div class="cc-jira">
+  <div class="cj-top"><span class="cc-ic">${ico("ticket")}</span><b>MNT-7</b><span class="cj-chip">Task</span><span class="cj-chip">To Do</span><span class="cj-chip hi">High</span></div>
+  <p class="cj-sum">P-101: Vibration after restart</p>
+  <dl>
+    <div><dt>Isolation</dt><dd>lock 47, confirmed by the technician</dd></div>
+    <div><dt>Requested by</dt><dd>Arjun (technician)</dd></div>
+    <div><dt>Approved by</dt><dd>Meena (high-priority work on A-critical P-101)</dd></div>
+    <div><dt>Read back aloud</dt><dd>Work order for P-101: vibration after restart. Replace the spacer element…</dd></div>
+  </dl>
+  <div class="cj-labels"><span>hunar</span><span>P-101</span><a href="/proof#jira">See the real issues</a></div>
+</div>`;
+function cloudHTML(i) {
+  const c = CLOUD[i];
+  if (!c) return "";
+  const flow = c.flow.map(node).join(`<span class="cc-arrow">${ico("arrow")}</span>`);
+  return `<div class="ch-cloud"><span class="cc-h">Behind it</span><div class="cc-flow">${flow}</div><p>${c.text}</p>${c.chunks ? CHUNKS : ""}${c.jira ? JIRA : ""}</div>`;
+}
+
 function floorHTML(s, i) {
   const cards = s.cards.length
     ? s.cards.map((c, k) => `<div class="fl-card ${c.cls}" style="--k:${k}"><div class="k">${c.k}</div><p>${c.p}</p>${c.q ? `<p class="q">${c.q}</p>` : ""}${c.play ? `<span class="fl-play">${PLAY}${c.play}${WV(6)}</span>` : ""}</div>`).join("")
@@ -437,8 +530,9 @@ function floorHTML(s, i) {
         <span class="fl-talk${s.stop ? " stop" : ""}">${MIC}<span>${s.stop ? "Stop" : "Listening"}</span></span>
         <div class="fl-cap">
           ${s.you[0] ? `<p class="fl-you">${esc(s.you[0])}${s.you[1] ? `<small>${esc(s.you[1])}</small>` : ""}</p>` : ""}
-          <p class="fl-ai">${esc(s.ai[0])}<small>${esc(s.ai[1])}</small></p>
+          ${s.ai[0] ? `<p class="fl-ai">${esc(s.ai[0])}<small>${esc(s.ai[1])}</small></p>` : `<p class="fl-you">${esc(s.note || "")}</p>`}
         </div>
+        ${actHTML(ACT[i])}
       </div>
       <div class="fl-cards"><h4>On screen <span>sources, safety, actions</span></h4>${cards}</div>
     </div>
@@ -463,6 +557,7 @@ function story() {
   const chapters = $$(".ch");
   if (!tab || !chapters.length) return;
   tab.innerHTML = STORY.map(floorHTML).join("");
+  icons(tab);
   const fl = $$(".fl-scene", tab);
   let cur = -1;
   const showCh = (i) => {
@@ -480,6 +575,7 @@ function story() {
   // Phones and narrow screens get each chapter’s screens inline, under its text.
   chapters.forEach((ch) => {
     const i = Number(ch.dataset.i);  // the chapter's own scene, so chapters can be left out of the page
+    ch.insertAdjacentHTML("beforeend", cloudHTML(i));
     const v = document.createElement("div");
     v.className = "ch-visual";
     v.setAttribute("aria-hidden", "true");
@@ -495,6 +591,7 @@ function story() {
       v.append(mini);
     }
     ch.append(v);
+    icons(ch);
   });
 }
 story();
@@ -811,3 +908,34 @@ fetch("/api/jira/issues").then((r) => (r.ok ? r.json() : null)).then((d) => {
   el.innerHTML = !d.ok ? `<b>${esc(d.project)}</b> Jira didn’t answer just now`
     : n ? `<b>${esc(d.issues[0].key)}</b> is the newest issue in ${esc(d.project)}, ${esc(d.issues[0].status.toLowerCase())}` : `<b>${esc(d.project)}</b> no issues yet`;
 }).catch(() => {});
+
+// ---------------------------------------------------------------- onboarding: the /onboard wizard, one scene at a time
+// Four scenes stacked in one grid cell (home.css .onb-stage): a scene's parts come in one by one, it holds, the next
+// one starts. It runs only while on screen; a tab jumps to its scene; with reduced motion, tabs switch scenes and
+// nothing moves on its own.
+(function onboardingTour() {
+  const win = $(".onb-win");
+  if (!win) return;
+  const scenes = $$(".onb-scene", win), tabs = $$(".onb-steps [data-onb]");
+  const STEP_MS = 650, HOLD_MS = 2800;
+  let cur = 0, timer = 0, visible = false, started = false;
+  function show(i, animate = !reduced) {
+    clearTimeout(timer);
+    cur = i;
+    scenes.forEach((s, k) => s.classList.toggle("on", k === i));
+    tabs.forEach((t, k) => { t.setAttribute("aria-selected", String(k === i)); t.parentElement.classList.toggle("done", k < i); });
+    const parts = $$("[data-step]", scenes[i]);
+    parts.forEach((el) => el.classList.toggle("in", !animate));
+    if (!animate) return;
+    let n = 0;
+    const next = () => {
+      if (!visible || document.hidden) { timer = setTimeout(next, 400); return; }  // wait while off screen
+      if (n < parts.length) { parts[n++].classList.add("in"); timer = setTimeout(next, STEP_MS); }
+      else timer = setTimeout(() => show((cur + 1) % scenes.length), HOLD_MS);
+    };
+    timer = setTimeout(next, 300);
+  }
+  tabs.forEach((t) => t.addEventListener("click", () => { started = true; show(+t.dataset.onb); }));
+  if (reduced) { show(0, false); return; }
+  whenVisible(win, (v) => { visible = v; if (v && !started) { started = true; show(0); } }, "0px 0px -15% 0px");
+})();
