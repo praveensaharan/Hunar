@@ -298,7 +298,7 @@ for i, (head, body, col) in enumerate(feats):
     text(s, cx + 0.16, cy + 0.62, cw - 0.3, 0.82, [{"t": body, "size": 9.5, "color": MUTED, "line": 1.03}])
 text(s, 0.45, 4.72, 9.1, 0.26, [{"runs": [
     {"t": "Inputs it accepts: ", "bold": True, "color": INK},
-    {"t": "voice (live or recorded) · photos (camera or upload) · PDFs and Word docs (uploaded, indexed by Agent Search).", "color": MUTED},
+    {"t": "voice (live or recorded) · photos (camera) · SOP PDFs (in Cloud Storage, indexed by Agent Search).", "color": MUTED},
 ], "size": 10.5}], anchor=MSO_ANCHOR.MIDDLE, name="Inputs")
 text(s, 0.45, 5.0, 9.1, 0.26, [{"runs": [
     {"t": "Ops dashboard: ", "bold": True, "color": INK},
@@ -371,13 +371,13 @@ def node(x, y, w, h, head, sub, fill=CARD, line=None, dash=False, head_color=INK
 
 
 node(0.45, 1.65, 1.85, 0.95, "Technician", "Phone or headset: voice and photos, Hindi / Tamil / Hinglish")
-node(0.45, 3.95, 1.85, 0.95, "Senior + supervisor", "Upload SOP PDFs and docs, approve tips and critical work, answer alerts")
+node(0.45, 3.95, 1.85, 0.95, "Senior + supervisor", "Approve tips, critical work orders and alerts on cards in Gemini Enterprise")
 node(2.75, 1.6, 3.05, 1.0, "Hunar app + bridge", "Web app (Floor, Approvals, Ops) + FastAPI WebSocket bridge on Cloud Run; 16 kHz in, 24 kHz out", fill=BLUE_SOFT)
 node(2.75, 2.8, 3.05, 0.95, "Code gates (14 tools)", "Asset tag · citation · lock-out · read-back + yes · roles · duplicates · danger words", fill=ORANGE_SOFT)
-node(2.75, 3.95, 3.05, 0.95, "Gemini Enterprise app", "Approval cards for senior and supervisor · agent registered", fill=WHITE, line=BLUE, dash=True)
+node(2.75, 3.95, 3.05, 0.95, "Gemini Enterprise app", "Hunar Approvals: A2A agent + A2UI approval cards (built) · registration needs the app", fill=WHITE, line=BLUE, dash=True)
 node(6.25, 1.6, 3.3, 1.0, "Gemini 3.8 Live (native audio)", "Gemini Enterprise Agent Platform, asia-south1 Mumbai · barge-in, transcription, function calling", fill=BLUE, head_color=WHITE, sub_color=BLUE_SOFT)
 srcs = [
-    ("Agent Search over uploaded SOPs", "PDFs and Word docs in Cloud Storage", True),
+    ("Agent Search over the SOP PDFs", "Cloud Storage bucket · layout parser · 100-token chunks", False),
     ("Asset register + spares", "Tags, state, stock and store location", False),
     ("Know-how store", "Approved tips + senior’s recordings", False),
     ("Work orders", "Past orders as knowledge; new ones raised in Jira Cloud", False),
@@ -395,7 +395,7 @@ arrow(s, 2.32, 4.42, 2.73, 4.42, color=BLUE)
 arrow(s, 5.82, 4.42, 6.23, 4.1, color=GREEN, dash=True)
 text(s, 0.45, 5.0, 9.1, 0.3, [{"runs": [
     {"t": "Filled boxes: ", "bold": True}, {"t": "working prototype.   ", "color": MUTED},
-    {"t": "Dashed blue: ", "bold": True, "color": BLUE}, {"t": "built by Dec 6, plus an ADK agent on Agent Runtime with Memory Bank, Model Armor and evaluation.", "color": MUTED}],
+    {"t": "Dashed blue: ", "bold": True, "color": BLUE}, {"t": "built, registration pending; next: an ADK agent on Agent Runtime with Memory Bank, and Model Armor.", "color": MUTED}],
     "size": 8.5}])
 
 # =============== Slide 8: technologies ===============
@@ -405,8 +405,8 @@ tech = [
     ("Voice & AI", BLUE, ["Gemini 3.8 Live: native audio-to-audio, barge-in, live transcription, session resumption, function calling",
                          "Gemini 3.8 Flash: reads uploaded PDFs, docs and photos*", "Gemini TTS: synthetic test voices only"]),
     ("Gemini Enterprise & Google Cloud", BLUE, ["Gemini Enterprise Agent Platform (Vertex AI), asia-south1",
-                                               "ADK agent on Agent Runtime, Sessions, Memory Bank*", "Agent Search over uploaded SOP PDFs and docs*, Model Armor*",
-                                               "Gemini Enterprise app with approval step*", "Cloud Run, Cloud Storage"]),
+                                               "Agent Search over the SOP PDFs in Cloud Storage", "Gemini Enterprise app: A2A agent with A2UI approval cards",
+                                               "ADK agent on Agent Runtime, Memory Bank*, Model Armor*", "Cloud Run, Cloud Storage"]),
     ("Backend", ORANGE, ["Python 3.12, FastAPI WebSocket bridge, google-genai SDK", "14 tools behind deterministic code gates and role limits",
                          "JSON store for assets, tips and work orders", "Jira Cloud work orders over its REST API",
                          "Uploads: PDFs, Word docs, photos and voice files to Cloud Storage*"]),
@@ -439,10 +439,10 @@ box(s, 0.45, 3.98, 4.4, 1.3, fill=CARD)
 text(s, 0.62, 4.02, 4.1, 1.22, [{"runs": [{"t": f"{g}: ", "bold": True}, {"t": t_, "color": MUTED}], "size": 9.5, "space_after": 2} for g, t_ in groups], anchor=MSO_ANCHOR.MIDDLE)
 
 text(s, 5.2, 1.5, 4.3, 0.3, [{"t": "GEMINI ENTERPRISE COMPONENTS", "size": 9, "bold": True, "color": BLUE}])
-ge = [("Live API on Gemini Enterprise Agent Platform", "Working"), ("ADK agent on Agent Runtime, Sessions, Memory Bank", "Build"),
-      ("Agent Search over uploaded SOP PDFs", "Build"),
-      ("Gemini Enterprise app: approval cards", "Build"), ("Model Armor on inputs and tool outputs", "Build"),
-      ("Evaluation: autoraters on 30 held-out questions", "Build")]
+ge = [("Live API on Gemini Enterprise Agent Platform", "Working"), ("Agent Search over the SOP PDFs in Cloud Storage", "Working"),
+      ("Evaluation: 30 held-out noisy questions, scored in code", "Working"),
+      ("Gemini Enterprise app: A2A agent + A2UI approval cards", "Built"),
+      ("ADK agent on Agent Runtime, Sessions, Memory Bank", "Next"), ("Model Armor on inputs and tool outputs", "Next")]
 yy = 1.85
 for label, status in ge:
     box(s, 5.2, yy, 4.35, 0.4, fill=CARD)
@@ -454,9 +454,9 @@ text(s, 5.2, 5.07, 4.35, 0.3, [{"t": "The Gemini Enterprise app has no live voic
 # =============== Slide 10: cost ===============
 s = S[9]
 set_title(s, "Estimated implementation cost (optional):")
-stats = [("~$0.02", "Gemini Live audio per answer", "test runs: $0.014–$0.035, ≈ Rs 1.7"),
-         ("~2 s", "to the first spoken word, p50", "a cited answer follows in 2.5–4 s"),
-         ("$520", "per month for one plant", "50 technicians × 20 questions × 26 shifts")]
+stats = [("$0.012", "Gemini Live per question, measured", "token counts on 30 held-out questions, ≈ ₹1"),
+         ("0.98 s", "to the first spoken word, p50", "cited answer 3.8 s p50 · deployed on Cloud Run"),
+         ("$312", "per month for one plant", "50 technicians × 20 questions × 26 shifts")]
 for i, (big, label, sub) in enumerate(stats):
     cx = 0.45 + i * 3.1
     box(s, cx, 1.55, 2.92, 1.65, fill=CARD)
@@ -464,9 +464,9 @@ for i, (big, label, sub) in enumerate(stats):
     text(s, cx + 0.22, 2.35, 2.6, 0.8, [{"t": label, "size": 11, "bold": True, "space_after": 1}, {"t": sub, "size": 9, "color": MUTED}])
 text(s, 0.45, 3.4, 9.1, 0.3, [{"t": "HOW THE NUMBERS ARE BUILT", "size": 9, "bold": True, "color": BLUE}])
 text(s, 0.45, 3.7, 5.6, 1.6, [
-    {"t": "Gemini 3.8 Live list price on Vertex AI: audio input $3 and audio output $12 per million tokens.", "size": 10, "bullet": True, "space_after": 4},
+    {"t": "Gemini 3.8 Live on Vertex AI (Cloud Billing catalog): audio $3 in / $12 out, text $0.75 in per million tokens. Each response re-bills its context, so cost is taken from Gemini’s own token counts.", "size": 10, "bullet": True, "space_after": 4},
     {"t": "The plant estimate is an assumption (usage × measured cost per answer), to be replaced by pilot data.", "size": 10, "bullet": True, "space_after": 4},
-    {"t": "Cloud Run, Cloud Storage and Agent Search are usage-based and small at this scale; Gemini Enterprise licences per Google pricing.", "size": 10, "bullet": True},
+    {"t": "Agent Search: $1.50 per 1,000 searches, first 10,000 a month free. Cloud Run and Cloud Storage are small at this scale. Gemini Enterprise is per seat.", "size": 10, "bullet": True},
 ])
 box(s, 6.3, 3.7, 3.25, 1.55, fill=GREEN_SOFT)
 text(s, 6.48, 3.75, 2.95, 1.45, [

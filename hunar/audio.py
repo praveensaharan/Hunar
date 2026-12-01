@@ -35,6 +35,9 @@ class SpeechTimer:
         self.threshold = threshold
         self.hangover_s = hangover_s
         self.min_speech_s = min_speech_s
+        # A plant floor is never quiet: speech must stand out from the floor's own level (the 20th percentile of the
+        # last 5 s of chunk loudness), not just from a fixed threshold.
+        self.recent: list[float] = []
         self.speaking = False
         self.audio_t = 0.0  # seconds of audio received
         self.started = 0.0  # audio time speech started
@@ -46,7 +49,12 @@ class SpeechTimer:
         """Returns "start" or "end" when the state changes, else None."""
         begin = self.audio_t
         self.audio_t += len(pcm) / 2 / rate
-        if rms(pcm) > self.threshold:
+        level = rms(pcm)
+        self.recent.append(level)
+        if len(self.recent) > 50:
+            del self.recent[0]
+        floor = sorted(self.recent)[len(self.recent) // 5] if len(self.recent) >= 10 else 0.0
+        if level > max(self.threshold, 1.8 * floor):
             self.loud_t, self.loud_wall = self.audio_t, now
             if not self.speaking:
                 self.speaking, self.started = True, begin

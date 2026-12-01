@@ -3,5 +3,11 @@
   {"code": "CPL-SPC-45", "part": "Spacer coupling element set, 45 kW", "qty": 1, "location": "Store B-14", "fits": ["P-101"]},
   {"code": "SEAL-45", "part": "Mechanical seal 45 mm", "qty": 0, "location": "Store B-15", "fits": ["P-101"]},
   {"code": "IDL-1200", "part": "Carrying idler 1200 mm", "qty": 12, "location": "Yard store", "fits": ["CV-204"]},
-  {"code": "BELT-FAST", "part": "Belt fastener kit", "qty": 3, "location": "Yard store", "fits": ["CV-204"]}
+  {"code": "BELT-FAST", "part": "Belt fastener kit", "qty": 3, "location": "Yard store", "fits": ["CV-204"]},
+  {"code": "GRS-EP2", "part": "EP2 bearing grease, 400 g cartridge", "qty": 9, "location": "Store B-10", "fits": ["P-101", "P-102"]},
+  {"code": "STR-GSK-150", "part": "Suction strainer cover gasket 150 mm", "qty": 2, "location": "Store B-15", "fits": ["P-101", "P-102"]},
+  {"code": "FLT-C301", "part": "Air inlet filter element, C-301", "qty": 1, "location": "Store C-03", "fits": ["C-301"]},
+  {"code": "OFL-C301", "part": "Oil filter, C-301", "qty": 2, "location": "Store C-03", "fits": ["C-301"]},
+  {"code": "SOL-C301", "part": "Load solenoid valve 24 V DC, C-301", "qty": 0, "location": "Store C-04", "fits": ["C-301"]},
+  {"code": "PCS-01", "part": "Pull-cord switch", "qty": 2, "location": "Yard store", "fits": ["CV-204"]}
 ]

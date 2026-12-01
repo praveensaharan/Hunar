@@ -11,13 +11,14 @@ import threading
 from dataclasses import asdict
 
 from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .audio import duration_s, resample, trim_silence, wav_to_pcm
 from .bridge import LiveBridge
 from .jira import JiraSync, from_settings as jira_from_settings
+from . import a2a, agent_search
 from .config import ROOT, Settings, load_settings, make_client
 from . import roles
 from .store import Store
@@ -33,9 +34,11 @@ class Decision(BaseModel):
     text: str | None = None
 
 
-def create(settings: Settings | None = None, live_client=None, jira_client=None) -> FastAPI:
+def create(settings: Settings | None = None, live_client=None, jira_client=None, search_client=None) -> FastAPI:
     s = settings or load_settings()
     store = Store(s.data_dir, s.seed_dir)
+    # Agent Search over the SOP documents in Cloud Storage: a client passed in (tests), or one from AGENT_SEARCH_ENGINE.
+    search = search_client if search_client is not None else agent_search.from_settings(s)
     # Jira Cloud work orders: a JiraClient passed in (tests), or one built from the four JIRA_* settings, or none.
     jira = JiraSync(store, jira_client) if jira_client is not None else jira_from_settings(store, s)
     if jira:
@@ -73,7 +76,8 @@ def create(settings: Settings | None = None, live_client=None, jira_client=None)
     def health():
         return {"ok": True, "live_model": s.live_model, "live_location": s.live_location if not s.api_key else "gemini-api",
                 "auth": "api_key" if s.api_key else "vertex_adc", "project_set": bool(s.project),
-                "jira": {"enabled": bool(jira), "project": jira.project if jira else None}}
+                "jira": {"enabled": bool(jira), "project": jira.project if jira else None},
+                "agent_search": {"enabled": bool(search), "engine": getattr(search, "engine", None)}}
 
     @app.get("/api/state")
     def state():
@@ -89,6 +93,8 @@ def create(settings: Settings | None = None, live_client=None, jira_client=None)
             "history": store.history,
             "metrics": store.metrics(),
             "live": {"model": s.live_model, "location": s.live_location},
+            "agent_search": {"enabled": bool(search), "engine": getattr(search, "engine", None),
+                             "bucket": s.docs_bucket},
         }
 
     def _pin(pin: str | None) -> None:
@@ -196,10 +202,74 @@ def create(settings: Settings | None = None, live_client=None, jira_client=None)
             raise HTTPException(404, "no such clip")
         return FileResponse(path, media_type="audio/wav")
 
+    # ---- Hunar Approvals for the Gemini Enterprise app (A2A + A2UI approval cards) ----
+    approvals = a2a.Approvals(store, jira, public_base=(s.a2a_url or "").removesuffix("/a2a"))
+
+    @app.get("/.well-known/agent-card.json")
+    @app.get("/a2a/.well-known/agent-card.json")
+    def agent_card():
+        if not s.a2a_url:
+            raise HTTPException(404, "set HUNAR_A2A_URL to this service's /a2a URL")
+        return a2a.agent_card(s.a2a_url, store.plant["plant"])
+
+    def _a2a_person(headers) -> dict:
+        email = a2a.user_email(headers)
+        by_email = dict(s.a2a_people)
+        pid = by_email.get(email) if email else None
+        return store.people.get(pid or s.a2a_as) or store.person(None)
+
+    @app.post("/a2a")
+    async def a2a_rpc(request: Request):
+        """A2A v0.3 JSON-RPC from the Gemini Enterprise app."""
+        if not s.a2a_url:
+            raise HTTPException(404, "set HUNAR_A2A_URL to this service's /a2a URL")
+        headers = {k.lower(): v for k, v in request.headers.items()}
+        if s.a2a_auth != "none":
+            try:
+                caller = a2a.verify_caller(headers, s.a2a_url, set(s.a2a_callers))
+            except PermissionError as e:
+                store.log("a2a_denied", reason=str(e), headers=sorted(h for h in headers if "auth" in h))
+                return JSONResponse(a2a.error(None, -32001, f"unauthorized: {e}"), status_code=401)
+        else:
+            caller = "local"
+        try:
+            body = await request.json()
+        except Exception:
+            return JSONResponse(a2a.error(None, -32700, "parse error"), status_code=400)
+        rpc_id, method, params = body.get("id"), body.get("method"), body.get("params") or {}
+        message = params.get("message") or {}
+        if method not in ("message/send", "message/stream"):
+            return JSONResponse(a2a.error(rpc_id, -32601, f"method {method} not supported"))
+        person = _a2a_person(headers)
+        version = a2a.a2ui_version(message, headers.get("x-a2a-extensions"))
+        parts = approvals.turn(message, person, version)
+        store.log("a2a_turn", caller=caller, person=person["id"], a2ui=version, action=bool(a2a.user_action(message)))
+        out = a2a.reply(rpc_id, message, parts)
+        if method == "message/stream":
+            return StreamingResponse(iter([a2a.sse(out)]), media_type="text/event-stream")
+        return out
+
+    @app.get("/approvals-preview")
+    def approvals_preview():
+        """The A2UI cards Gemini Enterprise renders, drawn by a small v0.8 renderer, for local checks and the demo."""
+        return FileResponse(WEB / "a2ui.html")
+
+    @app.post("/api/a2a/preview")
+    async def a2a_preview(request: Request, x_approver_pin: str | None = Header(default=None),
+                          x_approver: str | None = Header(default=None)):
+        """The same turn as /a2a, for the preview page: the approver and PIN come from the page, like Approvals."""
+        _pin(x_approver_pin)
+        if not x_approver or x_approver not in store.people:
+            raise HTTPException(400, "say who is approving (X-Approver header)")
+        message = (await request.json()).get("message") or {}
+        return {"parts": approvals.turn(message, store.people[x_approver], "0.8")}
+
     @app.post("/api/reset")
-    def reset():
+    def reset(x_approver_pin: str | None = Header(default=None)):
+        """Wipe the demo's work orders, findings, alerts and numbers. Needs the approver PIN when one is set."""
         if not s.allow_reset:
             raise HTTPException(403, "reset disabled")
+        _pin(x_approver_pin)
         # keep recorded senior clips for seed tips; drop everything the demo created
         keep = {k.clip for k in store.know_how.values() if k.source == "seed" and k.clip}
         seed_clips = {k.id: (k.clip, k.clip_seconds, k.synthetic_clip) for k in store.know_how.values() if k.source == "seed" and k.clip}
@@ -230,8 +300,9 @@ def create(settings: Settings | None = None, live_client=None, jira_client=None)
             except (WebSocketDisconnect, RuntimeError):
                 return None
 
-        bridge = LiveBridge(client=live(), model=s.live_model, toolbox=ToolBox(store, person, jira=jira), store=store,
-                            send=send, recv=recv, voice=s.voice, vad_threshold=s.vad_threshold)
+        bridge = LiveBridge(client=live(), model=s.live_model, toolbox=ToolBox(store, person, jira=jira, search=search), store=store,
+                            send=send, recv=recv, voice=s.voice, vad_threshold=s.vad_threshold,
+                            silence_ms=s.live_silence_ms)
         store.log("session_start", user=person["id"], role=person["role"])
         try:
             await bridge.run()

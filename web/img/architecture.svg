@@ -1,143 +1,201 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="850" viewBox="0 0 1240 850" font-family="Geist, Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Hunar architecture: the Floor screen talks to the Hunar server over a WebSocket, the LiveBridge holds a Gemini Live session, every tool call passes code gates, and only people approve on the Approvals screen">
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="910" viewBox="0 0 1240 910" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="Hunar architecture. The technician's Floor screen streams audio over a WebSocket to the Hunar server on Cloud Run, where the LiveBridge holds a Gemini Live session. Every tool call passes the code gates. SOP steps come from Agent Search over the SOP PDFs in Cloud Storage. People approve on the Approvals screen or on A2UI cards in the Gemini Enterprise app, through the same role and PIN check. Raised work orders go to Jira.">
 <defs>
-  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3f3f46"/></marker>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#52525b"/></marker>
   <style>
-    .t { font-size: 14.5px; font-weight: 600; fill: #0a0a0a; }
-    .s { font-size: 12.5px; font-weight: 400; fill: #71717a; }
-    .f { font-family: "Geist Mono", SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; font-weight: 400; fill: #71717a; }
-    .k { font-size: 12.5px; font-weight: 600; fill: #0a0a0a; }
-    .l { font-size: 12px; font-weight: 500; fill: #3f3f46; }
-    .card { fill: #ffffff; stroke: #d4d4d8; stroke-width: 1.2; }
-    .dash { fill: #ffffff; stroke: #a1a1aa; stroke-width: 1.2; stroke-dasharray: 5 4; }
-    .ar { stroke: #3f3f46; stroke-width: 1.4; fill: none; }
-    .wt { font-size: 14.5px; font-weight: 600; fill: #ffffff; }
-    .ws { font-size: 12.5px; font-weight: 400; fill: #d4d4d8; }
-    .wf { font-family: "Geist Mono", SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; fill: #a1a1aa; }
-    .h { font-size: 11px; font-weight: 600; fill: #71717a; letter-spacing: .08em; }
+    .t { font-size: 14px; font-weight: 600; fill: #18181b; letter-spacing: -.005em; }
+    .s { font-size: 12px; font-weight: 400; fill: #6b6b74; }
+    .k { font-size: 12px; font-weight: 600; fill: #18181b; }
+    .f { font-family: "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #6b6b74; }
+    .l { font-size: 11.5px; font-weight: 500; fill: #52525b; }
+    .h { font-size: 10.5px; font-weight: 600; fill: #6b6b74; letter-spacing: .08em; }
+    .card { fill: #ffffff; stroke: #d4d4d8; stroke-width: 1.1; }
+    .dash { fill: #ffffff; stroke: #a1a1aa; stroke-width: 1.1; stroke-dasharray: 5 4; }
+    .ar { stroke: #52525b; stroke-width: 1.3; fill: none; }
+    .wt { font-size: 14px; font-weight: 600; fill: #fafafa; }
+    .ws { font-size: 12px; font-weight: 400; fill: #c8c8cc; }
+    .wf { font-family: "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #a1a1aa; }
   </style>
 </defs>
-<rect width="1240" height="850" fill="#ffffff"/>
+<rect width="1240" height="910" fill="#ffffff"/>
 
-<!-- people and the model, outside the server -->
-<rect class="card" x="20" y="20" width="400" height="86" rx="10"/>
-<text class="t" x="34" y="44">Floor screen<tspan class="s" dx="8">technician, in the browser</tspan></text>
-<text class="s" x="34" y="66">Push to talk with hands busy, headphones on</text>
-<text class="s" x="34" y="84">mic 16 kHz · speaker 24 kHz · camera 1 frame/s</text>
+<!-- ============ people, screens and the model ============ -->
+<text class="h" x="20" y="14">PEOPLE, SCREENS AND THE MODEL</text>
+<rect class="card" x="20" y="22" width="270" height="86" rx="10"/>
+<text class="t" x="34" y="46">Floor screen<tspan class="s" dx="8">technician</tspan></text>
+<text class="s" x="34" y="67">Push to talk, hands busy, headphones on</text>
+<text class="s" x="34" y="85">mic 16 kHz · voice 24 kHz · camera 1 fps</text>
 
-<rect x="440" y="20" width="380" height="86" rx="10" fill="#0a0a0a"/>
-<text class="wt" x="454" y="44">Gemini 3.8 Live<tspan class="ws" dx="8">Vertex AI · asia-south1</tspan></text>
-<text class="ws" x="454" y="66">Listens, answers in the technician's language,</text>
-<text class="ws" x="454" y="84">and chooses which tool to call</text>
+<rect x="330" y="22" width="270" height="86" rx="10" fill="#18181b"/>
+<text class="wt" x="344" y="46">Gemini 3.8 Live<tspan class="ws" dx="8">asia-south1</tspan></text>
+<text class="ws" x="344" y="67">Listens, answers in their language,</text>
+<text class="ws" x="344" y="85">picks the tools. Approves nothing</text>
 
-<rect class="card" x="840" y="20" width="380" height="86" rx="10"/>
-<text class="t" x="854" y="44">Approvals and Ops screens</text>
-<text class="s" x="854" y="66">The senior approves tips and records their own voice</text>
-<text class="s" x="854" y="84">the supervisor approves orders · the plant's numbers</text>
+<rect class="card" x="640" y="22" width="270" height="86" rx="10"/>
+<text class="t" x="654" y="46">Approvals and Ops<tspan class="s" dx="8">web</tspan></text>
+<text class="s" x="654" y="67">Senior approves tips, records their voice</text>
+<text class="s" x="654" y="85">Supervisor approves orders · numbers</text>
 
-<!-- the server -->
-<rect x="20" y="150" width="1200" height="550" rx="14" fill="#fafafa" stroke="#d4d4d8" stroke-width="1.2"/>
-<text x="40" y="178" font-size="16" font-weight="700" fill="#0a0a0a">Hunar server</text>
-<text class="s" x="152" y="178" font-size="13">FastAPI · one Gemini Live session per technician · every event logged</text>
+<rect class="card" x="950" y="22" width="270" height="86" rx="10"/>
+<text class="t" x="964" y="46">Gemini Enterprise app</text>
+<text class="s" x="964" y="67">Hunar Approvals as an A2A agent:</text>
+<text class="s" x="964" y="85">approval cards with Approve / Reject</text>
 
-<line class="ar" x1="220" y1="108" x2="220" y2="198" marker-start="url(#a)" marker-end="url(#a)"/>
-<text class="l" x="230" y="132">audio · frames · events</text>
-<line class="ar" x1="630" y1="108" x2="630" y2="198" marker-start="url(#a)" marker-end="url(#a)"/>
-<text class="l" x="640" y="126">Live API: audio, transcripts,</text>
-<text class="l" x="640" y="141">tool calls and responses</text>
-<line class="ar" x1="980" y1="108" x2="980" y2="198" marker-end="url(#a)"/>
-<text class="l" x="970" y="132" text-anchor="end">approve · X-Approver · PIN</text>
-<line class="ar" x1="1110" y1="198" x2="1110" y2="108" marker-end="url(#a)" stroke-dasharray="5 4"/>
-<text class="l" x="1120" y="132">state every 5 s</text>
+<!-- ============ the server ============ -->
+<rect x="20" y="150" width="1200" height="562" rx="14" fill="#fafafa" stroke="#d4d4d8" stroke-width="1.1"/>
+<text x="182" y="179" font-size="15" font-weight="700" fill="#18181b">Hunar server<tspan class="s" dx="10" font-weight="400">FastAPI · Cloud Run</tspan></text>
 
-<!-- row A -->
-<rect class="card" x="40" y="200" width="360" height="80" rx="10"/>
-<text class="t" x="54" y="224">WebSocket<tspan class="f" dx="8">/ws/technician</tspan></text>
-<text class="s" x="54" y="246">base64 PCM audio and JPEG frames in,</text>
-<text class="s" x="54" y="264">reply audio and screen events out</text>
+<!-- arrows from the top row -->
+<line class="ar" x1="155" y1="108" x2="155" y2="200" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="l" x="163" y="140">voice in · reply and</text>
+<text class="l" x="163" y="155">screen events out</text>
+<line class="ar" x1="465" y1="108" x2="465" y2="200" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="l" x="473" y="140">Live API: audio, transcripts,</text>
+<text class="l" x="473" y="155">tool calls and responses</text>
+<line class="ar" x1="775" y1="108" x2="775" y2="200" marker-end="url(#a)"/>
+<text class="l" x="783" y="140">approve · reject · reset</text>
+<text class="l" x="783" y="155">X-Approver + PIN</text>
+<line class="ar" x1="1085" y1="108" x2="1085" y2="200" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="l" x="1093" y="140">A2A JSON-RPC, A2UI</text>
+<text class="l" x="1093" y="155">Google ID token</text>
 
-<rect class="card" x="440" y="200" width="380" height="80" rx="10"/>
-<text class="t" x="454" y="224">LiveBridge<tspan class="f" dx="8">bridge.py</tspan></text>
-<text class="s" x="454" y="246">relays audio both ways, resumes the session</text>
-<text class="s" x="454" y="264">times the first word and the cited answer</text>
+<!-- row 1: the entry points -->
+<rect class="card" x="40" y="200" width="250" height="90" rx="10"/>
+<text class="t" x="54" y="224">WebSocket</text>
+<text class="s" x="54" y="245">Base64 PCM and JPEG frames in,</text>
+<text class="s" x="54" y="263">reply audio and screen events out</text>
+<line class="ar" x1="290" y1="245" x2="330" y2="245" marker-start="url(#a)" marker-end="url(#a)"/>
 
-<rect class="card" x="860" y="200" width="340" height="80" rx="10"/>
-<text class="t" x="874" y="224">REST API<tspan class="f" dx="8">app.py</tspan></text>
-<text class="s" x="874" y="246">state · approve · reject · record voice</text>
-<text class="s" x="874" y="264">acknowledge alerts · reset the demo</text>
+<rect class="card" x="330" y="200" width="270" height="90" rx="10"/>
+<text class="t" x="344" y="224">LiveBridge</text>
+<text class="s" x="344" y="245">Relays audio, resumes the session,</text>
+<text class="s" x="344" y="263">nudges a model that stalls after</text>
+<text class="s" x="344" y="281">promising to check</text>
 
-<line class="ar" x1="402" y1="240" x2="438" y2="240" marker-start="url(#a)" marker-end="url(#a)"/>
-<line class="ar" x1="630" y1="282" x2="630" y2="308" marker-end="url(#a)"/>
-<text class="l" x="640" y="300">tool calls</text>
-<line class="ar" x1="1030" y1="282" x2="1030" y2="308" marker-end="url(#a)"/>
+<rect class="card" x="640" y="200" width="270" height="90" rx="10"/>
+<text class="t" x="654" y="224">REST API</text>
+<text class="s" x="654" y="245">State · approve · reject · record voice</text>
+<text class="s" x="654" y="263">acknowledge alerts · reset the demo</text>
 
-<!-- row B -->
-<rect class="card" x="40" y="310" width="360" height="80" rx="10"/>
-<text class="t" x="54" y="334">Turn<tspan class="f" dx="8">turn.py</tspan></text>
-<text class="s" x="54" y="356">what the person said, as text and audio,</text>
-<text class="s" x="54" y="374">kept between model turns for the checks</text>
+<rect class="card" x="950" y="200" width="250" height="90" rx="10"/>
+<text class="t" x="964" y="224">A2A endpoint <tspan class="f">/a2a</tspan></text>
+<text class="s" x="964" y="245">A2UI v0.8 / v1.0 approval cards;</text>
+<text class="s" x="964" y="263">a click arrives as a userAction</text>
+<text class="s" x="964" y="281">from listed callers only</text>
 
-<rect class="card" x="440" y="310" width="380" height="120" rx="10"/>
-<text class="t" x="454" y="334">ToolBox<tspan class="f" dx="8">tools.py · 14 tools</tspan></text>
-<text class="k" x="454" y="358">Know<tspan class="s" x="504">research · cite · search SOPs, tips, history</tspan></text>
-<text class="k" x="454" y="376">Safe<tspan class="s" x="504">get_steps · confirm_isolation · escalate</tspan></text>
-<text class="k" x="454" y="394">Act<tspan class="s" x="504">check_spares · draft, confirm, cancel order</tspan></text>
-<text class="k" x="454" y="412">Learn<tspan class="s" x="504">capture_learning, with the speaker's clip</tspan></text>
+<!-- row 2 -->
+<line class="ar" x1="165" y1="290" x2="165" y2="320" marker-end="url(#a)"/>
+<rect class="card" x="40" y="320" width="250" height="90" rx="10"/>
+<text class="t" x="54" y="344">Turn</text>
+<text class="s" x="54" y="365">What the person said, as text and</text>
+<text class="s" x="54" y="383">audio, kept for the checks</text>
 
-<rect class="card" x="860" y="310" width="340" height="80" rx="10"/>
-<text class="t" x="874" y="334">Roles and PIN<tspan class="f" dx="8">roles.py</tspan></text>
-<text class="s" x="874" y="356">only the senior approves know-how,</text>
-<text class="s" x="874" y="374">only the supervisor approves routed orders</text>
+<line class="ar" x1="465" y1="290" x2="465" y2="320" marker-end="url(#a)"/>
+<text class="l" x="473" y="311">tool calls</text>
+<rect class="card" x="330" y="320" width="270" height="230" rx="10"/>
+<text class="t" x="344" y="344">ToolBox<tspan class="s" dx="8">14 tools</tspan></text>
+<text class="k" x="344" y="372">Know</text><text class="f" x="392" y="372">research · cite</text>
+<text class="s" x="392" y="389">SOP steps, approved tips and past</text>
+<text class="s" x="392" y="405">work orders in one call</text>
+<text class="k" x="344" y="433">Safe</text><text class="f" x="392" y="433">get_steps · confirm_isolation</text>
+<text class="s" x="392" y="450">escalate_to_senior</text>
+<text class="k" x="344" y="478">Act</text><text class="f" x="392" y="478">check_spares · draft / confirm /</text>
+<text class="f" x="392" y="494">cancel_work_order</text>
+<text class="k" x="344" y="522">Learn</text><text class="f" x="392" y="522">capture_learning</text>
 
-<line class="ar" x1="402" y1="350" x2="438" y2="350" marker-end="url(#a)"/>
-<line class="ar" x1="220" y1="392" x2="220" y2="458" marker-end="url(#a)"/>
-<text class="l" x="230" y="428">every transcript chunk</text>
-<line class="ar" x1="630" y1="432" x2="630" y2="458" marker-end="url(#a)"/>
+<line class="ar" x1="775" y1="290" x2="775" y2="320" marker-end="url(#a)"/>
+<line class="ar" x1="1075" y1="290" x2="1075" y2="320" marker-end="url(#a)"/>
+<rect class="card" x="640" y="320" width="560" height="80" rx="10"/>
+<text class="t" x="654" y="344">Roles and PIN<tspan class="s" dx="8">one check for the screen and the Gemini Enterprise cards</tspan></text>
+<text class="s" x="654" y="365">Only the senior approves know-how · only the supervisor approves routed work orders</text>
+<text class="s" x="654" y="383">PIN on every approval and reset · no trainee lock-out on A-critical machines</text>
 
-<!-- row C: the checks -->
-<rect class="card" x="40" y="460" width="360" height="100" rx="10"/>
-<circle cx="60" cy="479" r="4.5" fill="#d92d20"/>
-<text class="t" x="72" y="484">Danger stop<tspan class="f" dx="8">ToolBox.on_heard</tspan></text>
-<text class="s" x="54" y="506">"spark", "dhuan", "current laga": before the</text>
-<text class="s" x="54" y="524">model answers, alert the senior and supervisor</text>
-<text class="s" x="54" y="542">and tell the model to give a stop order</text>
+<line class="ar" x1="165" y1="410" x2="165" y2="430" marker-end="url(#a)"/>
+<rect class="card" x="40" y="430" width="250" height="120" rx="10"/>
+<rect x="40" y="440" width="3" height="100" fill="#a33a2f"/>
+<text class="t" x="54" y="454">Danger stop</text>
+<text class="s" x="54" y="475">"spark", "dhuan", "current laga" on</text>
+<text class="s" x="54" y="493">the transcript, or the model's urgent</text>
+<text class="s" x="54" y="511">escalation: stop banner, alert the</text>
+<text class="s" x="54" y="529">senior and supervisor, stop order</text>
 
-<rect x="440" y="460" width="380" height="100" rx="10" fill="#0a0a0a"/>
-<text class="wt" x="454" y="484">Code gates<tspan class="wf" dx="8">gates.py</tspan></text>
-<text class="ws" x="454" y="506">asset tag is real · every cited id came from a search</text>
-<text class="ws" x="454" y="524">lock number and a failed try-start, in their words</text>
-<text class="ws" x="454" y="542">read back aloud, then a yes · quotes really said</text>
+<line class="ar" x1="600" y1="490" x2="640" y2="490" marker-end="url(#a)"/>
+<rect class="card" x="640" y="420" width="270" height="130" rx="10"/>
+<text class="t" x="654" y="444">Code gates</text>
+<text class="s" x="654" y="465">The tag is in the register</text>
+<text class="s" x="654" y="483">Every cited id came from a search</text>
+<text class="s" x="654" y="501">Lock number + failed try-start, said</text>
+<text class="s" x="654" y="519">Read back aloud, then a real yes</text>
+<text class="s" x="654" y="537">Quotes really said · no duplicates</text>
 
-<rect class="card" x="860" y="460" width="340" height="100" rx="10"/>
-<text class="t" x="874" y="484">No tool can approve</text>
-<text class="s" x="874" y="506">The model proposes, code proves,</text>
-<text class="s" x="874" y="524">a person decides. Approvals only come</text>
-<text class="s" x="874" y="542">from the Approvals screen</text>
+<line class="ar" x1="1075" y1="400" x2="1075" y2="420" marker-end="url(#a)"/>
+<line class="ar" x1="910" y1="490" x2="950" y2="490" marker-end="url(#a)"/>
+<rect class="card" x="950" y="420" width="250" height="130" rx="10"/>
+<text class="t" x="964" y="444">Store</text>
+<text class="f" x="964" y="466">seed/</text><text class="s" x="1006" y="466">never written at runtime</text>
+<text class="f" x="964" y="486">data/</text><text class="s" x="1006" y="486">orders, tips, alerts (JSON)</text>
+<text class="f" x="964" y="506">events.jsonl</text>
+<text class="s" x="964" y="524">feeds Ops: latency, cost from</text>
+<text class="s" x="964" y="542">Gemini's token counts</text>
 
-<line class="ar" x1="220" y1="562" x2="220" y2="588" marker-end="url(#a)"/>
-<line class="ar" x1="630" y1="562" x2="630" y2="588" marker-end="url(#a)"/>
-<line class="ar" x1="1030" y1="392" x2="1030" y2="458" marker-end="url(#a)"/>
-<line class="ar" x1="1030" y1="562" x2="1030" y2="588" marker-end="url(#a)"/>
+<!-- row 3 -->
+<line class="ar" x1="465" y1="550" x2="465" y2="590" marker-end="url(#a)"/>
+<rect class="card" x="330" y="590" width="270" height="100" rx="10"/>
+<text class="t" x="344" y="614">Search client</text>
+<text class="s" x="344" y="635">Agent Search chunks → SOP step ids.</text>
+<text class="s" x="344" y="653">Withheld step text never leaves code.</text>
+<text class="s" x="344" y="671">2.5 s timeout → local word overlap</text>
 
-<!-- row D: state -->
-<rect class="card" x="40" y="590" width="1160" height="90" rx="10"/>
-<text class="t" x="54" y="614">Store<tspan class="f" dx="8">store.py</tspan></text>
-<text class="k" x="54" y="638">seed/<tspan class="s" x="110">read-only: assets · SOPs · spares · past work orders · people · two seed tips</tspan></text>
-<text class="k" x="54" y="658">data/<tspan class="s" x="110">runtime JSON: know-how · work orders · alerts · events.jsonl (feeds the Ops numbers) · the senior's clips</tspan></text>
+<line class="ar" x1="775" y1="550" x2="775" y2="590" marker-end="url(#a)"/>
+<text class="l" x="783" y="575">after the read-back and a yes</text>
+<rect class="card" x="640" y="590" width="270" height="100" rx="10"/>
+<text class="t" x="654" y="614">Jira sync</text>
+<text class="s" x="654" y="635">A raised order becomes a Task;</text>
+<text class="s" x="654" y="653">cancel closes it; retried if Jira</text>
+<text class="s" x="654" y="671">is down (the voice never waits)</text>
 
-<!-- around it -->
-<text class="h" x="22" y="732">TESTED WITHOUT AND WITH THE REAL MODEL, AND WHAT COMES NEXT</text>
-<rect class="dash" x="20" y="744" width="400" height="86" rx="10"/>
-<text class="t" x="34" y="768">Offline<tspan class="f" dx="8">tests/fakes.py</tspan></text>
-<text class="s" x="34" y="790">A scripted stand-in for Gemini Live:</text>
-<text class="s" x="34" y="808">29 tests, no network and no key</text>
+<rect x="40" y="590" width="250" height="100" rx="10" fill="#18181b"/>
+<text class="wt" x="54" y="614">Usage and timing</text>
+<text class="ws" x="54" y="635">End of speech → first word and →</text>
+<text class="ws" x="54" y="653">cited answer; Gemini's own token</text>
+<text class="ws" x="54" y="671">counts → cost per question</text>
 
-<rect class="card" x="440" y="744" width="380" height="86" rx="10"/>
-<text class="t" x="454" y="768">Live<tspan class="f" dx="8">scripts/</tspan></text>
-<text class="s" x="454" y="790">Real Gemini Live, Hinglish over pump noise,</text>
-<text class="s" x="454" y="808">and the real UI in headless Chromium</text>
+<rect x="950" y="590" width="250" height="100" rx="10" fill="#18181b"/>
+<text class="wt" x="964" y="614">No tool can approve</text>
+<text class="ws" x="964" y="635">The model proposes, code proves,</text>
+<text class="ws" x="964" y="653">a person decides: on the Approvals</text>
+<text class="ws" x="964" y="671">screen or a Gemini Enterprise card</text>
 
-<rect class="dash" x="840" y="744" width="380" height="86" rx="10"/>
-<text class="t" x="854" y="768">Planned<tspan class="s" dx="8">Dec 1–6</tspan></text>
-<text class="s" x="854" y="790">Agent Search over the SOPs · Jira work orders</text>
-<text class="s" x="854" y="808">ADK on Agent Runtime · Memory Bank · Model Armor</text>
+<!-- ============ cloud services ============ -->
+<line class="ar" x1="465" y1="690" x2="465" y2="750" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="l" x="473" y="726">keywords → chunks</text>
+<line class="ar" x1="775" y1="690" x2="775" y2="750" marker-end="url(#a)"/>
+<line class="ar" x1="1075" y1="750" x2="1075" y2="712" marker-end="url(#a)"/>
+<text class="l" x="1083" y="736">at start</text>
+
+<text class="h" x="330" y="742">GOOGLE CLOUD AND JIRA</text>
+<rect class="card" x="330" y="750" width="270" height="96" rx="10"/>
+<text class="t" x="344" y="774">Agent Search + Cloud Storage</text>
+<text class="s" x="344" y="795">11 SOP PDFs in a bucket, indexed</text>
+<text class="s" x="344" y="813">with the layout parser in 100-token</text>
+<text class="s" x="344" y="831">chunks · about 0.6 s from Mumbai</text>
+
+<rect class="card" x="640" y="750" width="270" height="96" rx="10"/>
+<text class="t" x="654" y="774">Jira Cloud</text>
+<text class="s" x="654" y="795">Work orders as Tasks, with the</text>
+<text class="s" x="654" y="813">read-back, lock number, who asked</text>
+<text class="s" x="654" y="831">and who approved</text>
+
+<rect class="card" x="950" y="750" width="270" height="96" rx="10"/>
+<text class="t" x="964" y="774">Secret Manager</text>
+<text class="s" x="964" y="795">The approver PIN and the Jira token,</text>
+<text class="s" x="964" y="813">read only by the service account</text>
+
+<text class="h" x="20" y="742">TESTED</text>
+<rect class="dash" x="20" y="750" width="270" height="96" rx="10"/>
+<text class="t" x="34" y="774">Held-out eval<tspan class="s" dx="8">frozen before it ran</tspan></text>
+<text class="s" x="34" y="795">30 spoken questions over pump noise:</text>
+<text class="s" x="34" y="813">26/30 passed · 0 lock-out leaks in 134</text>
+<text class="s" x="34" y="831">live questions · 97 offline tests</text>
+
+<text class="s" x="20" y="884">Next: an ADK agent on Agent Runtime with Memory Bank, and Model Armor on tool inputs and outputs.</text>
 </svg>

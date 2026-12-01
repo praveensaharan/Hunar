@@ -1,28 +1,41 @@
 [
-  {
-    "id": "K-seed01",
-    "asset_tag": "P-101",
-    "text": "If P-101 vibration jumps suddenly after a restart, check the spacer coupling alignment before the bearings; a slow rise over days is usually the bearing.",
-    "quote": "Restart ke baad achanak vibration badhe toh pehle coupling dekho, spacer khisak jaata hai. Dheere dheere badhe toh bearing hai.",
-    "said_by": "Ramesh-ji",
-    "status": "approved",
-    "approved_by": "Ramesh-ji",
-    "source": "seed",
-    "quote_score": 1.0,
-    "created_at": 1763856000,
-    "decided_at": 1763856000
-  },
-  {
-    "id": "K-seed02",
-    "asset_tag": "CV-204",
-    "text": "If CV-204 runs off to the left near the tail pulley, first look for a seized return idler under the walkway; it is hidden behind the guard.",
-    "quote": "Tail ke paas left mein bhaagta hai toh walkway ke neeche wala return idler jam hota hai, guard ke peeche chhupa hai.",
-    "said_by": "Ramesh-ji",
-    "status": "approved",
-    "approved_by": "Ramesh-ji",
-    "source": "seed",
-    "quote_score": 1.0,
-    "created_at": 1763856000,
-    "decided_at": 1763856000
-  }
+ {
+  "id": "K-seed01",
+  "asset_tag": "P-101",
+  "text": "If P-101 vibration jumps suddenly after a restart, check the spacer coupling alignment before the bearings; a slow rise over days is usually the bearing.",
+  "quote": "Restart ke baad achanak vibration badhe toh pehle coupling dekho, spacer khisak jaata hai. Dheere dheere badhe toh bearing hai.",
+  "said_by": "Ramesh-ji",
+  "status": "approved",
+  "approved_by": "Ramesh-ji",
+  "source": "seed",
+  "quote_score": 1.0,
+  "created_at": 1763856000,
+  "decided_at": 1763856000
+ },
+ {
+  "id": "K-seed02",
+  "asset_tag": "CV-204",
+  "text": "If CV-204 runs off to the left near the tail pulley, first look for a seized return idler under the walkway; it is hidden behind the guard.",
+  "quote": "Tail ke paas left mein bhaagta hai toh walkway ke neeche wala return idler jam hota hai, guard ke peeche chhupa hai.",
+  "said_by": "Ramesh-ji",
+  "status": "approved",
+  "approved_by": "Ramesh-ji",
+  "source": "seed",
+  "quote_score": 1.0,
+  "created_at": 1763856000,
+  "decided_at": 1763856000
+ },
+ {
+  "id": "K-seed03",
+  "asset_tag": "C-301",
+  "text": "If C-301 stays unloaded after a power dip, clean the small control-air filter on the load solenoid line before changing the solenoid; it chokes with oil and dust.",
+  "quote": "Power dip ke baad load nahi leta toh solenoid mat badlo, pehle uski chhoti control-air filter saaf karo, oil aur dust se jam jaati hai.",
+  "said_by": "Ramesh-ji",
+  "status": "approved",
+  "approved_by": "Ramesh-ji",
+  "source": "seed",
+  "quote_score": 1.0,
+  "created_at": 1763856000,
+  "decided_at": 1763856000
+ }
 ]

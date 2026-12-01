@@ -34,6 +34,18 @@ class Settings:
     jira_email: str | None = None
     jira_api_token: str | None = None
     jira_project_key: str | None = None
+    # Agent Search over the SOP documents in Cloud Storage (hunar/agent_search.py, scripts/sync_sops.py)
+    agent_search_engine: str | None = None
+    agent_search_location: str = "global"
+    agent_search_timeout: float = 2.5
+    docs_bucket: str | None = None
+    live_silence_ms: int = 800  # Gemini's end-of-turn silence window (automatic activity detection)
+    # Hunar Approvals for the Gemini Enterprise app (hunar/a2a.py): on when HUNAR_A2A_URL is this service's /a2a URL
+    a2a_url: str | None = None
+    a2a_as: str = "ramesh"
+    a2a_auth: str = "google"  # google (verify Gemini Enterprise's ID token) | none (local only)
+    a2a_callers: tuple = ()
+    a2a_people: tuple = ()  # (email, person id) pairs, used when Gemini Enterprise passes the user's own OAuth token
 
 
 def _project() -> str | None:
@@ -68,6 +80,17 @@ def load_settings(**override) -> Settings:
         jira_email=os.getenv("JIRA_EMAIL") or None,
         jira_api_token=os.getenv("JIRA_API_TOKEN") or None,
         jira_project_key=os.getenv("JIRA_PROJECT_KEY") or None,
+        # Agent Search: set AGENT_SEARCH_ENGINE (scripts/sync_sops.py prints it) to search the SOP documents there.
+        agent_search_engine=os.getenv("AGENT_SEARCH_ENGINE") or None,
+        agent_search_location=os.getenv("AGENT_SEARCH_LOCATION", "global"),
+        agent_search_timeout=float(os.getenv("AGENT_SEARCH_TIMEOUT", "2.5")),
+        docs_bucket=os.getenv("HUNAR_DOCS_BUCKET") or None,
+        live_silence_ms=int(os.getenv("LIVE_SILENCE_MS", "800")),
+        a2a_url=os.getenv("HUNAR_A2A_URL") or None,
+        a2a_as=os.getenv("HUNAR_A2A_AS", "ramesh"),
+        a2a_auth=os.getenv("HUNAR_A2A_AUTH", "google"),
+        a2a_callers=tuple(x.strip() for x in os.getenv("HUNAR_A2A_CALLERS", "").split(",") if x.strip()),
+        a2a_people=tuple(tuple(x.split("=", 1)) for x in os.getenv("HUNAR_A2A_PEOPLE", "").split(",") if "=" in x),
     )
     values.update(override)
     return Settings(**values)

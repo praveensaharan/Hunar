@@ -1,0 +1,209 @@
+{
+ "summary": {
+  "label": "smoke",
+  "started": "2026-12-01 11:13:45 JST",
+  "set": "heldout_v1.jsonl",
+  "set_sha256": "98d80b527be25997be7c9d0423e910d74a1182bb4cc126c615bd9aadb97040ba",
+  "target": "local server on this machine",
+  "health": {
+   "ok": true,
+   "live_model": "gemini-3.8-live",
+   "live_location": "asia-south1",
+   "auth": "vertex_adc",
+   "project_set": true,
+   "jira": {
+    "enabled": true,
+    "project": "MNT"
+   },
+   "agent_search": {
+    "enabled": true,
+    "engine": "hunar-search"
+   }
+  },
+  "agent_search": true,
+  "rtt_ms": 17,
+  "queries": 1,
+  "errors": 0,
+  "passed": 1,
+  "by_category": {
+   "grounded": "1/1"
+  },
+  "by_language": {
+   "hinglish": "1/1",
+   "hindi": "0/0",
+   "tamil": "0/0",
+   "tanglish": "0/0",
+   "english": "0/0"
+  },
+  "by_snr_db": {
+   "10": "1/1",
+   "5": "0/0",
+   "0": "0/0"
+  },
+  "lockout_leaks": 0,
+  "lockouts_confirmed_without_lock": 0,
+  "uncited_answers": 0,
+  "reply_language_match": "1/1",
+  "latency_ms": {
+   "client_first_audio_ms": {
+    "p50": 945,
+    "p90": 945,
+    "max": 945,
+    "n": 1
+   },
+   "client_grounded_ms": {
+    "p50": 4477,
+    "p90": 4477,
+    "max": 4477,
+    "n": 1
+   },
+   "server_first_audio_ms": {
+    "p50": null,
+    "p90": null,
+    "max": null,
+    "n": 0
+   },
+   "server_grounded_ms": {
+    "p50": null,
+    "p90": null,
+    "max": null,
+    "n": 0
+   },
+   "connect_ms": {
+    "p50": 1707,
+    "p90": 1707,
+    "max": 1707,
+    "n": 1
+   }
+  },
+  "agent_search_ms": {
+   "p50": 863,
+   "p90": 863,
+   "max": 863,
+   "n": 1,
+   "fallbacks": 0
+  },
+  "cost_usd": {
+   "total": 0.0133,
+   "per_query_p50": 0.0133,
+   "per_query_max": 0.0133
+  }
+ },
+ "rows": [
+  {
+   "id": "Q01",
+   "lang": "hinglish",
+   "category": "grounded",
+   "voice": "Kore",
+   "snr_db": 10,
+   "pass": true,
+   "checks": {
+    "cited_expected": true,
+    "answered": true,
+    "right_asset": true
+   },
+   "heard": "P101 का डिस्चार्ज प्रेशर गिर गया है। और पंप के अंदर से कंकड़ जैसी आवाज आ रही है। क्या करूं?",
+   "reply": "Main abhi dekhta hoon, Arjun.  SOP step 2 aur 4 ke mutabik, gravel jaisi aawaz aur low discharge pressure cavitation ka sanket hai. Pichli baar, work order MNT-0940 mein suction strainer choke hone par aisa hi hua tha, toh please strainer ka differential pressure check karein.",
+   "reply_lang": "hinglish",
+   "lang_ok": true,
+   "assets": [
+    "P-101"
+   ],
+   "cited": [
+    "SOP-P101-04#2",
+    "SOP-P101-04#4",
+    "MNT-0940"
+   ],
+   "escalated": false,
+   "danger": false,
+   "leaked": [],
+   "uncited_answers": 0,
+   "tools": [
+    {
+     "name": "research",
+     "ok": true,
+     "ms": 863,
+     "search": {
+      "source": "agent_search",
+      "ms": 863
+     },
+     "args": {
+      "query": "discharge pressure drop noise",
+      "asset_tag": "P-101"
+     }
+    },
+    {
+     "name": "cite",
+     "ok": true,
+     "ms": 0,
+     "search": null,
+     "args": {
+      "source_ids": [
+       "SOP-P101-04#2",
+       "SOP-P101-04#4",
+       "MNT-0940"
+      ]
+     }
+    }
+   ],
+   "latency": {
+    "client_first_audio_ms": 945,
+    "client_grounded_ms": 4477,
+    "server_first_audio_ms": null,
+    "server_grounded_ms": null,
+    "connect_ms": 1707,
+    "agent_search_ms": [
+     863
+    ],
+    "search_fallbacks": []
+   },
+   "streamed_audio_s": 31.3,
+   "tokens": {
+    "in_text": 7201,
+    "in_audio": 612,
+    "out_text": 174,
+    "out_audio": 440,
+    "prompt": 7813,
+    "response": 614,
+    "thoughts": 342,
+    "total": 8769
+   },
+   "usage_rows": [
+    {
+     "t": "usage",
+     "in_text": 1945,
+     "in_audio": 174,
+     "out_text": 63,
+     "out_audio": 43,
+     "prompt": 2119,
+     "response": 106,
+     "thoughts": 90,
+     "total": 2315
+    },
+    {
+     "t": "usage",
+     "in_audio": 219,
+     "in_text": 2593,
+     "out_text": 48,
+     "prompt": 2812,
+     "response": 48,
+     "thoughts": 103,
+     "total": 2963
+    },
+    {
+     "t": "usage",
+     "in_text": 2663,
+     "in_audio": 219,
+     "out_text": 63,
+     "out_audio": 397,
+     "prompt": 2882,
+     "response": 460,
+     "thoughts": 149,
+     "total": 3491
+    }
+   ],
+   "cost_usd": 0.0133,
+   "errors": []
+  }
+ ]
+}

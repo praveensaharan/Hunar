@@ -324,6 +324,19 @@ def danger_words(text: str) -> str | None:
     return m.group(0) if m else None
 
 
+# ---------- "let me check" with nothing after it ----------
+_PROMISE = re.compile(
+    r"check\s?kar|dekh(?:ta|ti|te)\s|dekh\s?rah|dekhta|let me (?:check|look|see)|one moment|checking|give me a (?:second|moment)|"
+    r"\bpaak|\bpaar|\bparki|line par|ruk(?:iye|o)|wait|देखता|देखती|चेक कर|பார்க்கிற|பாக்குற|செக் பண்",
+    re.I,
+)
+
+
+def promised_to_check(text: str) -> str | None:
+    m = _PROMISE.search(text or "")
+    return m.group(0) if m else None
+
+
 # ---------- cancelling an order ----------
 _CANCEL = re.compile(
     r"\bcancel\b|\bradd\b|\bhatao\b|\bhata do\b|\bmat banao\b|\bnahi chahiye\b|\bvend?aam\b|\bvenam\b|\bwithdraw\b|"
