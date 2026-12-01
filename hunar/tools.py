@@ -208,7 +208,8 @@ class ToolBox:
                 hits = agent_search.rank_steps(chunks, self.store.sops, tag, q)
                 self.store.log("agent_search", ms=ms, query=q, asset=tag, chunks=len(chunks), steps=len(hits))
                 if hits:
-                    return hits, {"source": "agent_search", "ms": ms}
+                    docs = list(dict.fromkeys(c["sop_id"] for c in chunks if c.get("sop_id") in self.store.sops))
+                    return hits, {"source": "agent_search", "ms": ms, "chunks": len(chunks), "docs": docs[:4]}
                 meta = {"source": "local", "agent_search_ms": ms, "fallback": "no matching steps"}
             except Exception as e:  # slow or down: never stall a voice turn on the index
                 ms = round((time.perf_counter() - t0) * 1000)

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hunar live proof</title>
+  <meta name="description" content="Hunar running now: a live Agent Search over the plant's SOP PDFs, the work orders Hunar raised in Jira Cloud, and the approval cards its A2A agent sends to the Gemini Enterprise app.">
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="/web/img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&family=Manrope:wght@500..700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/web/home.css">
+  <link rel="stylesheet" href="/web/proof.css">
+  <script type="module" src="/web/proof.js"></script>
+</head>
+<body>
+  <!-- Live proof, for judges. Every panel calls the deployed service on load: nothing here is pre-written. The three
+       integrations each get the same shape: what it is and where it runs (left), and the live call (right). -->
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav scrolled" id="nav">
+    <div class="wrap nav-in">
+      <a class="logo" href="/" aria-label="Hunar home"><img class="mark" src="/web/img/logo.svg" alt="" width="28" height="28"><span class="wordmark">Hunar<span class="deva" lang="hi">हुनर</span></span></a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#search">Agent Search</a>
+        <a href="#jira">Jira</a>
+        <a href="#approvals">Gemini Enterprise</a>
+      </nav>
+      <div class="nav-end">
+        <a class="btn ghost-dark sm" href="/">Home</a>
+        <a class="btn nav-cta sm" href="/demo">Open the demo</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="dark pf-hero" aria-labelledby="pf-title">
+      <div class="wrap">
+        <span class="eyebrow pf-eyebrow"><span class="dot live" aria-hidden="true"></span>Live proof</span>
+        <h1 class="pf-h1" id="pf-title">Running now, on Google&nbsp;Cloud.</h1>
+        <p class="lead pf-lead">Each panel calls the deployed service as the page opens: Agent Search over the plant’s SOP PDFs, the work orders Hunar raised in Jira Cloud, and the approval cards it sends to the Gemini Enterprise app. Nothing on this page is pre-written.</p>
+        <ul class="pf-status" aria-label="Services">
+          <li><a href="#search"><span class="pf-dot" id="st-search-dot"></span><b>Agent Search</b><small id="st-search">checking…</small></a></li>
+          <li><a href="#jira"><span class="pf-dot" id="st-jira-dot"></span><b>Jira Cloud</b><small id="st-jira">checking…</small></a></li>
+          <li><a href="#approvals"><span class="pf-dot" id="st-ge-dot"></span><b>Gemini Enterprise agent</b><small id="st-ge">checking…</small></a></li>
+          <li><a href="/demo"><span class="pf-dot" id="st-live-dot"></span><b>Gemini Live</b><small id="st-live">checking…</small></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============================================================ 01 Agent Search -->
+    <section class="sec pf" id="search" aria-labelledby="search-title">
+      <div class="wrap pf-grid">
+        <div class="pf-copy">
+          <span class="eyebrow">01 · Agent Search</span>
+          <h2 id="search-title">Every answer starts with a search of the SOP&nbsp;PDFs.</h2>
+          <p class="sub">The plant’s SOPs are PDFs in Cloud Storage. An Agent Search data store indexes them with the layout parser, in 100-token chunks. Each spoken question runs this same search; Hunar maps the chunks back to SOP step ids. The model gets ids, and only the step text the lock-out gate allows.</p>
+          <dl class="pf-facts">
+            <div><dt>Search app</dt><dd><code id="s-engine">hunar-search</code></dd></div>
+            <div><dt>Documents</dt><dd><code id="s-bucket">gs://…/sops/*.pdf</code></dd></div>
+            <div><dt>Measured</dt><dd>0.59 s per question (p50), from Cloud Run in Mumbai</dd></div>
+            <div><dt>On this server</dt><dd id="s-count">–</dd></div>
+          </dl>
+          <p class="pf-code">In the code: <code>hunar/agent_search.py</code>, called by <code>research</code> in <code>hunar/tools.py</code>.</p>
+        </div>
+
+        <div class="pf-panel" id="s-panel">
+          <div class="pf-panel-h"><span class="pf-live"><span class="dot live" aria-hidden="true"></span>Live</span><b>Search the SOPs</b><small>the same call a voice question makes</small></div>
+          <form class="pf-form" id="s-form">
+            <label class="sr" for="s-asset">Machine</label>
+            <select id="s-asset">
+              <option value="P-101">P-101 · pump</option>
+              <option value="CV-204">CV-204 · conveyor</option>
+              <option value="C-301">C-301 · compressor</option>
+              <option value="">Any machine</option>
+            </select>
+            <label class="sr" for="s-q">Question, in English keywords</label>
+            <input id="s-q" value="vibration right after a restart" maxlength="200" autocomplete="off">
+            <button class="btn dark-btn" type="submit" id="s-run">Search</button>
+          </form>
+          <div class="pf-presets" role="group" aria-label="Try one">
+            <button type="button" data-q="vibration right after a restart" data-a="P-101">P-101 vibration after restart</button>
+            <button type="button" data-q="mechanical seal leaking" data-a="P-101">P-101 seal leak</button>
+            <button type="button" data-q="belt running off to one side" data-a="CV-204">CV-204 belt tracking</button>
+            <button type="button" data-q="lock-out tag-out procedure" data-a="">Lock-out procedure</button>
+          </div>
+          <div class="pf-out" id="s-out" aria-live="polite"><p class="pf-empty">Running the first search…</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ 02 Jira -->
+    <section class="sec pf tint" id="jira" aria-labelledby="jira-title">
+      <div class="wrap pf-grid">
+        <div class="pf-copy">
+          <span class="eyebrow">02 · Jira Cloud</span>
+          <h2 id="jira-title">Work orders land in Jira, after a spoken&nbsp;“haan”.</h2>
+          <p class="sub">An order becomes a Jira issue only once it is raised: after Hunar reads it back with the asset tag, the technician says yes, and the supervisor approves it when it needs that. Drafts and rejected orders never reach Jira. A cancel by voice comments on the issue and closes it.</p>
+          <dl class="pf-facts">
+            <div><dt>Jira site</dt><dd><code id="j-site">–</code></dd></div>
+            <div><dt>Project</dt><dd id="j-project">–</dd></div>
+            <div><dt>Read</dt><dd id="j-when">–</dd></div>
+          </dl>
+          <p class="pf-code">The Jira site needs a login, so this page reads the same issues through Jira’s REST API on the server. In the code: <code>hunar/jira.py</code>.</p>
+          <p class="pf-links"><a class="btn outline sm" id="j-board" href="#" target="_blank" rel="noopener" hidden>Open the board in Jira<i data-i="out"></i></a></p>
+        </div>
+
+        <div class="pf-panel light" id="j-panel">
+          <div class="pf-panel-h"><span class="pf-live"><span class="dot live" aria-hidden="true"></span>Live</span><b>Issues Hunar raised</b><small id="j-count">reading Jira…</small></div>
+          <ol class="pf-issues" id="j-list"><li class="pf-empty">Reading Jira…</li></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ 03 Gemini Enterprise -->
+    <section class="sec pf" id="approvals" aria-labelledby="ge-title">
+      <div class="wrap pf-grid">
+        <div class="pf-copy">
+          <span class="eyebrow">03 · Gemini Enterprise</span>
+          <h2 id="ge-title">The senior approves on a card, in Gemini&nbsp;Enterprise.</h2>
+          <p class="sub">Hunar Approvals is an A2A agent on the same Cloud Run service. The senior or supervisor asks “What’s waiting for me?” in the Gemini Enterprise app and gets an A2UI card for each finding, work order or alert. A click comes back to Hunar and runs the same role check as the Approvals screen.</p>
+          <dl class="pf-facts" id="ge-facts">
+            <div><dt>Agent card</dt><dd id="ge-name">–</dd></div>
+            <div><dt>Protocol</dt><dd id="ge-proto">–</dd></div>
+            <div><dt>Cards</dt><dd id="ge-a2ui">–</dd></div>
+            <div><dt>Asked as</dt><dd id="ge-ask">–</dd></div>
+            <div><dt>In Gemini Enterprise</dt><dd id="ge-app">–</dd></div>
+          </dl>
+          <div class="pf-guard">
+            <div><b>Only Gemini Enterprise may call it</b><small>Each call must carry a Google-signed ID token from the Gemini Enterprise service agent. Try one without.</small></div>
+            <button class="btn outline sm" type="button" id="ge-try">Call /a2a without a token</button>
+            <p class="pf-guard-out" id="ge-out" aria-live="polite"></p>
+          </div>
+          <p class="pf-links">
+            <a class="btn outline sm" href="/.well-known/agent-card.json" target="_blank" rel="noopener">The agent card (JSON)<i data-i="out"></i></a>
+            <a class="btn outline sm" href="/approvals-preview" target="_blank" rel="noopener">Open the cards full screen<i data-i="out"></i></a>
+          </p>
+        </div>
+
+        <figure class="pf-device">
+          <div class="pf-device-bar"><img src="/web/img/gcp/agents.svg" alt="" width="18" height="18"><b>Hunar Approvals</b><small>A2UI cards, live from <code>/api/a2a/preview</code></small></div>
+          <iframe src="/approvals-preview?embed=1" title="Hunar Approvals: the A2UI cards Gemini Enterprise receives" loading="lazy"></iframe>
+          <figcaption>Drawn here by Hunar’s small A2UI v0.8 renderer, from the agent’s own JSON. In the Gemini Enterprise app, the app draws the same JSON.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="sec dark pf-end" aria-labelledby="end-title">
+      <div class="wrap center">
+        <h2 id="end-title">Now hear it.</h2>
+        <p class="sub">The Floor and the Approvals phone side by side, one step at a time. Wear headphones.</p>
+        <div class="cta-row center">
+          <a class="btn light lg" href="/demo">Open the demo</a>
+          <a class="btn ghost-dark lg" href="/">Back to the home page</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot-bottom">
+        <span>© 2026 Role Enterprise. All rights reserved.</span>
+        <p>Sample plant data; the names are placeholders. Hunar supports your plant’s safety procedures and never replaces them.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

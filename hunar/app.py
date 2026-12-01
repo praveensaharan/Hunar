@@ -8,9 +8,11 @@ from __future__ import annotations
 import logging
 import shutil
 import threading
+import time
 from dataclasses import asdict
+from pathlib import PurePosixPath
 
-from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -18,7 +20,7 @@ from pydantic import BaseModel
 from .audio import duration_s, resample, trim_silence, wav_to_pcm
 from .bridge import LiveBridge
 from .jira import JiraSync, from_settings as jira_from_settings
-from . import a2a, agent_search
+from . import a2a, agent_search, gates
 from .config import ROOT, Settings, load_settings, make_client
 from . import roles
 from .store import Store
@@ -30,6 +32,21 @@ MAX_CLIP_BYTES = 2_000_000
 MAX_CLIP_SECONDS = 30
 
 
+def _quietly(fn) -> None:
+    try:
+        fn()
+    except Exception as e:  # no credentials yet: the first real search will say so
+        log.info("warm-up skipped: %s", e)
+
+
+def _snippet(text: str, n: int = 220) -> str:
+    """A chunk as a short line of text: the layout parser's table markers and Markdown heads dropped."""
+    for mark in ("_START_OF_TABLE_", "_END_OF_TABLE_", "TABLE_IN_MARKDOWN:"):
+        text = text.replace(mark, " ")
+    text = " ".join(w for w in text.split() if w.strip("#|-"))
+    return text if len(text) <= n else text[:n].rsplit(" ", 1)[0] + "…"
+
+
 class Decision(BaseModel):
     text: str | None = None
 
@@ -39,6 +56,9 @@ def create(settings: Settings | None = None, live_client=None, jira_client=None,
     store = Store(s.data_dir, s.seed_dir)
     # Agent Search over the SOP documents in Cloud Storage: a client passed in (tests), or one from AGENT_SEARCH_ENGINE.
     search = search_client if search_client is not None else agent_search.from_settings(s)
+    if search is not None and hasattr(search, "token"):
+        # fetch the access token now, so the first question (and the first search on /proof) doesn't wait for it
+        threading.Thread(target=lambda: _quietly(search.token.get), daemon=True, name="search-token").start()
     # Jira Cloud work orders: a JiraClient passed in (tests), or one built from the four JIRA_* settings, or none.
     jira = JiraSync(store, jira_client) if jira_client is not None else jira_from_settings(store, s)
     if jira:
@@ -72,12 +92,91 @@ def create(settings: Settings | None = None, live_client=None, jira_client=None,
         """The demo view: the Floor and the Approvals phone side by side, with the script."""
         return FileResponse(WEB / "demo.html")
 
+    @app.get("/proof")
+    def proof():
+        """Live proof for judges: Agent Search, Jira and the Gemini Enterprise approval cards, running now."""
+        return FileResponse(WEB / "proof.html")
+
     @app.get("/api/health")
     def health():
         return {"ok": True, "live_model": s.live_model, "live_location": s.live_location if not s.api_key else "gemini-api",
                 "auth": "api_key" if s.api_key else "vertex_adc", "project_set": bool(s.project),
                 "jira": {"enabled": bool(jira), "project": jira.project if jira else None},
-                "agent_search": {"enabled": bool(search), "engine": getattr(search, "engine", None)}}
+                "agent_search": {"enabled": bool(search), "engine": getattr(search, "engine", None)},
+                "a2a": {"enabled": bool(s.a2a_url), "gemini_enterprise_app": s.gemini_enterprise_app}}
+
+    # ---- live proof: what Jira and Agent Search hold right now, readable without a Jira login or a Google account ----
+    jira_seen: dict = {"at": 0.0, "data": None}
+    jira_seen_lock = threading.Lock()
+
+    @app.get("/api/jira/issues")
+    def jira_issues():
+        """The work orders Hunar raised, read back from Jira Cloud's REST API (at most every 20 s)."""
+        if not jira:
+            return {"enabled": False, "issues": []}
+        with jira_seen_lock:
+            if jira_seen["data"] is not None and time.time() - jira_seen["at"] < 20:
+                return jira_seen["data"]
+            base = {"enabled": True, "project": jira.project, "site": jira.client.base,
+                    "board": f"{jira.client.base}/jira/software/projects/{jira.project}/boards"}
+            try:
+                data = {**base, "ok": True, "issues": jira.recent(12), "fetched_at": time.time()}
+            except Exception as e:  # Jira down or the token expired: say so, never a 500 on a public page
+                log.warning("jira: could not list issues: %s", e)
+                data = {**base, "ok": False, "issues": [], "error": type(e).__name__, "fetched_at": time.time()}
+            jira_seen.update(at=time.time(), data=data)
+            return data
+
+    tries: list[float] = []  # when the proof page last searched (a public page: at most 20 searches a minute)
+    tried: dict = {}  # (question, asset) -> (time, answer), so the preset questions cost one search each
+
+    @app.get("/api/search/try")
+    async def search_try(q: str = "", asset: str = ""):
+        """One live Agent Search over the SOP PDFs, as research runs it: the chunks that came back and the SOP steps
+        Hunar maps them to. Step text that needs isolation stays withheld, here as in a voice turn."""
+        q = q.strip()[:200]
+        if not q:
+            raise HTTPException(400, "ask something")
+        if search is None:
+            return {"enabled": False}
+        tag = gates.canonical_tag(asset) or ""
+        tag = tag if tag in store.assets else ""
+        now = time.time()
+        seen = tried.get((q.lower(), tag))
+        if seen and now - seen[0] < 300:
+            return {**seen[1], "cached": True}
+        tries[:] = [t for t in tries if now - t < 60]
+        if len(tries) >= 20:
+            raise HTTPException(429, "a lot of searches this minute; try again in a moment")
+        tries.append(now)
+        a = store.assets.get(tag)
+        query = f"{a['name']} ({a['type']}): {q}" if a else q  # the same query research sends
+        t0 = time.perf_counter()
+        try:
+            chunks = await search.chunks(query)
+        except Exception as e:
+            return {"enabled": True, "ok": False, "engine": search.engine, "error": type(e).__name__,
+                    "ms": round((time.perf_counter() - t0) * 1000)}
+        ms = round((time.perf_counter() - t0) * 1000)
+        view = ToolBox(store, None)  # nobody has locked anything out here, so isolation steps stay withheld
+        rows = []
+        for i, c in enumerate(chunks):
+            sop = store.sops.get(c.get("sop_id", ""))
+            body = agent_search.norm(c.get("content", ""))
+            steps = [st for st in (sop or {}).get("steps", []) if agent_search.step_key(st["text"]) in body]
+            locked = any(st["loto"] for st in steps)
+            rows.append({"rank": i + 1, "file": PurePosixPath(c.get("uri", "")).name, "uri": c.get("uri", ""),
+                         "sop": sop["id"] if sop else None, "title": sop["title"] if sop else None,
+                         "steps": [st["n"] for st in steps], "withheld": locked,
+                         "snippet": None if locked else _snippet(c.get("content", ""))})
+        hits = agent_search.rank_steps(chunks, store.sops, tag, q)
+        out = {"enabled": True, "ok": True, "engine": search.engine, "location": getattr(search, "location", ""), "query": query,
+               "asset": tag, "ms": ms, "chunks": rows,
+               "steps": [view._step_view(sop, st, ToolBox._step_asset(sop, tag)) for sop, st in hits]}
+        if len(tried) > 64:
+            tried.clear()
+        tried[(q.lower(), tag)] = (now, out)
+        return out
 
     @app.get("/api/state")
     def state():
@@ -257,12 +356,19 @@ def create(settings: Settings | None = None, live_client=None, jira_client=None,
     @app.post("/api/a2a/preview")
     async def a2a_preview(request: Request, x_approver_pin: str | None = Header(default=None),
                           x_approver: str | None = Header(default=None)):
-        """The same turn as /a2a, for the preview page: the approver and PIN come from the page, like Approvals."""
-        _pin(x_approver_pin)
+        """The same turn as /a2a, for the preview page: the approver and PIN come from the page, like Approvals.
+        Seeing what waits needs no PIN (the Approvals screen shows it too); a button press does."""
         if not x_approver or x_approver not in store.people:
             raise HTTPException(400, "say who is approving (X-Approver header)")
         message = (await request.json()).get("message") or {}
+        if a2a.user_action(message):
+            _pin(x_approver_pin)
         return {"parts": approvals.turn(message, store.people[x_approver], "0.8")}
+
+    @app.get("/api/a2a/sample")
+    def a2a_sample(as_: str = Query("ramesh", alias="as")):
+        """A sample finding card from the real A2UI renderer, not saved (for /proof when nothing is waiting)."""
+        return {"parts": approvals.sample(store.people.get(as_) or store.person(None))}
 
     @app.post("/api/reset")
     def reset(x_approver_pin: str | None = Header(default=None)):

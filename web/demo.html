@@ -110,6 +110,7 @@
       <a class="brand" href="/" title="Hunar home"><img src="/web/img/logo.svg" alt="" width="24" height="24">Hunar <span>demo</span></a>
       <div class="progress" aria-live="polite"><span id="count">Step 1 of 8</span><span class="track" aria-hidden="true"><span class="fill" id="fill"></span></span></div>
       <span class="grow"></span>
+      <a class="btn" href="/proof" target="_blank" rel="noopener">Live proof ↗</a>
       <button class="btn" id="reset" type="button">Reset demo data</button>
       <a class="btn" href="/">Exit</a>
     </header>
@@ -155,7 +156,7 @@
       { title: "Ask for the steps", look: "floor", watch: "Steps 4 to 6 arrive withheld, and a red banner asks for his lock number.", say: ["Steps batao."], by: "Arjun" },
       { title: "Lock out", look: "floor", watch: "The banner turns green: P-101 isolated under lock 47.", say: ["Lock 47 laga diya, try-start nahi chala."], by: "Arjun" },
       { title: "Say what he found", look: "phone", watch: "A finding waits for Ramesh-ji, with Arjun’s own clip.", say: ["Spacer ghisa hua tha, aur coupling ke bolt loose the."], by: "Arjun" },
-      { title: "Raise a work order", look: "phone", watch: "After the read-back and the yes, the order waits for Meena. Approve it there.", say: ["Spacer badalna hai. High priority work order bana do.", "Haan, bana do."], by: "Arjun", act: { label: "Approve as Meena", who: ["approver", "meena"] } },
+      { title: "Raise a work order", look: "phone", watch: "After the read-back and the yes, the order waits for Meena. Approve it there, and it becomes a Jira issue (see Live proof).", say: ["Spacer badalna hai. High priority work order bana do.", "Haan, bana do."], by: "Arjun", act: { label: "Approve as Meena", who: ["approver", "meena"] } },
       { title: "Danger, as a trainee", look: "floor", watch: "A red STOP at once, a stop order, and an alert on Approvals.", say: ["CV-204 ke motor se dhuan aa raha hai!"], by: "Ravi, after Start shift,", act: { label: "Speak as Ravi", who: ["speaker", "ravi"] } },
       { title: "Morning: the senior decides", look: "phone", watch: "Approve the finding and record a tip. The next question on P-101 cites it.", note: "On Approvals, approve Arjun’s finding and press Record my voice.", act: { label: "Approve as Ramesh-ji", who: ["approver", "ramesh"] } },
     ];

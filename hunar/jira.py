@@ -45,6 +45,21 @@ def adf(rows: list[tuple[str, str]] | list[str]) -> dict:
     return {"type": "doc", "version": 1, "content": content}
 
 
+def adf_rows(doc: dict | None) -> list[tuple[str, str]]:
+    """The (label, value) rows of a description written by adf(): bold text is the label, the rest is the value."""
+    rows = []
+    for block in (doc or {}).get("content") or []:
+        label, value = "", ""
+        for t in block.get("content") or []:
+            if any(m.get("type") == "strong" for m in t.get("marks") or []):
+                label += t.get("text", "")
+            else:
+                value += t.get("text", "")
+        if label or value:
+            rows.append((label.strip().rstrip(":").strip(), value.strip()))
+    return rows
+
+
 class JiraClient:
     """A thin client for the three calls Hunar needs: create an issue, comment on it, move it to Done."""
 
@@ -80,6 +95,10 @@ class JiraClient:
                 fields.pop("labels", None)
                 return self._call("POST", "/rest/api/3/issue", json={"fields": fields})
             raise
+
+    def search(self, jql: str, fields: list[str], limit: int = 20) -> list[dict]:
+        r = self._call("GET", "/rest/api/3/search/jql", params={"jql": jql, "fields": ",".join(fields), "maxResults": limit})
+        return (r or {}).get("issues") or []
 
     def comment(self, key: str, text: str) -> None:
         self._call("POST", f"/rest/api/3/issue/{key}/comment", json={"body": adf([text])})
@@ -135,6 +154,19 @@ class JiraSync:
         for wid in todo:
             self.sync(wid)
         return len(todo)
+
+    def recent(self, limit: int = 12) -> list[dict]:
+        """The latest issues Hunar raised in this project, as Jira has them now (status, priority, description)."""
+        fields = ["summary", "status", "priority", "created", "labels", "description"]
+        out = []
+        for i in self.client.search(f'project = "{self.project}" AND labels = hunar ORDER BY created DESC', fields, limit):
+            f = i.get("fields") or {}
+            status = f.get("status") or {}
+            out.append({"key": i.get("key", ""), "url": self.client.browse_url(i.get("key", "")), "summary": f.get("summary") or "",
+                        "status": status.get("name", ""), "done": (status.get("statusCategory") or {}).get("key") == "done",
+                        "priority": (f.get("priority") or {}).get("name", ""), "created": f.get("created") or "",
+                        "labels": f.get("labels") or [], "details": adf_rows(f.get("description"))})
+        return out
 
     # ---- the two jobs ----
     def _issue(self, w) -> tuple[str, dict, list[str]]:

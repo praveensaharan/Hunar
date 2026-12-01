@@ -32,6 +32,7 @@
         <a href="#knowhow">Know-how</a>
         <a href="#arch">Architecture</a>
         <a href="#measured">Results</a>
+        <a href="/proof" class="nav-proof"><span class="dot live" aria-hidden="true"></span>Live proof</a>
       </nav>
       <div class="nav-end">
         <span class="clock" id="clock" aria-label="Time in the story"><span class="ck-ic" aria-hidden="true"><i data-i="moon" class="ck-moon"></i><i data-i="sun" class="ck-sun"></i></span><span class="ck-label" id="ck-label">Night shift</span><span class="ck-t" id="ck-t">02:14</span></span>
@@ -58,6 +59,13 @@
           <a class="btn light lg" href="/demo">Open the demo</a>
           <a class="btn ghost-dark lg" href="#shift"><i data-i="play"></i>One night shift</a>
         </div>
+        <a class="proof-strip" href="/proof" data-reveal style="--d:.62s">
+          <span class="ps-live"><span class="dot live" aria-hidden="true"></span>Live now</span>
+          <span class="ps-item">Agent Search over the SOP PDFs</span>
+          <span class="ps-item">Approval cards for Gemini Enterprise</span>
+          <span class="ps-item">Work orders in Jira Cloud</span>
+          <span class="ps-go">See them running<i data-i="arrow"></i></span>
+        </a>
       </div>
 
       <!-- the product, in motion: the Floor screen during one night shift -->
@@ -193,7 +201,6 @@
 
     <!-- ============================================================ 03 the gates -->
     <section class="sec dark" id="gates" data-theme="dark" data-time="02:19" aria-labelledby="gates-title">
-      <div class="grain" aria-hidden="true"></div>
       <div class="wrap">
         <div class="sec-head" data-reveal>
           <span class="eyebrow">Safety, in code</span>
@@ -267,6 +274,40 @@
     </section>
 
 
+
+    <!-- ============================================================ running now: the three services, live -->
+    <section class="sec live-sec" id="live" data-theme="light" data-time="08:00" aria-labelledby="live-title">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <span class="eyebrow">Running now</span>
+          <h2 id="live-title">Not a mock-up. <span class="soft">Check each piece, live.</span></h2>
+          <p class="sub">Three Google Cloud and plant services do the work behind each answer and each approval. All three run on the deployed server, and the proof page calls them while you watch.</p>
+        </div>
+        <div class="live-grid">
+          <a class="live-card" href="/proof#search" data-reveal>
+            <div class="lc-top"><img src="/web/img/gcp/cloud-storage.svg" alt="" width="44" height="44"><span class="tag ok" id="lv-search-tag">Live</span></div>
+            <h3>Agent Search over the SOP PDFs</h3>
+            <p>The plant’s SOPs sit in Cloud Storage, indexed with the layout parser. Each spoken question searches them; code maps the chunks to SOP steps and holds back the lock-out steps.</p>
+            <p class="lc-stat"><b>0.59 s</b> per question, p50, from Cloud Run <span id="lv-search"></span></p>
+            <span class="lc-go">Run a live search<i data-i="arrow"></i></span>
+          </a>
+          <a class="live-card" href="/proof#approvals" data-reveal style="--d:.06s">
+            <div class="lc-top"><img src="/web/img/gcp/agents.svg" alt="" width="44" height="44"><span class="tag ok" id="lv-ge-tag">A2A agent live</span></div>
+            <h3>Approval cards for Gemini Enterprise</h3>
+            <p>Hunar Approvals is an A2A agent for the Gemini Enterprise app. The senior asks “What’s waiting for me?” and each finding, work order or alert comes back as an A2UI card. A click runs the same role check.</p>
+            <p class="lc-stat"><b>A2A 0.3</b> with A2UI v0.8 and v1.0 cards</p>
+            <span class="lc-go">See the cards<i data-i="arrow"></i></span>
+          </a>
+          <a class="live-card" href="/proof#jira" data-reveal style="--d:.12s">
+            <div class="lc-top"><span class="lc-glyph" aria-hidden="true"><i data-i="wrench"></i></span><span class="tag ok" id="lv-jira-tag">Live</span></div>
+            <h3>Work orders in Jira Cloud</h3>
+            <p>After the read-back, “haan, bana do” and the supervisor’s approval when it needs one, the order becomes a Jira issue with the lock number and who approved it. Cancel by voice closes it.</p>
+            <p class="lc-stat" id="lv-jira"><b>Jira</b> reading the project…</p>
+            <span class="lc-go">See the issues<i data-i="arrow"></i></span>
+          </a>
+        </div>
+      </div>
+    </section>
 
     <!-- ============================================================ 04 architecture -->
     <section class="sec" id="arch" data-theme="light" data-time="10:00" aria-labelledby="arch-title">
@@ -437,9 +478,9 @@
           <a class="logo" href="/" aria-label="Hunar home"><img class="mark" src="/web/img/logo.svg" alt="" width="28" height="28"><span class="wordmark">Hunar<span class="deva" lang="hi">हुनर</span></span></a>
         </div>
         <nav class="foot-cols" aria-label="Footer">
-          <div><b>Try</b><a href="/demo">Demo view</a><a href="/app#floor">Floor</a><a href="/app#senior">Approvals</a><a href="/app#ops">Ops</a></div>
+          <div><b>Try</b><a href="/demo">Demo view</a><a href="/proof">Live proof</a><a href="/app#floor">Floor</a><a href="/app#senior">Approvals</a><a href="/app#ops">Ops</a></div>
           <div><b>Learn</b><a href="#shift">The night shift</a><a href="#gates">Safety</a><a href="#arch">Architecture</a><a href="#measured">Results</a></div>
-          <div><b>Built with</b><span>Gemini 3.8 Live</span><span>Agent Search</span><span>Gemini Enterprise</span><span>Cloud Run</span></div>
+          <div><b>Built with</b><span>Gemini 3.8 Live</span><a href="/proof#search">Agent Search</a><a href="/proof#approvals">Gemini Enterprise</a><a href="/proof#jira">Jira Cloud</a><span>Cloud Run</span></div>
         </nav>
       </div>
       <div class="foot-bottom">

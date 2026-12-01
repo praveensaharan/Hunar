@@ -207,6 +207,17 @@ class Approvals:
         buttons = [("Acknowledge", "ack_alert", {"id": a.id}, True)] if may else []
         return card(f"al-{a.id}", title, lines, buttons)
 
+    def sample(self, person, version: str = "0.8") -> list[dict]:
+        """One finding card as Gemini Enterprise would get it, for the proof page when nothing is waiting. Rendered by
+        the same code as a real card, from a finding that is not in the store, so its buttons change nothing."""
+        from .store import KnowHow
+
+        k = KnowHow(id="K-sample", asset_tag="P-101", said_by="Arjun", quote_score=0.92, created_at=time.time() - 600,
+                    text="If P-101 vibrates right after a restart and the spacer is worn, check the coupling bolts for looseness too.",
+                    quote="Spacer ghisa hua tha, aur bolt loose the.")
+        return [{"kind": "text", "text": "Sample: this is how a waiting finding arrives in Gemini Enterprise. It isn't saved anywhere."},
+                *parts_for(self._kh_card(k, person), version)]
+
     def pending(self, person) -> list[dict]:
         s = self.store
         alerts = [self._alert_card(a, person) for a in sorted(s.alerts.values(), key=lambda a: -a.created_at) if a.status == "open"]
