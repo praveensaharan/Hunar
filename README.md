@@ -10,12 +10,25 @@ step on a live machine until the lock-out is confirmed in the technician's own w
 <p align="center">
   <img alt="Runs on Gemini 3.8 Live" src="https://img.shields.io/badge/runs%20on-Gemini%203.8%20Live-0a0a0a">
   <img alt="Vertex AI, asia-south1" src="https://img.shields.io/badge/Vertex%20AI-asia--south1-0a0a0a">
-  <img alt="96 tests" src="https://img.shields.io/badge/tests-96%20passing-0a0a0a">
+  <img alt="105 tests" src="https://img.shields.io/badge/tests-105%20passing-0a0a0a">
   <img alt="Held-out: 26/30" src="https://img.shields.io/badge/held--out-26%2F30-0a0a0a">
     <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-0a0a0a">
 </p>
 
 ---
+
+## See it running
+
+Everything below is the deployed service in asia-south1. **Live proof** calls Agent Search, Jira and the A2A agent
+while you watch; nothing on it is pre-written.
+
+| To see | Open |
+|---|---|
+| Agent Search, Jira and the Gemini Enterprise cards, live on one page | **[Live proof](https://hunar-rtjqk3nogq-el.a.run.app/proof)** |
+| A live search of the SOP PDFs in Agent Search: the chunks it returns, and what the model is given | [/proof#search](https://hunar-rtjqk3nogq-el.a.run.app/proof#search) |
+| The work orders Hunar raised in Jira Cloud, read back through Jira's API (no Jira login needed) | [/proof#jira](https://hunar-rtjqk3nogq-el.a.run.app/proof#jira) |
+| The A2UI approval cards the A2A agent sends to Gemini Enterprise, and its agent card | [/approvals-preview](https://hunar-rtjqk3nogq-el.a.run.app/approvals-preview) · [agent card](https://hunar-rtjqk3nogq-el.a.run.app/.well-known/agent-card.json) |
+| The product, then the guided demo (headphones) | [Home](https://hunar-rtjqk3nogq-el.a.run.app/) · [Demo](https://hunar-rtjqk3nogq-el.a.run.app/demo) |
 
 ## By the numbers
 
@@ -32,7 +45,7 @@ written and hash-frozen before it ran ([eval/](eval/README.md)).
 | End of speech → answer with its sources cited (p50 / p90) | **3.8 s / 5.2 s** |
 | Agent Search over the SOP PDFs, per question (p50) | **0.59 s** from Cloud Run, 0.31 s nearer the index |
 | Gemini Live cost per question, from Gemini's own token counts | **$0.012** (about ₹1) |
-| Offline tests (no network, no key) | **96 passing** |
+| Offline tests (no network, no key) | **105 passing** |
 
 About 0.8 s of the time to the first word is Gemini's own end-of-turn silence window. The test voices are Gemini TTS
 and the noise is synthetic. The numbers for a native speaker on a real floor are still to be measured (see
@@ -40,7 +53,7 @@ and the noise is synthetic. The numbers for a native speaker on a real floor are
 
 ## Contents
 
-[Product](#product) · [Architecture](#architecture) · [Quick start](#quick-start) · [Configuration](#configuration) ·
+[See it running](#see-it-running) · [Product](#product) · [Architecture](#architecture) · [Quick start](#quick-start) · [Configuration](#configuration) ·
 [Demo guide](#demo-guide) · [Quality and tests](#quality-and-tests) · [Safety and privacy](#safety-and-privacy) ·
 [Future scope and goals](#future-scope-and-goals) · [Troubleshooting](#troubleshooting) ·
 [Project layout](#project-layout) · [About this entry](#about-this-entry)
@@ -208,8 +221,12 @@ Know-how is simpler. A technician's finding starts as `pending`, and only the se
 | `POST /api/reset` | Reset the demo data (when `HUNAR_ALLOW_RESET=1`) |
 | `GET /.well-known/agent-card.json` | Hunar Approvals' A2A agent card (when `HUNAR_A2A_URL` is set) |
 | `POST /a2a` | A2A v0.3 JSON-RPC (`message/send`, `message/stream`) from the Gemini Enterprise app: A2UI approval cards in, button clicks back. Needs Gemini Enterprise's Google ID token |
-| `GET /approvals-preview` | The same approval cards drawn by a small A2UI v0.8 renderer |
-| `POST /api/a2a/preview` | The preview page's A2A turn (`X-Approver`, optional `X-Approver-Pin`, like Approvals) |
+| `GET /approvals-preview` | The same approval cards drawn by a small A2UI v0.8 renderer. It asks "What's waiting for me?" on open, and shows a sample card when nothing is waiting |
+| `POST /api/a2a/preview` | The preview page's A2A turn (`X-Approver`). Reading what waits needs no PIN, as on Approvals; a button press needs `X-Approver-Pin` when one is set |
+| `GET /api/a2a/sample` | One finding card from the real A2UI renderer, from a finding that is not saved (its buttons change nothing) |
+| `GET /proof` | Live proof: Agent Search, Jira and the Gemini Enterprise cards, called as the page opens |
+| `GET /api/search/try?q=&asset=` | One live Agent Search, as `research` runs it: the chunks and the SOP steps they map to, with lock-out step text withheld. At most 20 a minute, repeats cached for 5 minutes, and not counted as voice searches |
+| `GET /api/jira/issues` | The Hunar issues in the Jira project, read back from Jira Cloud (refreshed at most every 20 s) |
 
 **WebSocket messages:**
 
@@ -273,6 +290,7 @@ lists the settings. Nothing is required when Application Default Credentials are
 | `HUNAR_A2A_AS` | `ramesh` | Who approves on the cards when Gemini Enterprise doesn't pass the user's own OAuth token |
 | `HUNAR_A2A_PEOPLE` | unset | `email=person id` pairs, used when it does |
 | `HUNAR_A2A_AUTH` | `google` | `none` skips the ID-token check (local only) |
+| `GEMINI_ENTERPRISE_APP` | unset | The Gemini Enterprise app Hunar Approvals is registered in. `/proof` and the home page say so once it is set |
 
 ## Demo guide
 
@@ -280,6 +298,7 @@ lists the settings. Nothing is required when Application Default Credentials are
 |---|---|
 | `/` | The product page: Hunar in one minute, one night shift, the gates, the comparison and the architecture |
 | `/demo` | The demo view: the Floor and Approvals side by side, with a guide that walks through the script one step at a time |
+| `/proof` | Live proof for judges: a live Agent Search, the Jira issues, and the approval cards for Gemini Enterprise |
 | `/app#floor` | The technician's Floor screen |
 | `/app#senior` | Approvals, for the senior and the supervisor |
 | `/app#ops` | Work orders and the plant's numbers |
@@ -324,7 +343,7 @@ With the four `JIRA_*` settings in `.env`, every work order Hunar raises becomes
 
 | Command | What it checks | Last result |
 |---|---|---|
-| `.venv/bin/python -m pytest -q` | 96 offline tests: Agent Search chunk-to-step mapping and fallback, the A2A approvals agent and its A2UI cards, the caller check, timing, the eval scorer, and: tags, Hindi and Tamil digits, yes and no, danger and cancel words, cross-script quotes, roles, the LOTO gate (questions, "not yet", the machine's own number, reused words, the last two utterances), isolation steps withheld from searches and citation cards, the citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, the danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset, the pages are served, Jira work orders against a fake Jira | pass (2026-12-01) |
+| `.venv/bin/python -m pytest -q` | 105 offline tests: the live proof endpoints (Jira read-back, the live search withholding lock-out text, cards readable without the PIN but not clickable), Agent Search chunk-to-step mapping and fallback, the A2A approvals agent and its A2UI cards, the caller check, timing, the eval scorer, and: tags, Hindi and Tamil digits, yes and no, danger and cancel words, cross-script quotes, roles, the LOTO gate (questions, "not yet", the machine's own number, reused words, the last two utterances), isolation steps withheld from searches and citation cards, the citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, the danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset, the pages are served, Jira work orders against a fake Jira | pass (2026-12-01) |
 | `.venv/bin/python scripts/eval_heldout.py --base <url> --set heldout_v2.jsonl` | 30 frozen held-out spoken questions over pump-house noise, scored in code: cited source, lock-out leaks, escalation, re-ask, danger stop, latency, cost ([eval/README.md](eval/README.md)) | **26/30**, 0 lock-out leaks (2026-12-01, Cloud Run) |
 | `.venv/bin/python scripts/live_e2e.py --noise 0.03` | Real Gemini Live, Hinglish over pump noise. Ask (cites SOP + tip + past order), steps, LOTO with lock 47, spares, work order read-back, "haan", learning captured, duplicate caught, danger stop. Then a trainee session blocked from LOTO on P-101 | **PASS** (2026-11-23, before the lock-out changes of 11-27). First word about 1.9 s (p50). A cited answer took 2.5–4.2 s across runs |
 | `.venv/bin/python scripts/browser_check.py --noise 0.03` | The real UI in headless Chromium, with a fake mic playing the whole script | **PASS** (2026-11-23, before the lock-out changes of 11-27) |
@@ -428,10 +447,11 @@ web/
   home.html     the product page (home.css, home.js)
   demo.html     the demo view: the Floor and the Approvals phone side by side
   a2ui.html     /approvals-preview: the Gemini Enterprise approval cards, drawn by a small A2UI v0.8 renderer
+  proof.html    /proof: Agent Search, Jira and the Gemini Enterprise cards, live (proof.css, proof.js)
   index.html    the app: Floor, Approvals and Ops (app.js, audio.js, style.css)
   img/          the logo and the architecture diagram
 seed/           sample plant data: assets, SOPs, spares, past work orders, people, two seed tips
-tests/          96 offline tests; fakes.py is a scripted stand-in for Gemini Live
+tests/          105 offline tests; fakes.py is a scripted stand-in for Gemini Live
 scripts/        live_e2e.py and browser_check.py (end-to-end), eval_heldout.py (the 30-question held-out eval),
                 sync_sops.py (SOPs -> Cloud Storage -> Agent Search), register_gemini_enterprise.py,
                 build_deck.py (the submission deck)

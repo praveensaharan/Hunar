@@ -46,6 +46,7 @@ class Settings:
     a2a_auth: str = "google"  # google (verify Gemini Enterprise's ID token) | none (local only)
     a2a_callers: tuple = ()
     a2a_people: tuple = ()  # (email, person id) pairs, used when Gemini Enterprise passes the user's own OAuth token
+    gemini_enterprise_app: str | None = None  # the Gemini Enterprise app Hunar Approvals is registered in, once it is
 
 
 def _project() -> str | None:
@@ -91,6 +92,7 @@ def load_settings(**override) -> Settings:
         a2a_auth=os.getenv("HUNAR_A2A_AUTH", "google"),
         a2a_callers=tuple(x.strip() for x in os.getenv("HUNAR_A2A_CALLERS", "").split(",") if x.strip()),
         a2a_people=tuple(tuple(x.split("=", 1)) for x in os.getenv("HUNAR_A2A_PEOPLE", "").split(",") if "=" in x),
+        gemini_enterprise_app=os.getenv("GEMINI_ENTERPRISE_APP") or None,
     )
     values.update(override)
     return Settings(**values)

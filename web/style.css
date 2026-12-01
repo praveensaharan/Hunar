@@ -215,3 +215,15 @@ h2.sub { margin: 36px 0 14px; font-size: 17px; font-weight: 600; }
   .plant { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+
+/* 2026-12-01: what ran behind an answer, and where the work went */
+.card.trace { border-left-color: var(--info); background: transparent; border-style: dashed; border-left-style: solid; }
+.card.trace .kind { color: var(--info); }
+.card.trace p { color: var(--muted); font-size: 13px; }
+.pill.link { border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.pill.link:hover { border-color: var(--line-strong); }
+[data-embed] .pill.link { display: none; }
+.ge-line { margin-top: 10px; padding: 10px 14px; border-radius: 10px; background: var(--info-soft); color: var(--ink); font-size: 14px; }
+.ge-line a { color: var(--info); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.jira-live h2 small { font-size: 13px; margin-left: 6px; }
+.jira-live .done { color: var(--ok); }

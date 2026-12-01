@@ -37,7 +37,14 @@
   form.ask button { border: 0; background: var(--accent); color: var(--accent-ink); border-radius: 10px; padding: 0 16px; font-weight: 600; }
   .note { font-size: 12px; color: var(--muted); margin-top: 28px; }
   code { font-size: 12px; }
+  .sample-btn { margin: 4px 0 0; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 10px; padding: 7px 14px; font-weight: 600; cursor: pointer; }
+  .a2ui-card.sample { border-style: dashed; }
+  /* ?embed=1: inside the proof page's frame, just the conversation */
+  html[data-embed] main { padding: 14px 12px 96px; }
+  html[data-embed] header.top, html[data-embed] .sub, html[data-embed] .note { display: none; }
+  html[data-embed] form.ask { padding: 10px 12px; }
 </style>
+<script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.dataset.embed = "";</script>
 </head>
 <body>
 <main>
@@ -56,6 +63,12 @@
 const log = document.getElementById("log");
 const surfaces = {};          // surfaceId -> {components: {id: component}, el: element}
 let pin = sessionStorage.getItem("hunar-pin") || "";
+const embedded = "embed" in document.documentElement.dataset;
+// Inside the proof page's frame, scroll only this frame: scrollIntoView would also scroll the page around it.
+function follow(el) {
+  if (embedded) scrollTo({top: document.documentElement.scrollHeight, behavior: "smooth"});
+  else el.scrollIntoView({block: "end", behavior: "smooth"});
+}
 
 function bubble(text, who) {
   const d = document.createElement("div");
@@ -65,7 +78,8 @@ function bubble(text, who) {
   b.innerHTML = md(text);
   d.appendChild(b);
   log.appendChild(d);
-  d.scrollIntoView({block: "end", behavior: "smooth"});
+  follow(d);
+  return d;
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
 function md(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"); }
@@ -76,7 +90,7 @@ function draw(sid, id) {
   if (!c) return document.createTextNode("");
   const [type, p] = Object.entries(c)[0];
   let el;
-  if (type === "Card") { el = document.createElement("div"); el.className = "a2ui-card"; el.appendChild(draw(sid, p.child)); }
+  if (type === "Card") { el = document.createElement("div"); el.className = "a2ui-card" + (s.sample ? " sample" : ""); el.appendChild(draw(sid, p.child)); }
   else if (type === "Column" || type === "Row") {
     el = document.createElement("div");
     el.className = type === "Column" ? "a2ui-col" : "a2ui-row" + (p.distribution === "end" ? " end" : "");
@@ -91,6 +105,7 @@ function draw(sid, id) {
     el = document.createElement("button");
     el.className = "a2ui-btn" + (p.primary ? " primary" : "");
     el.appendChild(draw(sid, p.child));
+    if (s.sample) { el.disabled = true; el.title = "A sample card: its buttons do nothing"; return el; }
     el.onclick = () => {
       const ctx = Object.fromEntries((p.action.context || []).map(x => [x.key, lit(x.value)]));
       s.el.querySelectorAll("button").forEach(b => b.disabled = true);
@@ -102,11 +117,11 @@ function draw(sid, id) {
   return el;
 }
 
-function apply(part) {
+function apply(part, sample = false) {
   const m = part.data;
   if (m.surfaceUpdate) {
     const sid = m.surfaceUpdate.surfaceId;
-    surfaces[sid] = surfaces[sid] || {components: {}, el: null};
+    surfaces[sid] = surfaces[sid] || {components: {}, el: null, sample};
     surfaces[sid].components = {};
     m.surfaceUpdate.components.forEach(c => surfaces[sid].components[c.id] = c.component);
   } else if (m.beginRendering) {
@@ -114,26 +129,47 @@ function apply(part) {
     const fresh = draw(sid, m.beginRendering.root);
     if (s.el) { s.el.replaceWith(fresh); } else { log.appendChild(fresh); }
     s.el = fresh;
-    fresh.scrollIntoView({block: "end", behavior: "smooth"});
+    follow(fresh);
   }
 }
 
-async function send(parts, label) {
-  bubble(label, "user");
+async function send(parts, label, retry = false) {
+  if (!retry) bubble(label, "user");
   const r = await fetch("/api/a2a/preview", {method: "POST",
     headers: {"Content-Type": "application/json", "X-Approver": document.getElementById("who").value, "X-Approver-Pin": pin},
     body: JSON.stringify({message: {kind: "message", role: "user", messageId: crypto.randomUUID(), parts}})});
-  if (r.status === 403) {
-    pin = prompt("Approver PIN") || "";
-    sessionStorage.setItem("hunar-pin", pin);
-    return send(parts, label);
+  const out = await r.json().catch(() => ({}));
+  // Reading what waits needs no PIN; a button press does. Ask once, and stop if there is no PIN.
+  if (r.status === 403 && /PIN/.test(out.detail || "") && !retry) {
+    const p = prompt("Approver PIN");
+    if (p) { pin = p; sessionStorage.setItem("hunar-pin", pin); return send(parts, label, true); }
+    bubble("Approving needs the approver PIN. Seeing what waits doesn't.", "agent");
+    return;
   }
-  const out = await r.json();
   if (!r.ok) { bubble(out.detail || "error", "agent"); return; }
   for (const p of out.parts) {
-    if (p.kind === "text") bubble(p.text, "agent");
-    else if (p.kind === "data" && p.metadata?.mimeType === "application/json+a2ui") apply(p);
+    if (p.kind === "text") {
+      bubble(p.text, "agent");
+      if (/^Nothing is waiting/.test(p.text)) offerSample();
+    } else if (p.kind === "data" && p.metadata?.mimeType === "application/json+a2ui") apply(p);
   }
+}
+
+// Nothing waiting: show one card from the same renderer, from a finding that isn't saved (its buttons do nothing).
+async function showSample() {
+  const r = await fetch(`/api/a2a/sample?as=${encodeURIComponent(document.getElementById("who").value)}`);
+  if (!r.ok) return;
+  for (const p of (await r.json()).parts) {
+    if (p.kind === "text") bubble(p.text, "agent");
+    else if (p.kind === "data") apply(p, true);
+  }
+}
+function offerSample() {
+  if (embedded) return showSample();
+  const d = document.createElement("div"); d.className = "msg agent";
+  const b = Object.assign(document.createElement("button"), {type: "button", className: "sample-btn", textContent: "Show a sample card"});
+  b.onclick = () => { d.remove(); showSample(); };
+  d.appendChild(b); log.appendChild(d); follow(d);
 }
 
 document.getElementById("ask").onsubmit = e => {
@@ -141,6 +177,8 @@ document.getElementById("ask").onsubmit = e => {
   const q = document.getElementById("q").value.trim();
   if (q) send([{kind: "text", text: q}], q);
 };
+// Open on the question a senior asks first, so the cards show without typing.
+send([{kind: "text", text: "What's waiting for me?"}], "What's waiting for me?");
 </script>
 </body>
 </html>

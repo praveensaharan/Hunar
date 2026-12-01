@@ -55,27 +55,56 @@ function icons(scope = document) {
 icons();
 const ico = (name) => `<i data-i="${name}"></i>`;
 
-// ---------------------------------------------------------------- header: scrolled, light or dark, progress, clock
+// ---------------------------------------------------------------- header, reveals and the sun: one update per frame
+// A fast scroll fires many scroll events per frame. They only ask for a frame; the frame reads scrollY and compares it
+// with geometry measured once (and again when the page changes size), so scrolling never forces a layout.
 const nav = $("#nav");
 const progress = $("#progress");
 const themed = $$("[data-theme]").filter((el) => el !== nav);
 const links = $$(".nav-links a");
-function onScroll() {
-  const y = scrollY;
-  nav.classList.toggle("scrolled", y > 8);
-  const probe = 32;
-  const under = themed.find((s) => { const r = s.getBoundingClientRect(); return r.top <= probe && r.bottom > probe; });
-  nav.classList.toggle("light", under?.dataset.theme === "light");
-  const max = root.scrollHeight - innerHeight;
-  progress.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
-  let current = null;
-  for (const a of links) {
-    const sec = $(a.getAttribute("href"));
-    if (sec && sec.getBoundingClientRect().top <= 120) current = a;
-  }
-  links.forEach((a) => a.classList.toggle("on", a === current));
+const unseen = new Set($$("[data-reveal]"));  // not shown yet
+const sun = reduced ? null : $("#sun"), dawnSec = $("#knowhow");
+let geo = null, queued = false, lastY = -1;
+function measure() {
+  const y = scrollY, top = (el) => el.getBoundingClientRect().top + y;
+  geo = {
+    max: root.scrollHeight - innerHeight,
+    themed: themed.map((el) => { const r = el.getBoundingClientRect(); return [r.top + y, r.bottom + y, el.dataset.theme]; }),
+    links: links.map((a) => { const el = a.hash && a.pathname === location.pathname ? $(a.hash) : null; return el ? top(el) : Infinity; }),
+    reveal: [...unseen].map((el) => [el, top(el)]),
+    dawn: dawnSec ? [top(dawnSec), dawnSec.offsetHeight] : null,
+  };
 }
+function reveal(el) {
+  unseen.delete(el);
+  el.classList.add("in");
+  el.querySelectorAll("[data-count]").forEach(countUp);
+}
+function frame() {
+  queued = false;
+  if (!geo) measure();
+  const y = scrollY, h = innerHeight;
+  nav.classList.toggle("scrolled", y > 8);
+  const under = geo.themed.find(([t, b]) => t <= y + 32 && b > y + 32);
+  nav.classList.toggle("light", under?.[2] === "light");
+  progress.style.transform = `scaleX(${geo.max > 0 ? Math.min(1, y / geo.max) : 0})`;
+  let cur = -1;
+  geo.links.forEach((t, i) => { if (t - y <= 120) cur = i; });
+  links.forEach((a, i) => a.classList.toggle("on", i === cur));
+  // Reveal what is on screen, and everything above it: a flick that jumps past a block must not leave it blank.
+  if (unseen.size) geo.reveal = geo.reveal.filter(([el, t]) => (t < y + h * 0.92 ? (reveal(el), false) : true));
+  if (sun && geo.dawn && y !== lastY) {
+    const [t, hh] = geo.dawn, k = Math.min(1, Math.max(0, (h - (t - y)) / (h + hh * 0.5)));
+    sun.style.transform = `translate3d(0, ${Math.round(220 - k * 300)}px, 0)`;
+  }
+  lastY = y;
+}
+const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
+const remeasure = () => { geo = null; onScroll(); };
 addEventListener("scroll", onScroll, { passive: true });
+addEventListener("resize", remeasure);
+new ResizeObserver(remeasure).observe(document.body);
+document.fonts?.ready.then(remeasure);
 onScroll();
 
 const clock = $("#clock"), ckT = $("#ck-t"), ckLabel = $("#ck-label");
@@ -87,8 +116,9 @@ function setClock(t) {
   const day = h >= 6 && h < 20;
   clock.classList.toggle("day", day);
   ckLabel.textContent = day ? "Day shift" : "Night shift";
-  if (reduced) { ckT.textContent = t; return; }
-  ckT.classList.remove("flip"); void ckT.offsetWidth; ckT.classList.add("flip");
+  if (reduced || !ckT.animate) { ckT.textContent = t; return; }
+  ckT.animate([{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-70%)", opacity: 0, offset: .45 },
+    { transform: "translateY(70%)", opacity: 0, offset: .55 }, { transform: "none", opacity: 1 }], { duration: 360, easing: "cubic-bezier(.16, 1, .3, 1)" });
   setTimeout(() => { ckT.textContent = t; }, 160);
 }
 const clockIO = new IntersectionObserver((entries) => {
@@ -158,16 +188,13 @@ function countUp(el) {
   };
   requestAnimationFrame(tick);
 }
-const io = new IntersectionObserver((entries) => {
-  for (const en of entries) {
-    if (!en.isIntersecting) continue;
-    en.target.classList.add("in");
-    en.target.querySelectorAll("[data-count]").forEach(countUp);
-    io.unobserve(en.target);
-  }
-}, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-$$("[data-reveal]").forEach((el) => io.observe(el));
 root.classList.add("ready");
+
+// Off-screen parts of the page pause their CSS animations (home.css: .idle), so a scroll only composites what shows.
+const idleIO = new IntersectionObserver((entries) => {
+  for (const e of entries) e.target.classList.toggle("idle", !e.isIntersecting);
+}, { rootMargin: "120px 0px" });
+$$("main > section, .ch-visual").forEach((el) => idleIO.observe(el));
 
 // ---------------------------------------------------------------- hero scenes
 const SCENE_MS = 9000, STEP_MS = 900;
@@ -182,7 +209,8 @@ const FLOATS = {
   loto: [["watch", "lock", "Step text withheld", "until lock-out is confirmed"], ["ok", "check", "Lock 47, in his words", "with a failed try-start"]],
   order: [["ok", "check", "Read back, then haan", "no “nahi”, no “ruko”"], ["watch", "users", "Routed to Meena", "high priority on A-critical P-101"]],
 };
-let idx = 0, sceneTimer = null, stepTimers = [], paused = false, startedAt = 0, remaining = SCENE_MS;
+let idx = 0, sceneTimer = null, stepTimers = [], startedAt = 0, remaining = SCENE_MS;
+const holds = new Set();  // "hover", "focus", "away": any one holds the scenes where they are
 navBar?.style.setProperty("--scene-ms", `${SCENE_MS}ms`);
 function playSteps(scene) {
   stepTimers.forEach(clearTimeout); stepTimers = [];
@@ -213,7 +241,7 @@ function show(n, restart = true) {
   scenes.forEach((s, i) => { s.classList.toggle("on", i === idx); s.setAttribute("aria-hidden", i === idx ? "false" : "true"); });
   tabs.forEach((t, i) => {
     t.setAttribute("aria-selected", i === idx ? "true" : "false");
-    const bar = t.querySelector("i"); if (bar) { bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = ""; }
+    t.querySelector("i")?.getAnimations?.().forEach((a) => { a.currentTime = 0; });
   });
   playSteps(scenes[idx]);
   setFloats(scenes[idx].dataset.scene);
@@ -221,26 +249,29 @@ function show(n, restart = true) {
 }
 function schedule(ms) {
   clearTimeout(sceneTimer);
-  if (reduced || heroPaused) return;
+  if (reduced || heroPaused || holds.size) return;
   remaining = ms; startedAt = performance.now();
   sceneTimer = setTimeout(() => show(idx + 1), ms);
 }
 tabs.forEach((t, i) => t.addEventListener("click", () => show(i)));
 const stage = $("#stage");
-stage?.addEventListener("mouseenter", () => {
-  if (reduced || paused) return;
-  paused = true; clearTimeout(sceneTimer); remaining -= performance.now() - startedAt; navBar?.classList.add("paused");
-});
-stage?.addEventListener("mouseleave", () => {
-  if (!paused) return;
-  paused = false; if (!heroPaused) { navBar?.classList.remove("paused"); schedule(Math.max(800, remaining)); }
-});
-document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(sceneTimer); else if (!paused) schedule(SCENE_MS); });
+function hold(why, on) {
+  if (reduced || holds.has(why) === on) return;
+  const was = holds.size > 0;
+  if (on) holds.add(why); else holds.delete(why);
+  if (was === holds.size > 0) return;
+  if (on) { clearTimeout(sceneTimer); remaining -= performance.now() - startedAt; navBar?.classList.add("paused"); }
+  else if (!heroPaused) { navBar?.classList.remove("paused"); schedule(Math.max(800, remaining)); }
+}
+stage?.addEventListener("mouseenter", () => hold("hover", true));
+stage?.addEventListener("mouseleave", () => hold("hover", false));
+document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(sceneTimer); else if (!holds.size) schedule(SCENE_MS); });
 // keyboard users pause the scenes the same way a pointer does
 for (const el of [stage, navBar]) {
-  el?.addEventListener("focusin", () => stage.dispatchEvent(new Event("mouseenter")));
-  el?.addEventListener("focusout", () => stage.dispatchEvent(new Event("mouseleave")));
+  el?.addEventListener("focusin", () => hold("focus", true));
+  el?.addEventListener("focusout", () => hold("focus", false));
 }
+whenVisible(stage, (v) => hold("away", !v));
 // one visible control pauses everything that moves in the hero: the scenes, the rotating phrase and the waves
 function setHeroPaused(p) {
   heroPaused = p;
@@ -249,7 +280,7 @@ function setHeroPaused(p) {
   if (heroPause) { heroPause.innerHTML = ico(p ? "play" : "pause"); icons(heroPause); }
   navBar?.classList.toggle("paused", p);
   heroWaves?.setPaused(p);
-  if (p) clearTimeout(sceneTimer); else schedule(Math.max(800, remaining));
+  if (p) clearTimeout(sceneTimer); else if (!holds.size) schedule(Math.max(800, remaining));
 }
 heroPause?.addEventListener("click", () => setHeroPaused(!heroPaused));
 if (reduced && heroPause) heroPause.hidden = true;
@@ -633,19 +664,7 @@ function approval() {
 }
 approval();
 
-// the sun rises behind the know-how section as it scrolls into view
-const sun = $("#sun"), dawnSec = $("#knowhow");
-if (sun && dawnSec && !reduced) {
-  let raf = 0;
-  const move = () => {
-    raf = 0;
-    const r = dawnSec.getBoundingClientRect();
-    const k = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight + r.height * 0.5)));
-    sun.style.setProperty("--sun-y", `${Math.round(220 - k * 300)}px`);
-  };
-  addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(move); }, { passive: true });
-  move();
-}
+// (the sun behind the know-how section rises in frame(), above)
 
 // ---------------------------------------------------------------- 05 roles
 const ROLES = [
@@ -709,45 +728,59 @@ if (fine) {
 // ---------------------------------------------------------------- waveform canvases (quiet, behind the hero and the CTA)
 // The hero’s waves pause with the hero’s pause control; the closing section’s waves move for five seconds each time
 // they come into view, then hold still (nothing moves for longer without a way to stop it).
+// While the page is scrolling the waves hold still (a full-width canvas redrawn on every scroll frame is the most
+// expensive thing on this page), and they pick up where they were 200 ms after the scroll stops.
+const quiet = { on: false, t: 0, wake: new Set() };
+addEventListener("scroll", () => {
+  quiet.on = true;
+  clearTimeout(quiet.t);
+  quiet.t = setTimeout(() => { quiet.on = false; quiet.wake.forEach((f) => f()); }, 200);
+}, { passive: true });
 function waves(canvas, { lines = 5, amp = 0.12, alpha = 0.16, limitMs = 0 } = {}) {
   if (!canvas) return null;
   const ctx = canvas.getContext("2d");
   const ink = getComputedStyle(root).getPropertyValue("--wave-ink").trim() || "255, 255, 255";
-  let w = 0, h = 0, raf = 0, visible = true, paused = reduced, since = 0;
+  let w = 0, h = 0, raf = 0, visible = true, paused = reduced, clock = 0, prev = 0, runFrom = 0;
   const resize = () => {
-    const dpr = Math.min(2, devicePixelRatio || 1);
+    // one canvas pixel per CSS pixel: faint 1px lines look the same, at a quarter of the fill on a 2x screen
     w = canvas.clientWidth; h = canvas.clientHeight;
-    canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = w; canvas.height = h;
   };
-  let last = 0;
-  const draw = (t) => {
-    last = t;
+  const paint = () => {
     ctx.clearRect(0, 0, w, h);
     for (let k = 0; k < lines; k++) {
       ctx.beginPath();
       const base = h * (0.42 + k * 0.035), a = h * amp * (1 - k / (lines + 1)), sp = 0.00035 + k * 0.00008;
       for (let x = 0; x <= w; x += 6) {
         const env = Math.sin((x / w) * Math.PI);
-        const y = base + env * a * Math.sin(x * 0.006 + t * sp * 3 + k) * Math.cos(x * 0.0021 - t * sp);
+        const y = base + env * a * Math.sin(x * 0.006 + clock * sp * 3 + k) * Math.cos(x * 0.0021 - clock * sp);
         x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
       }
       ctx.strokeStyle = `rgba(${ink}, ${alpha * (1 - k / lines)})`;
       ctx.lineWidth = 1;
       ctx.stroke();
     }
-    if (limitMs && since && t - since > limitMs) paused = true;
-    if (!paused && visible) raf = requestAnimationFrame(draw);
   };
+  const running = () => !paused && visible && !quiet.on;
+  const draw = (t) => {
+    raf = 0;
+    clock += prev ? Math.min(50, t - prev) : 16;  // the waves' own time: it stops while they hold still
+    prev = t;
+    paint();
+    if (limitMs && clock - runFrom > limitMs) paused = true;
+    if (running()) raf = requestAnimationFrame(draw);
+  };
+  const go = () => { if (!raf && running()) { prev = 0; raf = requestAnimationFrame(draw); } };
+  quiet.wake.add(go);
   resize();
-  addEventListener("resize", () => { resize(); draw(last); });
+  addEventListener("resize", () => { resize(); paint(); });
   new IntersectionObserver(([en]) => {
     visible = en.isIntersecting;
-    cancelAnimationFrame(raf);
-    if (visible && limitMs && !reduced) { paused = false; since = 0; raf = requestAnimationFrame((t) => { since = t; draw(t); }); }
-    else if (visible && !paused) raf = requestAnimationFrame(draw);
+    if (visible && limitMs && !reduced) { paused = false; runFrom = clock; }
+    if (visible) go(); else { cancelAnimationFrame(raf); raf = 0; }
   }).observe(canvas);
-  draw(0);
-  return { setPaused(p) { paused = p || reduced; cancelAnimationFrame(raf); if (!paused && visible) raf = requestAnimationFrame(draw); } };
+  paint();
+  return { setPaused(p) { paused = p || reduced; if (paused) { cancelAnimationFrame(raf); raf = 0; } else go(); } };
 }
 heroWaves = waves($("#hero-canvas"));
 waves($("#cta-canvas"), { lines: 4, amp: 0.18, alpha: 0.14, limitMs: 5000 });
@@ -759,4 +792,22 @@ fetch("/api/health").then((r) => (r.ok ? r.json() : null)).then((h) => {
   if (h.live_model && h.live_model !== "gemini-3.8-live") model.textContent = `Running on ${h.live_model}`;
   if (h.live_location) where.textContent = h.live_location === "gemini-api" ? "Gemini API" : `Vertex AI, ${h.live_location}`;
   const dot = $("#live-dot"); if (dot && h.ok) dot.hidden = false;
+}).catch(() => {});
+
+// ---------------------------------------------------------------- running now: the three cards say what this server has on
+const tagOff = (id, text) => { const t = $(id); if (t) { t.className = "tag"; t.textContent = text; } };
+fetch("/api/health").then((r) => (r.ok ? r.json() : null)).then((h) => {
+  if (!h) return;
+  if (!h.agent_search?.enabled) tagOff("#lv-search-tag", "Off on this server");
+  else { const s = $("#lv-search"); if (s) s.textContent = `· app ${h.agent_search.engine}`; }
+  if (!h.a2a?.enabled) tagOff("#lv-ge-tag", "Off on this server");
+  else if (h.a2a.gemini_enterprise_app) { const t = $("#lv-ge-tag"); if (t) t.textContent = "In Gemini Enterprise"; }
+  if (!h.jira?.enabled) tagOff("#lv-jira-tag", "Off on this server");
+}).catch(() => {});
+fetch("/api/jira/issues").then((r) => (r.ok ? r.json() : null)).then((d) => {
+  const el = $("#lv-jira");
+  if (!el || !d?.enabled) { if (el) el.textContent = "Jira isn’t switched on for this server."; return; }
+  const n = d.issues?.length || 0;
+  el.innerHTML = !d.ok ? `<b>${esc(d.project)}</b> Jira didn’t answer just now`
+    : n ? `<b>${esc(d.issues[0].key)}</b> is the newest issue in ${esc(d.project)}, ${esc(d.issues[0].status.toLowerCase())}` : `<b>${esc(d.project)}</b> no issues yet`;
 }).catch(() => {});
