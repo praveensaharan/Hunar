@@ -1,0 +1,47 @@
+{
+ "text": "The real know-how? In one senior’s head.",
+ "tts": null,
+ "voice": "narrator",
+ "voice_name": "Ramesh - Calm and Captivating",
+ "model": "eleven_v3",
+ "dur": 3.643,
+ "aligned": true,
+ "tempo": 1.12,
+ "words": [
+  {
+   "w": "The",
+   "s": 0.0,
+   "e": 0.143
+  },
+  {
+   "w": "real",
+   "s": 0.214,
+   "e": 0.5
+  },
+  {
+   "w": "know-how?",
+   "s": 0.543,
+   "e": 1.143
+  },
+  {
+   "w": "In",
+   "s": 1.404,
+   "e": 1.929
+  },
+  {
+   "w": "one",
+   "s": 2.036,
+   "e": 2.357
+  },
+  {
+   "w": "senior’s",
+   "s": 2.438,
+   "e": 3.071
+  },
+  {
+   "w": "head.",
+   "s": 3.157,
+   "e": 3.643
+  }
+ ]
+}

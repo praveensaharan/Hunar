@@ -18,6 +18,8 @@ const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z
 const fmtTime = (ts) => ts ? new Date(ts * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
 let state = { plant: null, know_how: [], work_orders: [], metrics: {}, assets: [], sops: [] };
+// How this plant shows a machine is isolated (plant.json "isolation", chosen at onboarding): "lock", "permit" or "key"
+const proofNoun = () => ({ permit: "permit", key: "key" })[state.plant?.isolation?.method] || "lock";
 const player = new Player();
 let live = null;
 
@@ -149,10 +151,10 @@ function onFloorMessage(m) {
             <p><b>${esc(c.problem)}</b></p><p>Found: ${esc(c.finding)}. Fix: ${esc(c.action)}.</p><small>closed by ${esc(c.closed_by)}</small>`, "history");
         } else if (c.kind === "sop") {
           addCard(`<div class="kind">SOP <span class="mono">${esc(c.id)}</span>${c.requires_isolation ? '<span class="tag lock">needs isolation</span>' : ""}</div>
-            <p><b>Step ${c.step}.</b> ${c.text == null ? "<i>Withheld until this equipment is isolated and the lock number is said.</i>" : esc(c.text)}</p><small>${esc(c.title)}</small>`, "sop");
+            <p><b>Step ${c.step}.</b> ${c.text == null ? `<i>Withheld until this equipment is isolated and the ${proofNoun()} number is said.</i>` : esc(c.text)}</p><small>${esc(c.title)}</small>`, "sop");
         } else if (c.kind === "manual") {
           addCard(`<div class="kind">Maker's manual <span class="mono">${esc(c.id)}</span>${c.requires_isolation ? '<span class="tag lock">needs isolation</span>' : ""}</div>
-            <p>${c.text == null ? "<i>Withheld until this equipment is isolated and the lock number is said.</i>" : esc(c.text)}</p>
+            <p>${c.text == null ? `<i>Withheld until this equipment is isolated and the ${proofNoun()} number is said.</i>` : esc(c.text)}</p>
             <small>${esc(c.title)}, page ${esc(c.page)}${c.year ? ` (${esc(c.year)})` : ""} · general guidance, not a plant SOP</small>`, "manual");
         } else if (c.kind === "web") {
           addCard(`<div class="kind">From the web <span class="tag lock">unverified</span></div>
@@ -168,11 +170,12 @@ function onFloorMessage(m) {
       const el = $("loto");
       el.hidden = false;
       if (m.state === "isolated") {
-        el.className = "loto isolated"; el.textContent = `🔒 ${m.asset} isolated · lock ${m.lock} · zero energy confirmed by technician`;
-        addCard(`<div class="kind">Lock-out / tag-out <span class="tag ok">isolated</span></div><p>${esc(m.asset)}: lock <span class="key">${esc(m.lock)}</span>. Steps that need isolation are now unlocked.</p>`, "loto-ok");
+        el.className = "loto isolated"; el.textContent = `🔒 ${m.asset} isolated · ${m.proof || proofNoun()} ${m.lock} · confirmed by the technician`;
+        addCard(`<div class="kind">Lock-out / tag-out <span class="tag ok">isolated</span></div><p>${esc(m.asset)}: ${esc(m.proof || proofNoun())} <span class="key">${esc(m.lock)}</span>. Steps that need isolation are now unlocked.</p>`, "loto-ok");
       } else {
-        el.className = "loto required"; el.textContent = `⛔ ${m.asset}: isolate first · lock-out/tag-out at the MCC, try-start, say your lock number`;
-        addCard(`<div class="kind">Lock-out / tag-out <span class="tag lock">required</span></div><p>Steps on ${esc(m.asset)} are withheld by code until the technician confirms isolation and says their lock number.</p>`, "loto-req");
+        // m.how is the plant's own isolation step for this machine, when its SOP has one
+        el.className = "loto required"; el.textContent = `⛔ ${m.asset}: isolate first · ${m.how || "as the plant's isolation step says"} · then say your ${proofNoun()} number`;
+        addCard(`<div class="kind">Lock-out / tag-out <span class="tag lock">required</span></div>${m.how ? `<p><b>Isolate first:</b> ${esc(m.how)}</p>` : ""}<p>Steps on ${esc(m.asset)} are withheld by code until the technician confirms isolation and says their ${esc(proofNoun())} number.</p>`, "loto-req");
       }
       break;
     }
@@ -181,7 +184,7 @@ function onFloorMessage(m) {
       const parts = o.parts.map((p) => `<span class="mono">${esc(p.code)}</span>`).join(", ") || "none";
       const extra = o.status === "pending_approval" ? `<p><small>${esc(o.approval_reason)}</small></p>` : (o.approved_by && o.status === "raised" ? `<p><small>approved by ${esc(o.approved_by)}</small></p>` : "");
       const html = `<div class="kind">Work order <span class="key">${esc(o.key)}</span><span class="tag ${o.status === "raised" ? "ok" : ""}">${STATUS[o.status] || o.status}</span></div>
-        <p><b>${esc(o.asset_tag)}</b> · ${esc(o.problem)}</p><p>${esc(o.action)} · parts ${parts} · ${esc(o.priority)}${o.isolation_lock ? ` · lock ${esc(o.isolation_lock)}` : ""}${o.requested_by ? ` · by ${esc(o.requested_by)}` : ""}</p>${extra}${jiraLine(o)}`;
+        <p><b>${esc(o.asset_tag)}</b> · ${esc(o.problem)}</p><p>${esc(o.action)} · parts ${parts} · ${esc(o.priority)}${o.isolation_lock ? ` · ${proofNoun()} ${esc(o.isolation_lock)}` : ""}${o.requested_by ? ` · by ${esc(o.requested_by)}` : ""}</p>${extra}${jiraLine(o)}`;
       const existing = floor.orders.get(o.id);
       if (existing) { existing.innerHTML = html; existing.className = `card wo ${o.status}`; $("cards").prepend(existing); }
       else floor.orders.set(o.id, addCard(html, `wo ${o.status}`));
@@ -281,7 +284,7 @@ function renderSenior() {
   $("wo-pending").innerHTML = routed.length ? routed.map((w) => `
     <li class="kh" data-wo="${w.id}">
       <p class="text"><span class="key">${esc(w.key)}</span> · ${esc(w.asset_tag)} · ${esc(w.problem)}</p>
-      <div class="meta"><span>${esc(w.action)}</span><span>priority ${esc(w.priority)}</span><span>requested by ${esc(w.requested_by)} (${esc(w.requested_role)})</span>${w.isolation_lock ? `<span>lock ${esc(w.isolation_lock)}</span>` : ""}</div>
+      <div class="meta"><span>${esc(w.action)}</span><span>priority ${esc(w.priority)}</span><span>requested by ${esc(w.requested_by)} (${esc(w.requested_role)})</span>${w.isolation_lock ? `<span>${proofNoun()} ${esc(w.isolation_lock)}</span>` : ""}</div>
       <p class="quote">${esc(w.approval_reason)}</p>
       <div class="actions"><button class="approve" data-wo-act="approve">Approve and raise</button><button class="reject" data-wo-act="reject">Reject</button></div>
     </li>`).join("") : '<li class="empty">Nothing waiting.</li>';
@@ -409,7 +412,7 @@ function renderOps() {
   $("orders").innerHTML = state.work_orders.map((o) => `<tr>
     <td class="key">${o.jira_url ? `<a class="jira" href="${esc(o.jira_url)}" target="_blank" rel="noopener">${esc(o.key)}</a>` : esc(o.key)}${o.local_key ? `<br><small>${esc(o.local_key)}</small>` : ""}${o.jira_status === "failed" ? '<br><small class="jira-failed">not in Jira yet</small>' : ""}</td><td class="mono">${esc(o.asset_tag)}</td><td>${esc(o.problem)}</td><td>${esc(o.action)}</td>
     <td>${o.parts.map((p) => `<span class="mono">${esc(p.code)}</span>`).join(", ") || "–"}</td><td>${esc(o.priority)}</td>
-    <td>${o.isolation_lock ? `lock ${esc(o.isolation_lock)}` : "–"}</td><td class="status ${o.status}">${esc(o.status)}</td></tr>`).join("")
+    <td>${o.isolation_lock ? `${proofNoun()} ${esc(o.isolation_lock)}` : "–"}</td><td class="status ${o.status}">${esc(o.status)}</td></tr>`).join("")
     || '<tr><td colspan="8" style="color:var(--muted)">No work orders yet.</td></tr>';
   $("assets").innerHTML = state.assets.map((a) => `<div class="asset"><b>${esc(a.tag)}</b> ${esc(a.name)}<br><small>${esc(a.type)} · ${esc(a.area)} · ${esc(a.state)}</small>
     <ul>${state.sops.filter((s) => s.applies === a.tag || s.applies === "all").map((s) => `<li><span class="mono">${esc(s.id)}</span> ${esc(s.title)}</li>`).join("")}</ul></div>`).join("");

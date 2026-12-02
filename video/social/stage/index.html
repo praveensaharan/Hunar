@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hunar social cut stage</title>
+<script>
+  // One stage, two shapes: the render viewport decides (FILM_SIZE=1920x1080 or 1080x1920). ?shape=port|land forces one.
+  (function () {
+    var q = new URLSearchParams(location.search).get('shape');
+    var land = q ? q === 'land' : window.innerWidth >= window.innerHeight;
+    document.documentElement.className = land ? 'land' : 'port';
+  })();
+</script>
+<style>body{margin:0;overflow:hidden;background:#000}</style>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/CustomEase.min.js"></script>
+<link rel="stylesheet" href="css/social.css">
+</head>
+<body>
+<div id="stage"></div>
+<div id="overlay"></div>
+<script src="js/timeline.js"></script>
+<script src="js/film.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/kit2.js"></script>
+<script src="js/scenes/s1_open.js"></script>
+<script src="js/scenes/s2_powers.js"></script>
+<script src="js/scenes/s3_close.js"></script>
+<script src="js/overlays.js"></script>
+</body>
+</html>

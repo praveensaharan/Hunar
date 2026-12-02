@@ -18,3 +18,5 @@ tests/
 scripts/
 *.pptx
 *.pdf
+video/
+eval/

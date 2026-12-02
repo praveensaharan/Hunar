@@ -6,3 +6,14 @@ data/
 *.tmp
 .hallmark/
 eval/.cache/
+video/out/
+video/.cache/
+video/audio/raw/
+video/audio/**/*.wav
+video/audio/*.wav
+video/audio/logs/
+video/social/out/
+video/social/audio/raw/
+video/social/audio/**/*.wav
+video/social/audio/*.wav
+*.local.md

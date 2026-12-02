@@ -1,0 +1,42 @@
+{
+ "text": "Not one repair step before lock-out.",
+ "tts": null,
+ "voice": "narrator",
+ "voice_name": "Ramesh - Calm and Captivating",
+ "model": "eleven_v3",
+ "dur": 2.429,
+ "aligned": true,
+ "tempo": 1.12,
+ "words": [
+  {
+   "w": "Not",
+   "s": 0.0,
+   "e": 0.143
+  },
+  {
+   "w": "one",
+   "s": 0.214,
+   "e": 0.429
+  },
+  {
+   "w": "repair",
+   "s": 0.5,
+   "e": 0.929
+  },
+  {
+   "w": "step",
+   "s": 1.0,
+   "e": 1.286
+  },
+  {
+   "w": "before",
+   "s": 1.357,
+   "e": 1.786
+  },
+  {
+   "w": "lock-out.",
+   "s": 1.829,
+   "e": 2.429
+  }
+ ]
+}

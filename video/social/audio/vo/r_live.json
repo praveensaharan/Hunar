@@ -1,0 +1,47 @@
+{
+ "text": "Aur haan, sab live hai. Mock-up nahi.",
+ "tts": "और|हाँ,|सब|लाइव|है।|मॉक-अप|नहीं।",
+ "voice": "ravi",
+ "voice_name": "Raunak M – Viral & Relatable Reel Voice",
+ "model": "eleven_v3",
+ "dur": 2.657,
+ "aligned": true,
+ "tempo": 1.08,
+ "words": [
+  {
+   "w": "Aur",
+   "s": 0.055,
+   "e": 0.065
+  },
+  {
+   "w": "haan,",
+   "s": 0.139,
+   "e": 0.731
+  },
+  {
+   "w": "sab",
+   "s": 0.831,
+   "e": 1.028
+  },
+  {
+   "w": "live",
+   "s": 1.102,
+   "e": 1.398
+  },
+  {
+   "w": "hai.",
+   "s": 1.435,
+   "e": 1.917
+  },
+  {
+   "w": "Mock-up",
+   "s": 1.954,
+   "e": 2.287
+  },
+  {
+   "w": "nahi.",
+   "s": 2.336,
+   "e": 2.657
+  }
+ ]
+}

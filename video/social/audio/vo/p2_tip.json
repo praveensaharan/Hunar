@@ -1,0 +1,32 @@
+{
+ "text": "Pehle coupling dekho, beta.",
+ "tts": "पहले|कपलिंग|देखो,|बेटा।",
+ "voice": "ramesh",
+ "voice_name": "Danish Khan - Calm, Clear and Expressive",
+ "model": "eleven_v3",
+ "dur": 1.333,
+ "aligned": true,
+ "tempo": 1.05,
+ "words": [
+  {
+   "w": "Pehle",
+   "s": 0.156,
+   "e": 0.267
+  },
+  {
+   "w": "coupling",
+   "s": 0.343,
+   "e": 0.648
+  },
+  {
+   "w": "dekho,",
+   "s": 0.686,
+   "e": 0.952
+  },
+  {
+   "w": "beta.",
+   "s": 0.99,
+   "e": 1.333
+  }
+ ]
+}

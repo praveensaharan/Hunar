@@ -194,8 +194,8 @@
 <rect class="dash" x="20" y="750" width="270" height="96" rx="10"/>
 <text class="t" x="34" y="774">Held-out eval<tspan class="s" dx="8">frozen before it ran</tspan></text>
 <text class="s" x="34" y="795">30 spoken questions over pump noise:</text>
-<text class="s" x="34" y="813">26/30 passed · 0 lock-out leaks in 134</text>
-<text class="s" x="34" y="831">live questions · 97 offline tests</text>
+<text class="s" x="34" y="813">26/30 held out · 30/30 after fixes</text>
+<text class="s" x="34" y="831">0 leaks in 239 live · 218 tests</text>
 
 <text class="s" x="20" y="884">Next: an ADK agent on Agent Runtime with Memory Bank, and Model Armor on tool inputs and outputs.</text>
 </svg>

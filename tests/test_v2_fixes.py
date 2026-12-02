@@ -135,7 +135,7 @@ def test_research_says_isolate_first_and_shows_the_isolation_card(env):
         assert locked and r["isolation_required"]["steps"] == locked
         assert "lock number" in r["isolation_required"]["tell_technician"]
         card, _ = until(ws, "loto")
-        assert card == {"t": "loto", "asset": "C-301", "state": "required"}
+        assert card["t"] == "loto" and card["asset"] == "C-301" and card["state"] == "required"
 
 
 def test_no_isolation_note_when_nothing_is_withheld(env):

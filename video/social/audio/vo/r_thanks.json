@@ -1,0 +1,27 @@
+{
+ "text": "Thank you, Ramesh-ji.",
+ "tts": "थैंक|यू,|रमेश जी।",
+ "voice": "ravi",
+ "voice_name": "Raunak M – Viral & Relatable Reel Voice",
+ "model": "eleven_v3",
+ "dur": 1.102,
+ "aligned": true,
+ "tempo": 1.08,
+ "words": [
+  {
+   "w": "Thank",
+   "s": 0.037,
+   "e": 0.222
+  },
+  {
+   "w": "you,",
+   "s": 0.259,
+   "e": 0.395
+  },
+  {
+   "w": "Ramesh-ji.",
+   "s": 0.419,
+   "e": 1.102
+  }
+ ]
+}

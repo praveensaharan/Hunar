@@ -1,0 +1,72 @@
+{
+ "text": "Restart ke turant baad jump ho, toh pehle coupling dekho, bearing nahi.",
+ "tts": "रीस्टार्ट|के|तुरंत|बाद|जंप|हो,|तो|पहले|कपलिंग|देखो,|बेयरिंग|नहीं।",
+ "voice": "hunar",
+ "voice_name": "Sia - Friendly, Helpful and Reassuring",
+ "model": "eleven_v3",
+ "dur": 4.419,
+ "aligned": true,
+ "tempo": 1.05,
+ "words": [
+  {
+   "w": "Restart",
+   "s": 0.0,
+   "e": 0.457
+  },
+  {
+   "w": "ke",
+   "s": 0.495,
+   "e": 0.61
+  },
+  {
+   "w": "turant",
+   "s": 0.686,
+   "e": 1.067
+  },
+  {
+   "w": "baad",
+   "s": 1.143,
+   "e": 1.371
+  },
+  {
+   "w": "jump",
+   "s": 1.448,
+   "e": 1.676
+  },
+  {
+   "w": "ho,",
+   "s": 1.714,
+   "e": 1.905
+  },
+  {
+   "w": "toh",
+   "s": 2.057,
+   "e": 2.286
+  },
+  {
+   "w": "pehle",
+   "s": 2.343,
+   "e": 2.59
+  },
+  {
+   "w": "coupling",
+   "s": 2.692,
+   "e": 3.124
+  },
+  {
+   "w": "dekho,",
+   "s": 3.162,
+   "e": 3.733
+  },
+  {
+   "w": "bearing",
+   "s": 3.771,
+   "e": 4.038
+  },
+  {
+   "w": "nahi.",
+   "s": 4.089,
+   "e": 4.419
+  }
+ ]
+}

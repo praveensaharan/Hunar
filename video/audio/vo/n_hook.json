@@ -1,0 +1,52 @@
+{
+ "text": "Every day, three workers die in India’s factories.",
+ "tts": null,
+ "voice": "narrator",
+ "voice_name": "Ramesh - Calm and Captivating",
+ "model": "eleven_v3",
+ "dur": 4.241,
+ "aligned": true,
+ "tempo": 1.12,
+ "words": [
+  {
+   "w": "Every",
+   "s": 0.0,
+   "e": 0.357
+  },
+  {
+   "w": "day,",
+   "s": 0.446,
+   "e": 1.143
+  },
+  {
+   "w": "three",
+   "s": 1.203,
+   "e": 1.5
+  },
+  {
+   "w": "workers",
+   "s": 1.571,
+   "e": 2.071
+  },
+  {
+   "w": "die",
+   "s": 2.214,
+   "e": 2.643
+  },
+  {
+   "w": "in",
+   "s": 2.762,
+   "e": 3.0
+  },
+  {
+   "w": "India’s",
+   "s": 3.06,
+   "e": 3.429
+  },
+  {
+   "w": "factories.",
+   "s": 3.493,
+   "e": 4.241
+  }
+ ]
+}

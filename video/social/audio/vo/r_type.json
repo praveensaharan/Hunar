@@ -1,0 +1,32 @@
+{
+ "text": "Type karun? Gloves mein?",
+ "tts": "टाइप|करूँ?|ग्लव्स|में?",
+ "voice": "ravi",
+ "voice_name": "Raunak M – Viral & Relatable Reel Voice",
+ "model": "eleven_v3",
+ "dur": 1.896,
+ "aligned": true,
+ "tempo": 1.08,
+ "words": [
+  {
+   "w": "Type",
+   "s": 0.037,
+   "e": 0.267
+  },
+  {
+   "w": "karun?",
+   "s": 0.316,
+   "e": 0.859
+  },
+  {
+   "w": "Gloves",
+   "s": 1.007,
+   "e": 1.452
+  },
+  {
+   "w": "mein?",
+   "s": 1.489,
+   "e": 1.896
+  }
+ ]
+}

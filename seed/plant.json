@@ -19,5 +19,9 @@
   "supervisor": {
     "name": "Meena",
     "role": "Shift supervisor"
+  },
+  "isolation": {
+    "method": "lock",
+    "try_start": true
   }
 }

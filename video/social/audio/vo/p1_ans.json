@@ -1,0 +1,32 @@
+{
+ "text": "Coupling dekho, bearing nahi.",
+ "tts": "कपलिंग|देखो,|बेयरिंग|नहीं।",
+ "voice": "hunar",
+ "voice_name": "Sia - Friendly, Helpful and Reassuring",
+ "model": "eleven_v3",
+ "dur": 1.742,
+ "aligned": true,
+ "tempo": 1.06,
+ "words": [
+  {
+   "w": "Coupling",
+   "s": 0.0,
+   "e": 0.453
+  },
+  {
+   "w": "dekho,",
+   "s": 0.491,
+   "e": 0.981
+  },
+  {
+   "w": "bearing",
+   "s": 1.057,
+   "e": 1.358
+  },
+  {
+   "w": "nahi.",
+   "s": 1.408,
+   "e": 1.742
+  }
+ ]
+}

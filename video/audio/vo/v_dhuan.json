@@ -1,0 +1,52 @@
+{
+ "text": "CV-204 ke motor se dhuan aa raha hai!",
+ "tts": "सी वी टू ओ फ़ोर|के|मोटर|से|धुआँ|आ|रहा|है!",
+ "voice": "ravi",
+ "voice_name": "Raunak M – Viral & Relatable Reel Voice",
+ "model": "eleven_v3",
+ "dur": 2.676,
+ "aligned": true,
+ "tempo": 1.05,
+ "words": [
+  {
+   "w": "CV-204",
+   "s": 0.143,
+   "e": 1.076
+  },
+  {
+   "w": "ke",
+   "s": 1.114,
+   "e": 1.229
+  },
+  {
+   "w": "motor",
+   "s": 1.267,
+   "e": 1.533
+  },
+  {
+   "w": "se",
+   "s": 1.571,
+   "e": 1.686
+  },
+  {
+   "w": "dhuan",
+   "s": 1.762,
+   "e": 2.067
+  },
+  {
+   "w": "aa",
+   "s": 2.105,
+   "e": 2.143
+  },
+  {
+   "w": "raha",
+   "s": 2.193,
+   "e": 2.371
+  },
+  {
+   "w": "hai!",
+   "s": 2.41,
+   "e": 2.676
+  }
+ ]
+}

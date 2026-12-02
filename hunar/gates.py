@@ -3,8 +3,9 @@
 The model proposes, code proves, a person decides:
 - an equipment tag must exist in the asset register;
 - every answer cites sources a search actually returned;
-- isolation (lock-out/tag-out) is confirmed in the technician's own words,
-  with their lock number, before any step on a live asset;
+- isolation is confirmed in the technician's own words, with the number the
+  plant's way of isolating gives them (lock, permit or key), before any step
+  on a live asset;
 - a work order is raised only after the model read it back aloud and the
   technician said yes.
 """
@@ -102,7 +103,9 @@ def is_yes(text: str) -> bool:
 _WORD = re.compile(r"[\wऀ-ॣ०-ॿ஀-௿]+|[,;:!?।॥]|\.(?!\d)")
 _BREAK, _ZERO, _ASSET = "__break__", "__zero__", "__asset__"
 
-_LOCK_WORDS = {"lock", "locks", "lok", "taala", "tala", "ताला", "लॉक", "லாக்", "லாக்கு"}
+# Tamil "pootu" (lock) is listed, not "pottu" (put): "lock pottachu" is "put the lock on".
+_LOCK_WORDS = {"lock", "locks", "lok", "taala", "tala", "ताला", "लॉक", "லாக்", "லாக்கு",
+               "pootu", "poottu", "பூட்டு", "பூட்டை"}
 _ISOLATE_WORDS = {"isolate", "isolated", "isolation", "आइसोलेट", "ஐசோலேட்"}
 _FILLERS = {"number", "no", "nambar", "numbar", "nmbr", "num", "ka", "ki", "ke", "wala", "waala", "vala", "mera", "meri",
             "my", "is", "hai", "नंबर", "का", "की", "वाला", "मेरा", "है", "நம்பர்", "என்"}
@@ -124,6 +127,8 @@ _START_FAILED = re.compile(
     r"(?:\s+(?:hua|hui|chala|chali|ho\s+raha|hota|हुआ|हुई|चला))?"
     r"|" + _NAHI + r"\s+(?:chala|chali|chalu\s+hua|चला|चली)|chalu\s+" + _NAHI + r"|चालू\s+नहीं"
     r"|\b(?:did|does|would|will)(?:n'?t|\s+not)\s+start|\bwon'?t\s+start|\bnot\s+start(?:ing|ed)?|\bno\s+start"
+    # "the try-start failed" (the words Hunar asks for), "failed to start", Hinglish "start fail ho gaya"; not "fail hoga?"
+    r"|\bstart\s+(?:has\s+|was\s+)?fail(?:ed|s)?\b(?!\s*(?:hoga|hogi|karega|karegi|\?))|\bfailed\s+to\s+start"
     r"|\bstart\s+(?:aagala|agala|aagalai|aagale)|\boa?dalai?\b|ஸ்டார்ட்\s*ஆகல|ஓடல"
     r"|zero\s+energy\s+(?:hai|confirmed|verified|check\s+kiya|check\s+kar\s+liya|ho\s+gaya|है)",
     re.I,
@@ -140,7 +145,7 @@ def _digits(text: str) -> str:
     return "".join(d for t in _WORD.findall(unicodedata.normalize("NFKC", text or "").lower()) if (d := _token_digits(t)))
 
 
-def _lockout_tokens(heard: str, assets) -> list[str]:
+def _lockout_tokens(heard: str, assets, words=_LOCK_WORDS) -> list[str]:
     """The words of `heard`, with equipment tags, failed-start phrases and punctuation turned into markers."""
     t = unicodedata.normalize("NFKC", heard or "").lower()
     t = re.sub(r"\bno\.\s*", "no ", t)  # "lock no. 47"
@@ -152,7 +157,9 @@ def _lockout_tokens(heard: str, assets) -> list[str]:
             prefixes.setdefault(m.group(1), set()).add(int(m.group(2)))
             t = re.sub(rf"(?<![a-z]){m.group(1)}[\s\-_]*0*{int(m.group(2))}(?!\d)", f" {_ASSET} ", t)
     # any other tag written as one word (p-109, cv204), so its digits never read as a lock number
-    t = re.sub(r"(?<![a-z])([a-z]{1,3})[\-_]?\d{1,4}(?!\d)", lambda m: m.group(0) if m.group(1) in _LOCK_WORDS else f" {_ASSET} ", t)
+    # (a proof word written onto its number, "ptw-2231" or "lok47", is split into the word and the number instead)
+    t = re.sub(r"(?<![a-z])([a-z]{1,3})[\-_]?(\d{1,4})(?!\d)",
+               lambda m: f" {m.group(1)} {m.group(2)} " if m.group(1) in words else f" {_ASSET} ", t)
     raw = [_BREAK if w in ",;:!?।॥." else w for w in _WORD.findall(t)]
     # a tag spelt out ("P one zero one")
     out, i = [], 0
@@ -171,11 +178,11 @@ def _lockout_tokens(heard: str, assets) -> list[str]:
     return out
 
 
-def _lock_numbers(tokens: list[str]) -> set[str]:
-    """Numbers said right next to the word "lock" (before or after it, skipping "number", "ka", "mera"...)."""
+def _lock_numbers(tokens: list[str], words=_LOCK_WORDS) -> set[str]:
+    """Numbers said right next to the proof word, "lock" by default (before or after it, skipping "number", "ka"...)."""
     found = set()
     for i, tok in enumerate(tokens):
-        if tok not in _LOCK_WORDS:
+        if tok not in words:
             continue
         for step in (1, -1):
             j, ds = i + step, []
@@ -189,10 +196,10 @@ def _lock_numbers(tokens: list[str]) -> set[str]:
     return found
 
 
-def _not_done_yet(tokens: list[str]) -> bool:
-    """A question, or "not yet", around the word "lock" or "isolate"."""
+def _not_done_yet(tokens: list[str], words=_LOCK_WORDS) -> bool:
+    """A question, or "not yet", around the proof word ("lock") or "isolate"."""
     for i, tok in enumerate(tokens):
-        if tok not in _LOCK_WORDS and tok not in _ISOLATE_WORDS:
+        if tok not in words and tok not in _ISOLATE_WORDS:
             continue
         after = []
         for t in tokens[i + 1 : i + 5]:
@@ -211,17 +218,65 @@ def _not_done_yet(tokens: list[str]) -> bool:
     return False
 
 
-def confirms_isolation(lock_number: str, heard: str, assets=None) -> tuple[bool, str]:
-    """The technician said, as done: this lock number next to the word "lock", and a failed try-start.
-    `assets` (the tags in the register) keeps an equipment number from passing as a lock number."""
+# How a plant shows a machine is isolated, chosen at onboarding (plant.json "isolation"). How to isolate each machine is
+# the plant's own [ISOLATE] steps; this is only the number the technician says once it is done, and the words heard
+# around it. A plant set up before this was a choice uses a personal lock and a try-start.
+ISOLATION_METHODS = {
+    "lock": {"label": "Personal lock", "noun": "lock",
+             "help": "Each technician puts their own numbered padlock and tag on the isolator.",
+             "example": "Lock number 47 is on", "words": _LOCK_WORDS},
+    "permit": {"label": "Permit to work", "noun": "permit",
+               "help": "An authorised person isolates the machine and issues a numbered permit to work.",
+               "example": "Permit number 2231", "words": {"permit", "permits", "parmit", "ptw", "परमिट", "பெர்மிட்", "பர்மிட்"}},
+    "key": {"label": "Trapped key", "noun": "key",
+            "help": "A key interlock: the isolator releases a numbered key, and the technician keeps it while they work.",
+            "example": "I have key number 12", "words": {"key", "keys", "chabi", "chaabi", "chabhi", "chaabhi", "चाबी", "चाभी",
+                                                       "saavi", "savi", "chaavi", "chavi", "சாவி", "சாவியை", "கீ"}},
+}
+DEFAULT_ISOLATION = {"method": "lock", "try_start": True}
+
+
+def isolation_of(plant: dict | None) -> dict:
+    """The plant's isolation proof, {method, try_start}, with the default for anything missing or unknown."""
+    raw = (plant or {}).get("isolation") or {}
+    method = raw.get("method") if raw.get("method") in ISOLATION_METHODS else DEFAULT_ISOLATION["method"]
+    return {"method": method, "try_start": raw.get("try_start", True) is not False}
+
+
+def proof_text(isolation: dict | None = None) -> str:
+    """What the technician says to confirm, for "ask them to say ...": "their lock number and that the try-start failed"."""
+    iso = isolation or DEFAULT_ISOLATION
+    noun = ISOLATION_METHODS[iso["method"]]["noun"]
+    return f"their {noun} number and that the try-start failed" if iso["try_start"] else f"their {noun} number"
+
+
+ISOLATION_PROOF = proof_text(DEFAULT_ISOLATION)
+
+# Hunar told them to isolate, in any of the five languages (technical words stay in English, or are transliterated).
+_ISOLATION_TALK = re.compile(r"isolat|\block|\bloto\b|tag[\s-]?out|\bmcc\b|try[\s-]?start|permit|\bkey\b|"
+                             r"\btaala\b|\bchaa?bh?i\b|\bpoott?u\b|\b(?:s|ch)aa?vi\b|"
+                             r"आइसोलेट|लॉक|ताला|परमिट|चाबी|ஐசோலேட்|லாக்|பூட்டு|பெர்மிட்|சாவி", re.I)
+
+
+def mentions_isolation(text: str) -> bool:
+    return bool(_ISOLATION_TALK.search(text or ""))
+
+
+def confirms_isolation(lock_number: str, heard: str, assets=None, isolation: dict | None = None) -> tuple[bool, str]:
+    """The technician said, as done: this number next to the plant's proof word ("lock", "permit", "key"), and a failed
+    try-start if the plant asks for one. `assets` (the tags in the register) keeps an equipment number from passing as
+    a lock number."""
+    iso = isolation or DEFAULT_ISOLATION
+    noun, words = ISOLATION_METHODS[iso["method"]]["noun"], ISOLATION_METHODS[iso["method"]]["words"]
     want = _digits(lock_number)
-    tokens = _lockout_tokens(heard, assets)
-    if len(want) < 2 or want not in _lock_numbers(tokens):
-        return False, "the technician has not said this lock number; ask them to say \"lock number\" and their number"
-    if _ZERO not in tokens:
+    tokens = _lockout_tokens(heard, assets, words)
+    if len(want) < 2 or want not in _lock_numbers(tokens, words):
+        return False, f"the technician has not said this {noun} number; ask them to say \"{noun} number\" and their number"
+    if iso["try_start"] and _ZERO not in tokens:
         return False, "the technician has not confirmed a failed try-start; ask them to try-start and confirm zero energy"
-    if _not_done_yet(tokens):
-        return False, "that sounds like a question or not done yet; ask them to confirm once the lock is on and the try-start failed"
+    if _not_done_yet(tokens, words):
+        done = f"once the {noun} is in place" + (" and the try-start failed" if iso["try_start"] else "")
+        return False, f"that sounds like a question or not done yet; ask them to confirm {done}"
     return True, "ok"
 
 

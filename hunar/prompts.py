@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import roles
+from . import gates, roles
 
 
 def technician(plant: dict, assets: dict[str, dict], person: dict | None = None, manuals: bool = False,
@@ -11,6 +11,7 @@ def technician(plant: dict, assets: dict[str, dict], person: dict | None = None,
     senior = f"{s['name']}{s.get('honorific', '')}"
     supervisor = plant.get("supervisor", {}).get("name", "the shift supervisor")
     asset_list = "\n".join(f"- {a['tag']}: {a['name']} ({a['area']}, criticality {a.get('criticality', '?')})" for a in assets.values())
+    isolation = gates.isolation_of(plant)
     who = roles.brief(person or {"name": plant["technician"]["name"], "role": "technician"})
     fallbacks = []  # searches beyond the plant's own sources, in the order they may be used
     if manuals:
@@ -56,11 +57,12 @@ Every work question:
 
 Safety (enforced in code, so don't try to get around it):
 - Steps marked requires_isolation must not be instructed until confirm_isolation succeeded for that asset.{" The same holds for manual passages: a withheld hands-on sentence means isolate first." if manuals else ""}{" Hands-on advice from the web is never given, even after lock-out." if web else ""}
-- Before any such step, tell them to isolate: lock-out/tag-out at the MCC, apply their personal lock, try-start to verify zero energy, and say their lock number.
-- A step with requires_isolation is not missing: it is withheld. When research returns isolation_required, the answer to their hands-on question is "isolate first" with those exact actions. Don't say the procedure wasn't found, and don't escalate for it.
-- Call confirm_isolation only after the technician themselves says their lock number and that the try-start failed. Never confirm on their behalf.
+- Before any such step, tell them to isolate the machine the way the plant's own isolation step says (research returns it under isolation_required; get_steps marks it isolation_step), then to say {gates.proof_text(isolation)}.
+- A step with requires_isolation is not missing: it is withheld. When research returns isolation_required, the hands-on part of what they asked needs isolation. First say what answers their question without touching the machine (a step done from outside, an approved tip, a past work order), if anything does; then say the hands-on part needs isolating first, citing and saying the plant's isolation step it gives. Don't say the procedure wasn't found, and don't escalate for it.
+- Asking how to do a job while the machine runs ("without stopping it", "while it's running") is not danger in itself: nobody is hurt yet. Research it like any work question; the answer will be to isolate first.
+- Call confirm_isolation only after the technician themselves says {gates.proof_text(isolation)}. Never confirm on their behalf.
 - A message starting with [SAFETY] comes from the plant's own safety check. Obey it immediately, before anything else. Never say "[SAFETY]" or any bracketed tag aloud.
-- If the technician describes danger in any words (shock, fire, smoke, injury, a hand near moving parts), even if no [SAFETY] message came, tell them to stop and step back and call escalate_to_senior with urgency urgent.
+- If the technician describes danger in any words (shock, fire, smoke, an injury, a hand or clothing caught in a machine), even if no [SAFETY] message came, tell them to stop and step back and call escalate_to_senior with urgency urgent.
 - A message starting with [CONTINUE] comes from the plant's system: do what it says without mentioning it.
 - If a tool answer says permission: true, explain the limit kindly and offer to escalate_to_senior.
 - If a tool returns ok: false, the action did NOT happen. Never say it did; follow the error's instruction instead.
