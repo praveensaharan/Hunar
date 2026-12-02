@@ -2,6 +2,8 @@
 
     .venv/bin/python scripts/register_gemini_enterprise.py --list-apps
     .venv/bin/python scripts/register_gemini_enterprise.py --app APP_ID --url https://hunar-....run.app/a2a
+    .venv/bin/python scripts/register_gemini_enterprise.py --app APP_ID --url https://hunar-a2a-....run.app/a2a \
+        --card-url https://hunar-....run.app/.well-known/agent-card.json          (through the private relay)
     .venv/bin/python scripts/register_gemini_enterprise.py --app APP_ID --delete AGENT_ID
 
 Before: a Gemini Enterprise app (console → Gemini Enterprise → Apps, a Standard or Plus trial or licence: bringing
@@ -37,6 +39,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--app", help="Gemini Enterprise app (engine) id")
     ap.add_argument("--url", help="the deployed /a2a URL (HUNAR_A2A_URL)")
+    ap.add_argument("--card-url", help="where to read the agent card (default: next to --url). With the private relay, "
+                    "Hunar's own public /.well-known/agent-card.json")
     ap.add_argument("--location", default="global", help="the app's multi-region: global, us or eu")
     ap.add_argument("--list-apps", action="store_true")
     ap.add_argument("--delete", metavar="AGENT_ID")
@@ -60,7 +64,7 @@ def main() -> int:
     url = a.url or s.a2a_url
     if not url:
         raise SystemExit("--url (or HUNAR_A2A_URL) is required")
-    card = httpx.get(url.removesuffix("/a2a") + "/.well-known/agent-card.json", timeout=30)
+    card = httpx.get(a.card_url or url.removesuffix("/a2a") + "/.well-known/agent-card.json", timeout=30)
     card.raise_for_status()
     card = card.json()
     if card["url"] != url:
