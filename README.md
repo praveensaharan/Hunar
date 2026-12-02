@@ -10,7 +10,7 @@ step on a live machine until the lock-out is confirmed in the technician's own w
 <p align="center">
   <img alt="Runs on Gemini 3.8 Live" src="https://img.shields.io/badge/runs%20on-Gemini%203.8%20Live-0a0a0a">
   <img alt="Vertex AI, asia-south1" src="https://img.shields.io/badge/Vertex%20AI-asia--south1-0a0a0a">
-  <img alt="230 tests" src="https://img.shields.io/badge/tests-230%20passing-0a0a0a">
+  <img alt="231 tests" src="https://img.shields.io/badge/tests-231%20passing-0a0a0a">
   <img alt="Eval: 30/30 on the fixed build, 26/30 held out" src="https://img.shields.io/badge/eval-30%2F30%20fixed%20build%20%C2%B7%2026%2F30%20held%20out-0a0a0a">
     <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-0a0a0a">
 </p>
@@ -18,6 +18,8 @@ step on a live machine until the lock-out is confirmed in the technician's own w
 ---
 
 ## See it running
+
+**Watch it first:** the [demo video](https://youtu.be/sklh090oyIg) and the [YouTube Short](https://youtu.be/P9TuIGoLZcg).
 
 Everything below is the deployed service in asia-south1. **Live proof** calls Agent Search, Jira and the A2A agent
 while you watch; nothing on it is pre-written.
@@ -47,7 +49,7 @@ written and hash-frozen before it ran ([eval/](eval/README.md)).
 | End of speech → answer with its sources cited (p50 / p90) | **3.8 s / 5.2 s** |
 | Agent Search over the SOP PDFs, per question (p50) | **0.59 s** from Cloud Run, 0.31 s nearer the index |
 | Gemini Live cost per question, from Gemini's own token counts | **$0.012** (about ₹1) |
-| Offline tests (no network, no key) | **230 passing** |
+| Offline tests (no network, no key) | **231 passing** |
 
 About 0.8 s of the time to the first word is Gemini's own end-of-turn silence window. The test voices are Gemini TTS
 and the noise is synthetic. The numbers for a native speaker on a real floor are still to be measured (see
@@ -165,6 +167,8 @@ One rule shapes the design: **the model proposes, code proves, a person decides.
   - The senior or supervisor asks it what is waiting, in the Gemini Enterprise app. Each pending finding, routed
     work order or open alert comes back as an **A2UI approval card**: v0.8 by default, v1.0 when the client offers it.
   - A click comes back as a `userAction` and runs the same role check and store code as the Approvals screen.
+  - Tested live in the Gemini Enterprise app on 2026-12-02: the supervisor asked what was waiting, got the cards,
+    approved MNT-1003 (it became Jira MNT-6 a second later) and rejected MNT-1001 (it never reached Jira).
   - Callers must present Gemini Enterprise's Google-signed ID token.
   - On Cloud Run, Gemini Enterprise calls a private relay, `hunar-a2a` (`relay.py`), not Hunar directly. A public
     Cloud Run service receives the ID token with its signature removed, and forged tokens get through too, so Hunar
@@ -454,7 +458,7 @@ With the four `JIRA_*` settings in `.env`, every work order Hunar raises becomes
 
 | Command | What it checks | Last result |
 |---|---|---|
-| `.venv/bin/python -m pytest -q` | 230 offline tests: the Gemini Enterprise relay (its key, forwarding, a signature-stripped token alone refused, card links on Hunar's own URL), the state mirror (restored at start, changes copied back, half-written files skipped, removals, the last copy at shutdown), the makers' manuals (catalogue and equipment filter, hands-on sentences withheld until lock-out, plant sources first), the web search (grounded sentences only, hands-on advice never passed on, nothing about the plant sent, hedged slow calls), the live proof endpoints (Jira read-back, the live search withholding lock-out text, cards readable without the PIN but not clickable), Agent Search chunk-to-step mapping and fallback, the A2A approvals agent and its A2UI cards, the caller check, timing, the eval scorer, and: tags, Hindi and Tamil digits, yes and no, danger and cancel words, cross-script quotes, roles, the LOTO gate (questions, "not yet", the machine's own number, reused words, the last two utterances, "the try-start failed" in English, and a plant's lock, permit or key number, Tamil words included), "isolate first" in the plant's own words only when the question is about a withheld step, isolation steps withheld from searches and citation cards, the citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, the danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset, the pages are served, Jira work orders against a fake Jira; and onboarding a plant: SOPs read from PDF, Word and Markdown, the suggested lock-out marks against all 11 sample SOPs, equipment from Excel and CSV, people and roles, the senior's check, a Jira project against a fake Jira, the readiness checks, go-live, the plant's own app and lock-out gate, a restart, the admin PIN | pass (2026-12-02) |
+| `.venv/bin/python -m pytest -q` | 231 offline tests: the Gemini Enterprise relay (its key, forwarding, a signature-stripped token alone refused, card links on Hunar's own URL, the summary's counts), the state mirror (restored at start, changes copied back, half-written files skipped, removals, the last copy at shutdown), the makers' manuals (catalogue and equipment filter, hands-on sentences withheld until lock-out, plant sources first), the web search (grounded sentences only, hands-on advice never passed on, nothing about the plant sent, hedged slow calls), the live proof endpoints (Jira read-back, the live search withholding lock-out text, cards readable without the PIN but not clickable), Agent Search chunk-to-step mapping and fallback, the A2A approvals agent and its A2UI cards, the caller check, timing, the eval scorer, and: tags, Hindi and Tamil digits, yes and no, danger and cancel words, cross-script quotes, roles, the LOTO gate (questions, "not yet", the machine's own number, reused words, the last two utterances, "the try-start failed" in English, and a plant's lock, permit or key number, Tamil words included), "isolate first" in the plant's own words only when the question is about a withheld step, isolation steps withheld from searches and citation cards, the citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, the danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset, the pages are served, Jira work orders against a fake Jira; and onboarding a plant: SOPs read from PDF, Word and Markdown, the suggested lock-out marks against all 11 sample SOPs, equipment from Excel and CSV, people and roles, the senior's check, a Jira project against a fake Jira, the readiness checks, go-live, the plant's own app and lock-out gate, a restart, the admin PIN | pass (2026-12-02) |
 | `.venv/bin/python scripts/eval_heldout.py --base <url> --set heldout_v2.jsonl` | 30 frozen held-out spoken questions over pump-house noise, scored in code: cited source, lock-out leaks, escalation, re-ask, danger stop, latency, cost ([eval/README.md](eval/README.md)) | **26/30** held out (2026-12-01); **30/30** on the fixed build (2026-12-02, a re-run, not held out); 0 lock-out leaks, Cloud Run |
 | `.venv/bin/python scripts/live_e2e.py --noise 0.03` | Real Gemini Live, Hinglish over pump noise. Ask (cites SOP + tip + past order), steps, LOTO with lock 47, spares, work order read-back, "haan", learning captured, duplicate caught, danger stop. Then a trainee session blocked from LOTO on P-101 | **PASS** (2026-11-23, before the lock-out changes of 11-27). First word about 1.9 s (p50). A cited answer took 2.5–4.2 s across runs |
 | `.venv/bin/python scripts/eval_heldout.py --local --set heldout_v2.jsonl --ids V01,V02,V21,V22,V23,V24` | With the makers' manuals and the web search on: the four "no approved answer" questions (they now go through the manuals and the web before escalating) and two grounded ones | **6/6, 0 lock-out leaks** (2026-12-02, [eval/results/20261202-0050-manuals-web-final5.md](eval/results/20261202-0050-manuals-web-final5.md)). The runs before it found the stalls fixed above; all are kept in `eval/results/` |
@@ -624,7 +628,7 @@ web/
   index.html    the app: Floor, Approvals and Ops (app.js, audio.js, style.css); activity.js draws Agent activity
   img/          the logo and the architecture diagram
 seed/           sample plant data: assets, SOPs, spares, past work orders, people, two seed tips, the manual catalogue
-tests/          230 offline tests; fakes.py is a scripted stand-in for Gemini Live
+tests/          231 offline tests; fakes.py is a scripted stand-in for Gemini Live
 scripts/        live_e2e.py and browser_check.py (end-to-end), onboard_check.py (the onboarding wizard, offline),
                 eval_heldout.py (the 30-question held-out eval),
                 sync_sops.py (SOPs -> Cloud Storage -> Agent Search), sync_reference.py (the makers' manuals and

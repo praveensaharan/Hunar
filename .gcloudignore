@@ -20,3 +20,5 @@ scripts/
 *.pdf
 video/
 eval/
+# screenshots and other images left in the repo root (the app's own images are under web/)
+/*.png

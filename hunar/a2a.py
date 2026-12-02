@@ -233,8 +233,9 @@ class Approvals:
         k = sum(1 for x in s.know_how.values() if x.status == "pending")
         if not (a or w or k):
             return f"Nothing is waiting, {person['name']}. Hunar will have new findings here after the next shift."
-        bits = [f"{n} {label}{'' if n == 1 else 's'}" for n, label in ((a, "open alert"), (w, "work order to approve"),
-                                                                     (k, "finding to review")) if n]
+        bits = [f"{n} {one if n == 1 else many}" for n, one, many in (
+            (a, "open alert", "open alerts"), (w, "work order to approve", "work orders to approve"),
+            (k, "finding to review", "findings to review")) if n]
         return f"{person['name']}, waiting for you: " + ", ".join(bits) + "."
 
     # ---- buttons ----

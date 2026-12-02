@@ -86,3 +86,15 @@ def test_the_relay_forwards_the_call_with_the_key_and_drops_the_id_token(tmp_pat
         card = client.get("/.well-known/agent-card.json")
         assert card.status_code == 200 and card.json()["url"] == RELAY
         assert seen["url"] == "https://hunar.example.run.app/.well-known/agent-card.json"
+
+
+def test_the_summary_counts_read_right(tmp_path):
+    """Seen live in Gemini Enterprise: "2 work order to approves"."""
+    app = hunar(tmp_path)
+    store = app.state.store
+    for problem in ("Seal leak", "Bearing noise"):
+        w = store.draft_order(asset_tag="P-101", problem=problem, action="Inspect", parts=[], priority="high", readback="")
+        store.set_order_status(w.id, "pending_approval", allowed_from=("draft",))
+    with TestClient(app) as client:
+        text = client.post("/a2a", json=ASK, headers={"X-Hunar-Relay": KEY}).json()["result"]["parts"][0]["text"]
+    assert text == "Meena, waiting for you: 2 work orders to approve."
