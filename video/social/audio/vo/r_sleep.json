@@ -1,0 +1,37 @@
+{
+ "text": "…aur woh so rahe hain.",
+ "tts": "...और|वो|सो|रहे|हैं।",
+ "voice": "ravi",
+ "voice_name": "Raunak M – Viral & Relatable Reel Voice",
+ "model": "eleven_v3",
+ "dur": 1.482,
+ "aligned": true,
+ "tempo": 1.08,
+ "words": [
+  {
+   "w": "…aur",
+   "s": 0.044,
+   "e": 0.204
+  },
+  {
+   "w": "woh",
+   "s": 0.278,
+   "e": 0.426
+  },
+  {
+   "w": "so",
+   "s": 0.574,
+   "e": 0.796
+  },
+  {
+   "w": "rahe",
+   "s": 0.87,
+   "e": 1.093
+  },
+  {
+   "w": "hain.",
+   "s": 1.13,
+   "e": 1.482
+  }
+ ]
+}

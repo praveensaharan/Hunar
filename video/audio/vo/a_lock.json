@@ -1,0 +1,47 @@
+{
+ "text": "Lock 47 laga diya. Try-start nahi chala.",
+ "tts": "लॉक|फ़ोर्टी सेवन|लगा|दिया।|ट्राई स्टार्ट|नहीं|चला।",
+ "voice": "arjun",
+ "voice_name": "Suraj - Unfiltered Friendly Storyteller",
+ "model": "eleven_v3",
+ "dur": 2.971,
+ "aligned": true,
+ "tempo": 1.05,
+ "words": [
+  {
+   "w": "Lock",
+   "s": 0.0,
+   "e": 0.229
+  },
+  {
+   "w": "47",
+   "s": 0.267,
+   "e": 0.8
+  },
+  {
+   "w": "laga",
+   "s": 0.838,
+   "e": 0.99
+  },
+  {
+   "w": "diya.",
+   "s": 1.029,
+   "e": 1.524
+  },
+  {
+   "w": "Try-start",
+   "s": 1.562,
+   "e": 2.133
+  },
+  {
+   "w": "nahi",
+   "s": 2.235,
+   "e": 2.552
+  },
+  {
+   "w": "chala.",
+   "s": 2.59,
+   "e": 2.971
+  }
+ ]
+}

@@ -246,7 +246,7 @@ function finished(m) {
       const n = (r.steps || []).length;
       return { ...base, title: `Opened ${esc(r.sop)}`, lines: [`${plural(n, "step")} shown`, r.withheld ? `${GATE} ${esc(r.withheld.split(".")[0])}` : null] };
     }
-    case "confirm_isolation": return { ...base, cls: "gate ok", title: `${esc(r.asset)} locked out · lock ${esc(r.lock)}`, lines: [`${GATE} lock number and a failed try-start heard in the technician's own words`] };
+    case "confirm_isolation": return { ...base, cls: "gate ok", title: `${esc(r.asset)} isolated · ${esc(r.proof || "lock")} ${esc(r.lock)}`, lines: [`${GATE} ${esc(r.proof || "lock")} number heard in the technician's own words`] };
     case "draft_work_order": return { ...base, title: `Drafted a work order for ${esc(tag)}`, lines: [esc(r.readback || ""), "Read back aloud · waiting for a spoken yes", r.after_yes ? `Goes to ${esc(supervisor())} after the yes` : null] };
     case "confirm_work_order": {
       if (r.status === "pending_approval") return { ...base, title: `${esc(r.key)} sent to ${esc(supervisor())} for approval`, lines: [`${GATE} spoken yes heard after the read-back`, esc(r.note || "")] };

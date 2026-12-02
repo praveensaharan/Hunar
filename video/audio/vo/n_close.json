@@ -1,0 +1,62 @@
+{
+ "text": "Hunar. The voice of your best technician, on every shift.",
+ "tts": "Hoonar.|The|voice|of|your|best|technician,|on|every|shift.",
+ "voice": "narrator",
+ "voice_name": "Ramesh - Calm and Captivating",
+ "model": "eleven_v3",
+ "dur": 5.286,
+ "aligned": true,
+ "tempo": 1.12,
+ "words": [
+  {
+   "w": "Hunar.",
+   "s": 0.0,
+   "e": 0.714
+  },
+  {
+   "w": "The",
+   "s": 0.911,
+   "e": 1.5
+  },
+  {
+   "w": "voice",
+   "s": 1.571,
+   "e": 1.929
+  },
+  {
+   "w": "of",
+   "s": 2.0,
+   "e": 2.143
+  },
+  {
+   "w": "your",
+   "s": 2.171,
+   "e": 2.286
+  },
+  {
+   "w": "best",
+   "s": 2.371,
+   "e": 2.714
+  },
+  {
+   "w": "technician,",
+   "s": 2.772,
+   "e": 4.0
+  },
+  {
+   "w": "on",
+   "s": 4.047,
+   "e": 4.143
+  },
+  {
+   "w": "every",
+   "s": 4.226,
+   "e": 4.643
+  },
+  {
+   "w": "shift.",
+   "s": 4.726,
+   "e": 5.286
+  }
+ ]
+}

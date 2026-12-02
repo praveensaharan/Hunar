@@ -1,0 +1,82 @@
+{
+ "text": "Ruko! Machine band karo aur peeche hato. Ramesh-ji aur Meena ko bata diya hai.",
+ "tts": "रुको!|मशीन|बंद|करो|और|पीछे|हटो।|रमेश जी|और|मीना|को|बता|दिया|है।",
+ "voice": "hunar",
+ "voice_name": "Sia - Friendly, Helpful and Reassuring",
+ "model": "eleven_v3",
+ "dur": 4.846,
+ "aligned": true,
+ "tempo": 1.05,
+ "words": [
+  {
+   "w": "Ruko!",
+   "s": 0.038,
+   "e": 0.35
+  },
+  {
+   "w": "Machine",
+   "s": 0.605,
+   "e": 1.265
+  },
+  {
+   "w": "band",
+   "s": 1.303,
+   "e": 1.493
+  },
+  {
+   "w": "karo",
+   "s": 1.544,
+   "e": 1.722
+  },
+  {
+   "w": "aur",
+   "s": 1.798,
+   "e": 1.95
+  },
+  {
+   "w": "peeche",
+   "s": 1.989,
+   "e": 2.255
+  },
+  {
+   "w": "hato.",
+   "s": 2.306,
+   "e": 2.56
+  },
+  {
+   "w": "Ramesh-ji",
+   "s": 2.979,
+   "e": 3.703
+  },
+  {
+   "w": "aur",
+   "s": 3.729,
+   "e": 3.779
+  },
+  {
+   "w": "Meena",
+   "s": 3.817,
+   "e": 4.046
+  },
+  {
+   "w": "ko",
+   "s": 4.065,
+   "e": 4.16
+  },
+  {
+   "w": "bata",
+   "s": 4.21,
+   "e": 4.389
+  },
+  {
+   "w": "diya",
+   "s": 4.465,
+   "e": 4.655
+  },
+  {
+   "w": "hai.",
+   "s": 4.674,
+   "e": 4.846
+  }
+ ]
+}

@@ -114,7 +114,7 @@ function errorBox(e) {
 
 // ---------------------------------------------------------------- state and routing
 
-let config = { languages: [], industries: [], roles: [], jira: { enabled: false }, limits: {} };
+let config = { languages: [], industries: [], isolation_methods: [], roles: [], jira: { enabled: false }, limits: {} };
 let plant = null;      // the plant open in the wizard, as the server last sent it
 let step = "plant";
 let dirty = false;     // unsaved edits in the people or equipment rows
@@ -251,6 +251,8 @@ function viewPlant() {
   const p = plant.profile, locked = ["created", "existing"].includes(plant.jira.mode);
   const langs = config.languages.map((l) => `<label class="ob-chip"><input type="checkbox" name="languages" value="${esc(l)}" ${p.languages.includes(l) ? "checked" : ""}>${esc(l)}</label>`).join("");
   const inds = ['<option value="">Choose…</option>', ...config.industries.map((x) => `<option ${x === p.industry ? "selected" : ""}>${esc(x)}</option>`)].join("");
+  const iso = p.isolation || { method: "lock", try_start: true };
+  const methods = config.isolation_methods.map((m) => `<label class="ob-chip"><input type="radio" name="iso_method" value="${esc(m.id)}" ${m.id === iso.method ? "checked" : ""}>${esc(m.label)}</label>`).join("");
   return `${head(1, "The plant", "How your people name the plant, where it is, and the languages on the floor. The work-order key numbers every order Hunar raises here.")}
     ${errorBox(lastError)}
     <form class="ob-section" id="f-plant" novalidate>
@@ -260,18 +262,31 @@ function viewPlant() {
         <div class="ob-field"><label for="p-industry">Industry</label><select id="p-industry" name="industry">${inds}</select></div>
       </div>
       <fieldset class="ob-field"><legend>Languages on the floor</legend><div class="ob-chips">${langs}</div><small>Hunar answers each technician in the language they speak. These are the ones it is tested in today.</small></fieldset>
+      <fieldset class="ob-field"><legend>How a technician shows a machine is isolated</legend><div class="ob-chips">${methods}</div>
+        <div class="ob-chips ob-iso-check"><label class="ob-chip"><input type="checkbox" name="try_start" ${iso.try_start ? "checked" : ""}>They also try-start it to prove zero energy</label></div>
+        <small id="p-iso-say">${isoSay(iso)}</small></fieldset>
       <div class="ob-field"><label for="p-key">Work-order key</label><input id="p-key" class="mono" name="key" maxlength="10" value="${esc(p.key)}" ${locked ? "readonly" : ""} autocomplete="off" spellcheck="false">
         <small>${locked ? `The Jira project <code>${esc(plant.jira.key)}</code> uses this key, so it can’t change now.` : `Orders are numbered <code id="p-key-eg">${esc(p.key)}-1001</code> and up. It also becomes the key of the plant’s Jira project: 2 to 10 capital letters or digits.`}</small></div>
       <div class="ob-actions"><span class="grow"></span><button class="btn dark-btn" type="submit">Save and continue${ico("arrow")}</button></div>
     </form>`;
 }
+// What the plant's choice means on the floor: how isolation works there, and what Hunar waits to hear before a lock-out step.
+function isoSay(iso) {
+  const m = config.isolation_methods.find((x) => x.id === iso.method) || config.isolation_methods[0];
+  if (!m) return "";
+  const said = `“${m.example}${iso.try_start ? ", and the try-start failed" : ""}.”`;
+  return `${esc(m.help)} How to isolate each machine comes from your SOPs’ isolation steps. Hunar holds back every lock-out step until the technician says it themselves, for example ${esc(said)}`;
+}
 function bindPlant(panel) {
+  const f0 = $("#f-plant", panel);
+  const isoNow = () => ({ method: f0.iso_method.value || "lock", try_start: f0.try_start.checked });
+  f0.addEventListener("change", (e) => { if (["iso_method", "try_start"].includes(e.target.name)) $("#p-iso-say", panel).innerHTML = isoSay(isoNow()); });
   const key = $("#p-key", panel);
   key.addEventListener("input", () => { key.value = key.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); const eg = $("#p-key-eg", panel); if (eg) eg.textContent = `${key.value || "KEY"}-1001`; });
   $("#f-plant", panel).addEventListener("submit", (e) => {
     e.preventDefault();
     const f = e.target;
-    const body = { plant: f.plant.value, site: f.site.value, industry: f.industry.value, key: f.key.value, languages: $$('input[name="languages"]:checked', f).map((x) => x.value) };
+    const body = { plant: f.plant.value, site: f.site.value, industry: f.industry.value, key: f.key.value, languages: $$('input[name="languages"]:checked', f).map((x) => x.value), isolation: isoNow() };
     save(() => api(`/api/onboard/${plant.id}/profile`, { method: "PUT", json: body }), "Plant details saved", "people");
   });
 }

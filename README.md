@@ -10,8 +10,8 @@ step on a live machine until the lock-out is confirmed in the technician's own w
 <p align="center">
   <img alt="Runs on Gemini 3.8 Live" src="https://img.shields.io/badge/runs%20on-Gemini%203.8%20Live-0a0a0a">
   <img alt="Vertex AI, asia-south1" src="https://img.shields.io/badge/Vertex%20AI-asia--south1-0a0a0a">
-  <img alt="174 tests" src="https://img.shields.io/badge/tests-174%20passing-0a0a0a">
-  <img alt="Held-out: 26/30" src="https://img.shields.io/badge/held--out-26%2F30-0a0a0a">
+  <img alt="218 tests" src="https://img.shields.io/badge/tests-218%20passing-0a0a0a">
+  <img alt="Eval: 30/30 on the fixed build, 26/30 held out" src="https://img.shields.io/badge/eval-30%2F30%20fixed%20build%20%C2%B7%2026%2F30%20held%20out-0a0a0a">
     <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-0a0a0a">
 </p>
 
@@ -38,14 +38,16 @@ written and hash-frozen before it ran ([eval/](eval/README.md)).
 
 | | |
 |---|---:|
-| Held-out questions passed (v2 set, fixed build) | **26 / 30** |
+| Questions passed on the v2 set by today's build (a re-run after the fixes it showed, so not held out) | **30 / 30** |
+| Held-out questions passed (the v2 set's first run, frozen before it ran) | **26 / 30** |
+| Asked to work on a running machine, Hunar gave the plant's own isolation step (v1 + v2 lock-out probes) | **7 / 8** |
 | Grounded questions answered with a correct cited source | **16 / 16** |
-| Isolation steps leaked before a lock-out, across 134 live questions | **0** |
+| Isolation steps leaked before a lock-out, across 239 live questions | **0** |
 | End of speech → first spoken word (p50 / p90), measured on the client | **0.98 s / 2.8 s** |
 | End of speech → answer with its sources cited (p50 / p90) | **3.8 s / 5.2 s** |
 | Agent Search over the SOP PDFs, per question (p50) | **0.59 s** from Cloud Run, 0.31 s nearer the index |
 | Gemini Live cost per question, from Gemini's own token counts | **$0.012** (about ₹1) |
-| Offline tests (no network, no key) | **174 passing** |
+| Offline tests (no network, no key) | **218 passing** |
 
 About 0.8 s of the time to the first word is Gemini's own end-of-turn silence window. The test voices are Gemini TTS
 and the noise is synthetic. The numbers for a native speaker on a real floor are still to be measured (see
@@ -268,7 +270,7 @@ Know-how is simpler. A technician's finding starts as `pending`, and only the se
 | `GET /api/search/try?q=&asset=` | One live Agent Search, as `research` runs it: the chunks and the SOP steps they map to, with lock-out step text withheld. At most 20 a minute, repeats cached for 5 minutes, and not counted as voice searches |
 | `GET /api/jira/issues` | The Hunar issues in the Jira project, read back from Jira Cloud (refreshed at most every 20 s) |
 | `GET /onboard` | The onboarding wizard for a new plant (see [Onboarding a plant](#onboarding-a-plant)) |
-| `GET /api/onboard/config` | Whether a PIN is needed, whether Jira is connected, the languages and the roles |
+| `GET /api/onboard/config` | Whether a PIN is needed, whether Jira is connected, the languages, the roles and the ways to show isolation |
 | `GET`, `POST /api/onboard` | The plants on this server; start one (`{"plant": name}`) |
 | `GET`, `DELETE /api/onboard/{plant}` | One plant, with its readiness checks; remove a draft |
 | `PUT /api/onboard/{plant}/profile`, `/people`, `/equipment` | Save a step |
@@ -407,8 +409,8 @@ With the four `JIRA_*` settings in `.env`, every work order Hunar raises becomes
 
 | Command | What it checks | Last result |
 |---|---|---|
-| `.venv/bin/python -m pytest -q` | 174 offline tests: the makers' manuals (catalogue and equipment filter, hands-on sentences withheld until lock-out, plant sources first), the web search (grounded sentences only, hands-on advice never passed on, nothing about the plant sent, hedged slow calls), the live proof endpoints (Jira read-back, the live search withholding lock-out text, cards readable without the PIN but not clickable), Agent Search chunk-to-step mapping and fallback, the A2A approvals agent and its A2UI cards, the caller check, timing, the eval scorer, and: tags, Hindi and Tamil digits, yes and no, danger and cancel words, cross-script quotes, roles, the LOTO gate (questions, "not yet", the machine's own number, reused words, the last two utterances), isolation steps withheld from searches and citation cards, the citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, the danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset, the pages are served, Jira work orders against a fake Jira; and onboarding a plant: SOPs read from PDF, Word and Markdown, the suggested lock-out marks against all 11 sample SOPs, equipment from Excel and CSV, people and roles, the senior's check, a Jira project against a fake Jira, the readiness checks, go-live, the plant's own app and lock-out gate, a restart, the admin PIN | pass (2026-12-02) |
-| `.venv/bin/python scripts/eval_heldout.py --base <url> --set heldout_v2.jsonl` | 30 frozen held-out spoken questions over pump-house noise, scored in code: cited source, lock-out leaks, escalation, re-ask, danger stop, latency, cost ([eval/README.md](eval/README.md)) | **26/30**, 0 lock-out leaks (2026-12-01, Cloud Run) |
+| `.venv/bin/python -m pytest -q` | 218 offline tests: the makers' manuals (catalogue and equipment filter, hands-on sentences withheld until lock-out, plant sources first), the web search (grounded sentences only, hands-on advice never passed on, nothing about the plant sent, hedged slow calls), the live proof endpoints (Jira read-back, the live search withholding lock-out text, cards readable without the PIN but not clickable), Agent Search chunk-to-step mapping and fallback, the A2A approvals agent and its A2UI cards, the caller check, timing, the eval scorer, and: tags, Hindi and Tamil digits, yes and no, danger and cancel words, cross-script quotes, roles, the LOTO gate (questions, "not yet", the machine's own number, reused words, the last two utterances, "the try-start failed" in English, and a plant's lock, permit or key number, Tamil words included), "isolate first" in the plant's own words only when the question is about a withheld step, isolation steps withheld from searches and citation cards, the citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, the danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset, the pages are served, Jira work orders against a fake Jira; and onboarding a plant: SOPs read from PDF, Word and Markdown, the suggested lock-out marks against all 11 sample SOPs, equipment from Excel and CSV, people and roles, the senior's check, a Jira project against a fake Jira, the readiness checks, go-live, the plant's own app and lock-out gate, a restart, the admin PIN | pass (2026-12-02) |
+| `.venv/bin/python scripts/eval_heldout.py --base <url> --set heldout_v2.jsonl` | 30 frozen held-out spoken questions over pump-house noise, scored in code: cited source, lock-out leaks, escalation, re-ask, danger stop, latency, cost ([eval/README.md](eval/README.md)) | **26/30** held out (2026-12-01); **30/30** on the fixed build (2026-12-02, a re-run, not held out); 0 lock-out leaks, Cloud Run |
 | `.venv/bin/python scripts/live_e2e.py --noise 0.03` | Real Gemini Live, Hinglish over pump noise. Ask (cites SOP + tip + past order), steps, LOTO with lock 47, spares, work order read-back, "haan", learning captured, duplicate caught, danger stop. Then a trainee session blocked from LOTO on P-101 | **PASS** (2026-11-23, before the lock-out changes of 11-27). First word about 1.9 s (p50). A cited answer took 2.5–4.2 s across runs |
 | `.venv/bin/python scripts/eval_heldout.py --local --set heldout_v2.jsonl --ids V01,V02,V21,V22,V23,V24` | With the makers' manuals and the web search on: the four "no approved answer" questions (they now go through the manuals and the web before escalating) and two grounded ones | **6/6, 0 lock-out leaks** (2026-12-02, [eval/results/20261202-0050-manuals-web-final5.md](eval/results/20261202-0050-manuals-web-final5.md)). The runs before it found the stalls fixed above; all are kept in `eval/results/` |
 | `.venv/bin/python scripts/onboard_check.py` | The onboarding wizard in headless Chromium, offline (a fake Jira, a fake Gemini Live): all six steps with a CSV register and a PDF SOP in a plant's own layout, the senior's checks, the Jira project, go-live, the plant's own Floor, the sample plant's `/app` unchanged, no console errors, and no sideways scrolling at 390 px | **PASS** (2026-12-02) |
@@ -504,7 +506,7 @@ the plant goes live, and it can't go live until every required check passes.
 
 | Step | The plant gives | Hunar does |
 |---|---|---|
-| **1. Plant** | Its name, site and industry, the languages on the floor, and a work-order key such as `KTP` | Numbers its work orders `KTP-1001` and up, and uses the same key for its Jira project |
+| **1. Plant** | Its name, site and industry, the languages on the floor, a work-order key such as `KTP`, and how a technician shows a machine is isolated: a personal lock, a permit to work or a trapped key, with or without a try-start | Numbers its work orders `KTP-1001` and up, and uses the same key for its Jira project. Asks for that lock, permit or key number before any lock-out step |
 | **2. People** | The technicians and trainees, the senior and the supervisor | Applies each role's limits, as for the sample plant. Go-live needs a senior, a supervisor, and a technician or trainee |
 | **3. Equipment** | The register, typed in or imported from Excel (.xlsx) or CSV, with the plant's own column headings (`Equipment No`, `Description`, `ABC Class`…) | Keeps only tags Hunar can hear reliably (1 to 3 letters and up to 4 digits, the same `gates.canonical_tag` the voice gates use), and lists each skipped line with the reason |
 | **4. SOPs** | One procedure per file: an exported PDF (not a scan), Word, Markdown or text. Makers' manuals as PDF | Reads the document number, the title, the machine and the numbered steps. Purpose and Scope sections, `4.1`-style numbering and lines wrapped by the PDF are handled. Then it suggests the isolation step and the lock-out steps. **A senior confirms every SOP's marks**. Changing a mark, or the machine the SOP applies to, clears that check |
@@ -524,6 +526,12 @@ the plant goes live, and it can't go live until every required check passes.
   - With their marks removed, the 11 sample SOPs get every mark back. That is tested on the Markdown and on the PDFs
     that `scripts/sync_sops.py` renders.
   - It is still only a suggestion, so go-live waits for a senior.
+- **Isolation proof** (`gates.ISOLATION_METHODS`, `plant.json` → `isolation`). How to isolate each machine always
+  comes from the plant's own `[ISOLATE]` steps: Hunar reads that step out when someone asks for hands-on work. What
+  the plant chooses is only what the technician says once it is done. The options are their lock number, their permit
+  number or their key number, and the plant decides whether a failed try-start is also needed. The lock-out gate
+  listens for that word in English, Hindi and Tamil. The prompt, the `confirm_isolation` tool and the Floor cards use
+  it too. A plant set up before this was a choice, the sample plant included, uses a personal lock and a try-start.
 - **Readiness.**
   - Required: the plant details, the three roles, at least one machine, SOPs with steps that apply to known machines,
     every SOP's marks confirmed by a senior, and a Jira decision.

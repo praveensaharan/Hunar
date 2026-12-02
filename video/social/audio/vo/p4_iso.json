@@ -1,0 +1,62 @@
+{
+ "text": "Pehle MCC panel 4 pe isolate karo, phir aap coupling…",
+ "tts": "पहले|एम सी सी|पैनल|फ़ोर|पे|आइसोलेट|करो,|फिर|आप|कपलिंग...",
+ "voice": "hunar",
+ "voice_name": "Sia - Friendly, Helpful and Reassuring",
+ "model": "eleven_v3",
+ "dur": 3.396,
+ "aligned": true,
+ "tempo": 1.06,
+ "words": [
+  {
+   "w": "Pehle",
+   "s": 0.0,
+   "e": 0.302
+  },
+  {
+   "w": "MCC",
+   "s": 0.377,
+   "e": 0.83
+  },
+  {
+   "w": "panel",
+   "s": 0.868,
+   "e": 1.132
+  },
+  {
+   "w": "4",
+   "s": 1.17,
+   "e": 1.358
+  },
+  {
+   "w": "pe",
+   "s": 1.396,
+   "e": 1.509
+  },
+  {
+   "w": "isolate",
+   "s": 1.585,
+   "e": 2.038
+  },
+  {
+   "w": "karo,",
+   "s": 2.113,
+   "e": 2.491
+  },
+  {
+   "w": "phir",
+   "s": 2.566,
+   "e": 2.717
+  },
+  {
+   "w": "aap",
+   "s": 2.767,
+   "e": 2.868
+  },
+  {
+   "w": "coupling…",
+   "s": 2.943,
+   "e": 3.396
+  }
+ ]
+}

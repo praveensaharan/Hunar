@@ -1,0 +1,759 @@
+{
+ "_about": "The 9:16 social cut (SCRIPT_SOCIAL.md). Same pipeline as the promo: video/social/build.sh runs the shared tools with FILM_DIR set to this folder. Scenes have a fixed `len` so the cuts land on the 120 bpm grid (one bar = 2 s); a scene whose voices run longer rounds up to the next half beat. `cut` stops a line mid-sentence, for the talk-over gag.",
+ "fps": 60,
+ "size": [
+  1080,
+  1920
+ ],
+ "grid": 0.5,
+ "voices": {
+  "hunar": {
+   "label": "Hunar",
+   "want": "Indian female, warm, clear, Hindi, young adult",
+   "lang": "hi",
+   "stability": 0.55,
+   "style": 0.2,
+   "tempo": 1.06
+  },
+  "arjun": {
+   "label": "Arjun",
+   "want": "Indian male, 30s, Hindi, conversational",
+   "lang": "hi",
+   "stability": 0.45,
+   "style": 0.3,
+   "tempo": 1.05
+  },
+  "ramesh": {
+   "label": "Ramesh-ji",
+   "want": "Indian male, old, 55 to 65, Hindi, deep, gravelly, warm",
+   "lang": "hi",
+   "stability": 0.5,
+   "style": 0.3,
+   "tempo": 1.05
+  },
+  "ravi": {
+   "label": "Ravi",
+   "want": "Indian male, young, early 20s, Hindi, energetic, reel voice",
+   "lang": "hi",
+   "stability": 0.3,
+   "style": 0.6,
+   "tempo": 1.08
+  }
+ },
+ "cues": {
+  "r_hook": {
+   "voice": "ravi",
+   "who": "Ravi · trainee",
+   "text": "Pehle kya check karun?!",
+   "tts": "पहले|क्या|चेक|करूँ?!",
+   "en": "What do I check first?!",
+   "v3": "[exasperated] "
+  },
+  "r_manual": {
+   "voice": "ravi",
+   "who": "Ravi",
+   "text": "Manual? English mein. Office mein.",
+   "tts": "मैनुअल?|इंग्लिश|में।|ऑफ़िस|में।",
+   "en": "The manual? In English. In the office.",
+   "v3": "[sarcastic] "
+  },
+  "r_type": {
+   "voice": "ravi",
+   "who": "Ravi",
+   "text": "Type karun? Gloves mein?",
+   "tts": "टाइप|करूँ?|ग्लव्स|में?",
+   "en": "Type it? In gloves?",
+   "v3": "[incredulous] "
+  },
+  "r_asli": {
+   "voice": "ravi",
+   "who": "Ravi",
+   "text": "Asli manual toh Ramesh-ji hain…",
+   "tts": "असली|मैनुअल|तो|रमेश जी|हैं...",
+   "en": "The real manual is Ramesh-ji…"
+  },
+  "r_sleep": {
+   "voice": "ravi",
+   "who": "Ravi",
+   "text": "…aur woh so rahe hain.",
+   "tts": "...और|वो|सो|रहे|हैं।",
+   "en": "…and he's asleep.",
+   "v3": "[deadpan] "
+  },
+  "h_ack": {
+   "voice": "hunar",
+   "who": "Hunar",
+   "text": "Haan, dekhti hoon.",
+   "tts": "हाँ,|देखती|हूँ।",
+   "en": "Yes, let me look.",
+   "v3": "[warm] "
+  },
+  "p1_ask": {
+   "voice": "ravi",
+   "who": "Ravi",
+   "text": "P-101 hil raha hai!",
+   "tts": "पी वन ओ वन|हिल|रहा|है!",
+   "en": "P-101 is shaking!"
+  },
+  "p1_ans": {
+   "voice": "hunar",
+   "who": "Hunar",
+   "text": "Coupling dekho, bearing nahi.",
+   "tts": "कपलिंग|देखो,|बेयरिंग|नहीं।",
+   "en": "Check the coupling, not the bearing."
+  },
+  "p2_tip": {
+   "voice": "ramesh",
+   "who": "Ramesh-ji · his own recording",
+   "text": "Pehle coupling dekho, beta.",
+   "tts": "पहले|कपलिंग|देखो,|बेटा।",
+   "en": "Check the coupling first, son.",
+   "v3": "[warmly] "
+  },
+  "p3_lock": {
+   "voice": "ravi",
+   "who": "Ravi",
+   "text": "Lock 47 laga diya!",
+   "tts": "लॉक|फ़ोर्टी सेवन|लगा|दिया!",
+   "en": "Lock 47 is on!",
+   "v3": "[proudly] "
+  },
+  "p3_no": {
+   "voice": "hunar",
+   "who": "Hunar",
+   "text": "Trainee ho, Ravi. Arjun ko bulao.",
+   "tts": "ट्रेनी|हो,|रवि।|अर्जुन|को|बुलाओ।",
+   "en": "You're a trainee, Ravi. Call Arjun.",
+   "v3": "[gently amused] "
+  },
+  "p4_iso": {
+   "voice": "hunar",
+   "who": "Hunar",
+   "text": "Pehle MCC panel 4 pe isolate karo, phir aap coupling…",
+   "tts": "पहले|एम सी सी|पैनल|फ़ोर|पे|आइसोलेट|करो,|फिर|आप|कपलिंग...",
+   "en": "First isolate it at MCC panel 4, then you…",
+   "cut": {
+    "word": 8,
+    "after": 0.16
+   }
+  },
+  "p4_ruko": {
+   "voice": "arjun",
+   "who": "Arjun · technician",
+   "text": "Ruko!",
+   "tts": "रुको!",
+   "en": "Wait!",
+   "v3": "[shouting] "
+  },
+  "p5_haan": {
+   "voice": "arjun",
+   "who": "Arjun",
+   "text": "Haan, bana do.",
+   "tts": "हाँ,|बना|दो।",
+   "en": "Yes, raise it."
+  },
+  "p5_done": {
+   "voice": "hunar",
+   "who": "Hunar",
+   "text": "Ban gaya!",
+   "tts": "बन|गया!",
+   "en": "Done.",
+   "v3": "[confident, cheerful] "
+  },
+  "p6_dhuan": {
+   "voice": "ravi",
+   "who": "Ravi",
+   "text": "Arre, dhuan aa raha hai!",
+   "tts": "अरे,|धुआँ|आ|रहा|है!",
+   "en": "Hey, there's smoke!",
+   "v3": "[panicked, shouting] "
+  },
+  "p6_stop": {
+   "voice": "hunar",
+   "who": "Hunar",
+   "text": "Ruko! Machine band karo!",
+   "tts": "रुको!|मशीन|बंद|करो!",
+   "en": "Stop! Switch the machine off!",
+   "v3": "[firmly] "
+  },
+  "r_live": {
+   "voice": "ravi",
+   "who": "Ravi",
+   "text": "Aur haan, sab live hai. Mock-up nahi.",
+   "tts": "और|हाँ,|सब|लाइव|है।|मॉक-अप|नहीं।",
+   "en": "And yes, it's all live. Not a mock-up.",
+   "v3": "[smug] "
+  },
+  "r_tip": {
+   "voice": "ramesh",
+   "who": "Ramesh-ji · senior, 22 years · his own recording",
+   "text": "Restart ke baad achanak vibration badhe, toh pehle coupling dekho, beta.",
+   "tts": "रीस्टार्ट|के|बाद|अचानक|वाइब्रेशन|बढ़े,|तो|पहले|कपलिंग|देखो,|बेटा।",
+   "en": "If the vibration jumps right after a restart, check the coupling first, son."
+  },
+  "r_thanks": {
+   "voice": "ravi",
+   "who": "Ravi",
+   "text": "Thank you, Ramesh-ji.",
+   "tts": "थैंक|यू,|रमेश जी।",
+   "en": "Thank you, Ramesh-ji.",
+   "v3": "[softly] "
+  }
+ },
+ "scenes": [
+  {
+   "id": "hook",
+   "len": 3.0,
+   "items": [
+    {
+     "pause": 0.3
+    },
+    {
+     "cue": "r_hook"
+    }
+   ]
+  },
+  {
+   "id": "prob",
+   "len": 9.0,
+   "items": [
+    {
+     "pause": 0.1
+    },
+    {
+     "cue": "r_manual"
+    },
+    {
+     "pause": 0.15
+    },
+    {
+     "cue": "r_type"
+    },
+    {
+     "pause": 0.2
+    },
+    {
+     "cue": "r_asli"
+    },
+    {
+     "pause": 0.05
+    },
+    {
+     "cue": "r_sleep"
+    },
+    {
+     "pause": 0.1
+    },
+    {
+     "beat": "freeze",
+     "dur": 0.6
+    }
+   ]
+  },
+  {
+   "id": "stop",
+   "len": 4.0,
+   "items": [
+    {
+     "beat": "stat",
+     "dur": 4.0
+    }
+   ]
+  },
+  {
+   "id": "drop",
+   "len": 4.0,
+   "items": [
+    {
+     "pause": 0.837
+    },
+    {
+     "cue": "h_ack"
+    },
+    {
+     "beat": "slam",
+     "dur": 0.1
+    }
+   ]
+  },
+  {
+   "id": "p1",
+   "len": 4.0,
+   "items": [
+    {
+     "beat": "t1",
+     "dur": 0.45
+    },
+    {
+     "cue": "p1_ask"
+    },
+    {
+     "pause": 0.15
+    },
+    {
+     "cue": "p1_ans"
+    }
+   ]
+  },
+  {
+   "id": "p2",
+   "len": 4.0,
+   "items": [
+    {
+     "beat": "t2",
+     "dur": 0.55
+    },
+    {
+     "cue": "p2_tip"
+    }
+   ]
+  },
+  {
+   "id": "p3",
+   "len": 4.0,
+   "items": [
+    {
+     "beat": "t3",
+     "dur": 0.35
+    },
+    {
+     "cue": "p3_lock"
+    },
+    {
+     "pause": 0.05
+    },
+    {
+     "cue": "p3_no"
+    }
+   ]
+  },
+  {
+   "id": "p4",
+   "len": 4.0,
+   "items": [
+    {
+     "beat": "t4",
+     "dur": 0.4
+    },
+    {
+     "cue": "p4_iso"
+    },
+    {
+     "cue": "p4_ruko"
+    }
+   ]
+  },
+  {
+   "id": "p5",
+   "len": 4.0,
+   "items": [
+    {
+     "beat": "t5",
+     "dur": 0.45
+    },
+    {
+     "cue": "p5_haan"
+    },
+    {
+     "pause": 0.35
+    },
+    {
+     "cue": "p5_done"
+    }
+   ]
+  },
+  {
+   "id": "p6",
+   "len": 4.0,
+   "items": [
+    {
+     "beat": "t6",
+     "dur": 0.45
+    },
+    {
+     "cue": "p6_dhuan"
+    },
+    {
+     "pause": 0.1
+    },
+    {
+     "cue": "p6_stop"
+    }
+   ]
+  },
+  {
+   "id": "proof",
+   "len": 8.0,
+   "items": [
+    {
+     "pause": 0.4
+    },
+    {
+     "cue": "r_live"
+    }
+   ]
+  },
+  {
+   "id": "heart",
+   "len": 9.3333,
+   "items": [
+    {
+     "pause": 0.5
+    },
+    {
+     "cue": "r_tip"
+    },
+    {
+     "pause": 1.0
+    },
+    {
+     "cue": "r_thanks"
+    }
+   ]
+  },
+  {
+   "id": "loop",
+   "len": 4.0,
+   "items": [
+    {
+     "beat": "end",
+     "dur": 4.0
+    }
+   ]
+  }
+ ],
+ "sfx": {
+  "door": {
+   "at": "r_manual.w3-0.05",
+   "gain": -9,
+   "prompt": "office door slamming shut, punchy, cartoonish, short",
+   "dur": 0.8
+  },
+  "boing": {
+   "at": "r_type.w2-0.05",
+   "gain": -11,
+   "prompt": "cartoon boing spring sound effect, comedic, short",
+   "dur": 0.7
+  },
+  "snore": {
+   "at": "r_sleep.w3",
+   "gain": -10,
+   "prompt": "single cartoon snore, comedic, short",
+   "dur": 1.2
+  },
+  "scratch1": {
+   "at": "freeze.start",
+   "gain": -6,
+   "prompt": "vinyl record scratch, short, comedic stop",
+   "dur": 0.7
+  },
+  "drone": {
+   "at": "stop.start",
+   "gain": -8,
+   "prompt": "low dark cinematic drone, ominous, steady, no melody, no drums",
+   "dur": 4.5
+  },
+  "thud1": {
+   "at": "stat.start+0.25",
+   "gain": -6,
+   "prompt": "soft deep sub thud, single hit, dark, long tail",
+   "dur": 2.0
+  },
+  "thud2": {
+   "at": "stat.start+1.9",
+   "gain": -8,
+   "prompt": "soft deep sub thud, single hit, dark, long tail",
+   "dur": 2.0
+  },
+  "haan": {
+   "at": "slam.start-0.02",
+   "gain": -2
+  },
+  "drophit": {
+   "at": "slam.start",
+   "gain": -4,
+   "prompt": "huge punchy bass drop impact with brass stab, hype, modern trailer",
+   "dur": 2.0
+  },
+  "slam1": {
+   "at": "t1.start",
+   "gain": -9,
+   "prompt": "punchy whoosh into a slam impact for kinetic text, short, modern",
+   "dur": 0.6
+  },
+  "slam2": {
+   "at": "t2.start",
+   "gain": -9,
+   "prompt": "punchy whoosh into a slam impact for kinetic text, short, modern",
+   "dur": 0.6
+  },
+  "slam3": {
+   "at": "t3.start",
+   "gain": -9,
+   "prompt": "punchy whoosh into a slam impact for kinetic text, short, modern",
+   "dur": 0.6
+  },
+  "slam4": {
+   "at": "t4.start",
+   "gain": -9,
+   "prompt": "punchy whoosh into a slam impact for kinetic text, short, modern",
+   "dur": 0.6
+  },
+  "slam5": {
+   "at": "t5.start",
+   "gain": -9,
+   "prompt": "punchy whoosh into a slam impact for kinetic text, short, modern",
+   "dur": 0.6
+  },
+  "slam6": {
+   "at": "t6.start",
+   "gain": -9,
+   "prompt": "punchy whoosh into a slam impact for kinetic text, short, modern",
+   "dur": 0.6
+  },
+  "chime": {
+   "at": "p2_tip.start-0.1",
+   "gain": -13,
+   "prompt": "soft warm two-note chime, gentle, clean",
+   "dur": 1.0
+  },
+  "padlock": {
+   "at": "p3_lock.w1",
+   "gain": -5,
+   "prompt": "heavy steel padlock slamming shut, metallic clack, punchy, close up",
+   "dur": 0.8
+  },
+  "buzzer": {
+   "at": "p3_no.start",
+   "gain": -12,
+   "prompt": "game show wrong answer buzzer, short, comedic",
+   "dur": 0.8
+  },
+  "scratch2": {
+   "at": "p4_ruko.start-0.03",
+   "gain": -7,
+   "prompt": "vinyl record scratch, short, comedic stop",
+   "dur": 0.7
+  },
+  "glass": {
+   "at": "p4_ruko.start+0.05",
+   "gain": -12,
+   "prompt": "small glass shatter, bright, short",
+   "dur": 0.8
+  },
+  "swoosh": {
+   "at": "p5_haan.end+0.05",
+   "gain": -10,
+   "prompt": "fast swoosh of a card flying across the screen, short, clean",
+   "dur": 0.6
+  },
+  "ping": {
+   "at": "p5_done.start",
+   "gain": -9,
+   "prompt": "smartphone notification ping, crisp, pleasant",
+   "dur": 0.7
+  },
+  "alarm": {
+   "at": "p6_dhuan.w1",
+   "gain": -8,
+   "prompt": "short industrial alarm stab, urgent, single burst",
+   "dur": 1.2
+  },
+  "redwhoosh": {
+   "at": "p6_dhuan.w1+0.02",
+   "gain": -10,
+   "prompt": "deep whoosh with a heavy impact, urgent, short",
+   "dur": 0.8
+  },
+  "shutter1": {
+   "at": "proof.start+0.0",
+   "gain": -14,
+   "prompt": "camera shutter click, crisp, single",
+   "dur": 0.4
+  },
+  "shutter2": {
+   "at": "proof.start+1.0",
+   "gain": -14,
+   "prompt": "camera shutter click, crisp, single",
+   "dur": 0.4
+  },
+  "shutter3": {
+   "at": "proof.start+2.0",
+   "gain": -14,
+   "prompt": "camera shutter click, crisp, single",
+   "dur": 0.4
+  },
+  "shutter4": {
+   "at": "proof.start+3.0",
+   "gain": -14,
+   "prompt": "camera shutter click, crisp, single",
+   "dur": 0.4
+  },
+  "stamp1": {
+   "at": "proof.start+4.0",
+   "gain": -10,
+   "prompt": "punchy stamp impact, short, modern UI",
+   "dur": 0.5
+  },
+  "stamp2": {
+   "at": "proof.start+5.0",
+   "gain": -10,
+   "prompt": "punchy stamp impact, short, modern UI",
+   "dur": 0.5
+  },
+  "kaching": {
+   "at": "proof.start+6.0",
+   "gain": -9,
+   "prompt": "cash register ka-ching, comedic, short",
+   "dur": 0.9
+  },
+  "stamp4": {
+   "at": "proof.start+7.0",
+   "gain": -10,
+   "prompt": "punchy stamp impact, short, modern UI",
+   "dur": 0.5
+  },
+  "music_box": {
+   "at": "r_tip.start-0.2",
+   "gain": -15,
+   "prompt": "soft music box chime, warm, nostalgic, short",
+   "dur": 1.5
+  },
+  "endhit": {
+   "at": "loop.start",
+   "gain": -6,
+   "prompt": "bright punchy logo hit with shimmer tail, modern tech brand, uplifting",
+   "dur": 2.0
+  },
+  "riser": {
+   "at": "slam.start-1.35",
+   "gain": -11,
+   "prompt": "short reverse cymbal swell rising into a hit, modern, tense",
+   "dur": 1.4
+  }
+ },
+ "ambience": {
+  "from": "hook.start",
+  "to": "prob.end",
+  "gain": -19,
+  "prompt": "industrial pump room ambience, steady electric motor hum, rattling metal, flowing water in pipes, no voices",
+  "dur": 12
+ },
+ "music": {
+  "gain": -13,
+  "duck_under_voice": true,
+  "global": [
+   "desi funk",
+   "slap bass",
+   "dhol and 808 kick",
+   "tight brass stabs",
+   "tumbi hook",
+   "handclaps",
+   "120 bpm",
+   "playful",
+   "instrumental",
+   "viral social media ad"
+  ],
+  "avoid": [
+   "vocals",
+   "singing",
+   "lyrics",
+   "spoken word",
+   "rap"
+  ],
+  "sections": [
+   {
+    "name": "Wobble intro",
+    "from": "hook.start",
+    "styles": [
+     "solo slap bass riff",
+     "slightly detuned wobble",
+     "sparse",
+     "starts instantly, no fade in"
+    ],
+    "gain": 0
+   },
+   {
+    "name": "Groove",
+    "from": "prob.start",
+    "styles": [
+     "full funky groove",
+     "dhol and 808",
+     "brass stab hits on the downbeats",
+     "comedic bounce"
+    ],
+    "gain": 0
+   },
+   {
+    "name": "Hard stop",
+    "from": "stop.start",
+    "styles": [
+     "silence",
+     "near silence",
+     "sustained low note"
+    ],
+    "gain": -60
+   },
+   {
+    "name": "Drop",
+    "from": "drop.start",
+    "styles": [
+     "massive drop",
+     "brass fanfare",
+     "dhol fill",
+     "huge sub bass",
+     "hype"
+    ],
+    "gain": 3
+   },
+   {
+    "name": "Montage",
+    "from": "p1.start",
+    "styles": [
+     "driving playful groove",
+     "tumbi hook",
+     "handclaps",
+     "funky and energetic",
+     "leaves room for dialogue"
+    ],
+    "gain": 0
+   },
+   {
+    "name": "Double time",
+    "from": "proof.start",
+    "styles": [
+     "double-time hi-hats",
+     "intense",
+     "building energy",
+     "stabs on every beat"
+    ],
+    "gain": 1
+   },
+   {
+    "name": "Heart",
+    "from": "heart.start",
+    "styles": [
+     "stripped down",
+     "santoor melody",
+     "soft dhol",
+     "warm",
+     "emotional",
+     "half the energy"
+    ],
+    "gain": 0
+   },
+   {
+    "name": "Loop bridge",
+    "from": "loop.start",
+    "styles": [
+     "groove returns",
+     "slap bass riff",
+     "confident",
+     "ends on a pickup back into the intro riff"
+    ],
+    "gain": 2
+   }
+  ],
+  "_note": "music.py makes audio/raw/music_4120.mp3; audio/edit_music.py then cuts it to the film (90 bpm, the hard stop, the drop on the slam). The model did not follow the section plan, so the sections here only steer its style."
+ }
+}

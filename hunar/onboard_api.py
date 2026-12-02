@@ -20,7 +20,7 @@ from fastapi import Body, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.routing import Mount
 
-from . import roles
+from . import gates, roles
 from .onboarding import (INDUSTRIES, LANGUAGES, MAX_DOC_BYTES, MAX_TABLE_BYTES, Invalid, NotFound, Onboarding,
                          import_assets, jira_check, jira_connect, jira_create)
 
@@ -98,6 +98,8 @@ def install(app: FastAPI, s, *, jira, web_dir: Path, build: Callable) -> Onboard
     def onboard_config():
         """What the wizard needs before the PIN: whether it needs one, and whether Jira is connected."""
         return {"pin_required": bool(pin), "languages": LANGUAGES, "industries": INDUSTRIES,
+                "isolation_methods": [{"id": k, **{f: m[f] for f in ("label", "noun", "help", "example")}}
+                                      for k, m in gates.ISOLATION_METHODS.items()],
                 "roles": [{"id": r, "label": roles.LABELS[r]} for r in roles.ROLES],
                 "jira": {"enabled": bool(jira), "site": jira.client.base if jira else None, "reserved": reserved},
                 "limits": {"doc_mb": MAX_DOC_BYTES // 1_000_000, "table_mb": MAX_TABLE_BYTES // 1_000_000}}

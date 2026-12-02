@@ -109,9 +109,20 @@ def clean_profile(data: dict, jira_key_locked: str | None = None) -> dict:
     if not langs:
         errors.append("Pick at least one language spoken on the floor.")
     industry = _text(data.get("industry"), 40)
+    iso = data.get("isolation") or gates.DEFAULT_ISOLATION
+    if not isinstance(iso, dict) or iso.get("method") not in gates.ISOLATION_METHODS:
+        errors.append("Pick how a technician shows a machine is isolated: "
+                      f"{', '.join(m['label'].lower() for m in gates.ISOLATION_METHODS.values())}.")
     if errors:
         raise Invalid("Check the plant details.", errors)
-    return {"plant": plant, "site": _text(data.get("site"), 80), "industry": industry, "languages": langs, "key": key}
+    return {"plant": plant, "site": _text(data.get("site"), 80), "industry": industry, "languages": langs, "key": key,
+            "isolation": {"method": iso["method"], "try_start": iso.get("try_start", True) is not False}}
+
+
+def isolation_summary(profile: dict) -> str:
+    """How the plant shows a machine is isolated, in a few words: "permit number + try-start"."""
+    iso = gates.isolation_of(profile)
+    return f"{gates.ISOLATION_METHODS[iso['method']]['noun']} number" + (" + try-start" if iso["try_start"] else "")
 
 
 def clean_people(rows: list, old: list[dict] | None = None) -> list[dict]:
@@ -726,7 +737,7 @@ class Onboarding:
             now = _now()
             rec = {"id": pid, "status": "draft", "created_at": now, "updated_at": now, "live_at": None, "published_at": None,
                    "profile": {"plant": name, "site": "", "industry": "", "languages": ["Hinglish", "English"],
-                               "key": suggest_key(name)},
+                               "key": suggest_key(name), "isolation": dict(gates.DEFAULT_ISOLATION)},
                    "people": [], "assets": [], "docs": [], "jira": {"mode": ""}}
             return self._save(rec)
 
@@ -882,7 +893,8 @@ class Onboarding:
         jira = rec["jira"].get("mode")
         checks = [
             ("profile", "plant", True, "Plant details", bool(prof.get("plant") and prof.get("key")),
-             f"{prof.get('plant')} · work orders {prof.get('key')}-…" if prof.get("plant") else "Name the plant."),
+             f"{prof.get('plant')} · work orders {prof.get('key')}-… · isolation shown by {isolation_summary(prof)}"
+             if prof.get("plant") else "Name the plant."),
             ("people", "people", True, "Who's who", not missing,
              f"{len(people)} people" if not missing else "Add " + "; ".join(missing) + "."),
             ("equipment", "equipment", True, "Equipment list", bool(assets),
@@ -969,6 +981,8 @@ class Onboarding:
             "technician": {"name": tech["name"], "languages": prof["languages"]},
             "work_order_prefix": prof["key"],
             "supervisor": {"name": supervisor["name"], "role": "Shift supervisor"},
+            # how a technician shows a machine is isolated: lock, permit or key number, and whether they try-start it
+            "isolation": gates.isolation_of(prof),
         }
         files = {
             "plant.json": plant,

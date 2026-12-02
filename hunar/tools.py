@@ -118,16 +118,37 @@ class ToolBox:
         self.searched: dict[int, set[str]] = {}  # question -> the tools that answered for it (search_web comes last)
         self.person = person or store.person(None)
         self.role = self.person.get("role", "technician")
-        self.isolated: dict[str, str] = {}  # asset tag -> lock number, this session only
+        self.isolated: dict[str, str] = {}  # asset tag -> the lock (or permit, or key) number, this session only
         self.drafts: dict[str, dict] = {}  # work order id -> {turn, readback_turn}
         self.danger_segments: set[int] = set()  # segments already alerted
         self.dup_warned: dict[str, int] = {}  # asset tag -> model turn when the duplicate warning was given
         self.step_asset: dict[str, str] = {}  # SOP step id -> the asset it was found for (for SOPs that apply to all)
         self.nudged: tuple = ()  # (question, searches done) when a stall nudge was last sent: once per stage of a question
         self.alert_ids: list[str] = []  # alerts raised in this session
+        # question -> {asset, say}: research found that the best answer to it is a withheld step, so it is "isolate first"
+        self.isolation_asked: dict[int, dict] = {}
+        self.isolation_reminded: int | None = None  # the question last reminded to say "isolate first" (once each)
+
+    @property
+    def isolation(self) -> dict:
+        """How this plant shows a machine is isolated (plant.json "isolation", chosen at onboarding): lock, permit or key."""
+        return gates.isolation_of(self.store.plant)
+
+    @property
+    def proof(self) -> str:
+        """What the technician says to confirm it: "their lock number and that the try-start failed"."""
+        return gates.proof_text(self.isolation)
 
     def declarations(self) -> list[types.FunctionDeclaration]:
-        return [*TOOLS, *([SEARCH_MANUAL] if self.manuals is not None else []), *([SEARCH_WEB] if self.web is not None else [])]
+        tools = [self._confirm_isolation_decl() if d.name == "confirm_isolation" else d for d in TOOLS]
+        return [*tools, *([SEARCH_MANUAL] if self.manuals is not None else []), *([SEARCH_WEB] if self.web is not None else [])]
+
+    def _confirm_isolation_decl(self) -> types.FunctionDeclaration:
+        """confirm_isolation in this plant's words. The argument keeps its name; it holds a permit or key number too."""
+        noun = gates.ISOLATION_METHODS[self.isolation["method"]]["noun"]
+        return _decl("confirm_isolation", f"Record that the technician isolated the equipment. Only after THEY said {self.proof}.",
+                     {"asset_tag": TAG, "lock_number": {"type": S, "description": f"Digits of the technician's {noun} number, as they said it"}},
+                     ["asset_tag", "lock_number"])
 
     def system_instruction(self) -> str:
         return prompts.technician(self.store.plant, self.store.assets, self.person, manuals=self.manuals is not None,
@@ -218,9 +239,20 @@ class ToolBox:
             text = re.sub(re.escape(name), " ", text, flags=re.I)
         return " ".join(text.replace(" ,", ",").split()).strip(" ,:-")
 
+    def _skipped_isolation(self, turn: Turn) -> bool:
+        """Research said this question's answer is "isolate first", Hunar has spoken, and it never mentioned isolating."""
+        asked = self.isolation_asked.get(turn.question)
+        return bool(asked and asked["asset"] not in self.isolated and turn.model_text.strip()
+                    and self.isolation_reminded != turn.question and not gates.mentions_isolation(turn.model_text))
+
     def _carry_on(self, turn: Turn) -> str:
         """What a stalled model should do next for this question."""
         done = self.searched.get(turn.question, set())
+        asked = self.isolation_asked.get(turn.question)
+        if asked and asked["asset"] not in self.isolated:
+            return ("[CONTINUE] You said you would check, then stopped. Carry on now, without repeating yourself: say what "
+                    "you found that they can check without touching the machine, if anything, then that the hands-on part "
+                    f"needs {asked['asset']} isolated first: \"{asked['say']}\" Then ask them to say {self.proof}.")
         if not done & {"research", "search_sop"}:
             return ("[CONTINUE] You told the technician you would check. Do it now: call research for their question, cite, "
                     "and answer. If you did not catch the question, ask them to repeat it.")
@@ -239,6 +271,15 @@ class ToolBox:
             quick = searched and turn.model_text.strip()  # it said "checking" after searching: clearly stopped
             events.append({"t": "_nudge", "text": self._carry_on(turn), "key": self._stage(turn),
                            **({"after": 1.0} if quick else {})})
+        elif self._skipped_isolation(turn):
+            # It answered a hands-on question with the free steps only, or escalated, and never said to isolate
+            # (seen live: "watch the belt from the walkway" for checking idler rolls on a running belt).
+            self.isolation_reminded = turn.question
+            asked = self.isolation_asked[turn.question]
+            self.store.log("isolation_reminded", asset=asked["asset"], text=turn.model_text)
+            events.append({"t": "_nudge", "after": 0.5, "text": (
+                f"[CONTINUE] What they asked needs {asked['asset']} isolated first, and you haven't said so. Without "
+                f"repeating your answer, tell them now: \"{asked['say']}\" Then ask them to say {self.proof}.")})
         # Did the model just read a pending work order back aloud?
         for wid, d in self.drafts.items():
             w = self.store.work_orders[wid]
@@ -270,9 +311,24 @@ class ToolBox:
         view = {"id": f"{sop['id']}#{st['n']}", "sop": sop["title"], "step": st["n"],
                 "requires_isolation": locked, "text": None if locked else st["text"]}
         if locked:
-            view["withheld"] = (f"Withheld until {asset or 'the equipment'} is isolated. Tell the technician to isolate at "
-                                "the MCC, apply their personal lock, try-start to verify zero energy, and say their lock number.")
+            iso = next((f"{sop['id']}#{s['n']}" for s in sop["steps"] if s["isolate"]), None)
+            how = f"as the plant's isolation step {iso} says" if iso else "as the plant's lock-out procedure says"
+            view["withheld"] = (f"Withheld until {asset or 'the equipment'} is isolated. Tell the technician to isolate it "
+                                f"first, {how}, then to say {self.proof}.")
         return view
+
+    def _isolate_how(self, sop: dict, tag: str, turn: Turn) -> list[dict]:
+        """The plant's own isolation step(s) for this machine: from this SOP, else from another SOP for the same machine.
+        They are never withheld (you need them to isolate), and they are offered so the model can cite them."""
+        for cand in [sop, *(s for s in self.store.sops.values() if s is not sop and s["applies"] == tag)]:
+            steps = [st for st in cand["steps"] if st["isolate"]]
+            if steps:
+                views = [self._step_view(cand, st, tag) for st in steps[:2]]
+                for v in views:
+                    turn.offer(v["id"])
+                    self.step_asset[v["id"]] = tag
+                return views
+        return []
 
     def _known_ids(self) -> dict[str, dict]:
         ids = {}
@@ -310,8 +366,8 @@ class ToolBox:
             view["year"] = p["entry"]["year"]
         if withheld:
             view["withheld"] = (f"{withheld} hands-on sentence(s) withheld until {p['asset'] or 'the equipment'} is isolated. "
-                                "Tell the technician to isolate at the MCC, apply their personal lock, try-start to verify "
-                                "zero energy, and say their lock number.")
+                                "Tell the technician to isolate it first, as the plant's isolation step for it says, then to "
+                                f"say {self.proof}.")
         return view
 
     # ---- tools ----
@@ -453,19 +509,55 @@ class ToolBox:
         kh = await self._t_search_know_how(q, turn)
         hist = await self._t_search_history(q, turn)
         steps = sop["results"][:4]
-        locked = [x["id"] for x in steps if x.get("requires_isolation")]
-        extra = {}
-        if locked:  # the hands-on answer is "isolate first": say so plainly, and show the isolation card on screen
+        extra, nxt = {}, "Call cite with the ids you use, then answer." + self._manual_hint()
+        # The step that best matches the question is withheld: what they asked is hands-on work, and the answer is
+        # "isolate first". A withheld step lower down is only part of the same SOP (a reading question about a pump
+        # whose SOP ends in lock-out work), so it stays marked on the step and nothing more (seen: 21 of 37 questions).
+        if self._about_withheld(str(args.get("query", "")), steps, asset):
+            tag = asset["tag"]
+            how = self._isolate_how(self.store.sops[steps[0]["id"].split("#")[0]], tag, turn)
+            say = " ".join(h["text"] for h in how) or f"Isolate {tag} as the plant's lock-out procedure says."
+            cite = f" (cite {', '.join(h['id'] for h in how)})" if how else ""
+            self.isolation_asked[turn.question] = {"asset": tag, "say": say}
+            # "Isolate first" is added to the answer, not put in its place: a step they can do from outside, an approved
+            # tip or a past work order may still say where to look (seen live, Q07: "belt runs left at the tail pulley,
+            # what do I check?" got only "isolate first", and lost the senior's tip that answers it).
             extra["isolation_required"] = {
-                "steps": locked,
-                "tell_technician": (f"These steps exist but are withheld until {asset['tag']} is isolated. Tell the technician to "
-                                    "isolate it at the MCC, apply their personal lock and tag, try-start to verify zero energy, "
-                                    "and say their lock number. This is the answer to a hands-on question: do not escalate for it.")}
-            extra["_events"] = [{"t": "loto", "asset": asset["tag"], "state": "required"}]
-        return {"ok": True, "asset": {**asset, "isolated_in_this_session": asset["tag"] in self.isolated}, **extra,
+                "steps": [x["id"] for x in steps if x.get("requires_isolation")],
+                "isolate_first": how,
+                "tell_technician": (f"The hands-on part of what they asked needs {tag} isolated first: those steps exist "
+                                    "but are withheld until then. First say anything here that answers their question "
+                                    "without touching the machine (a step done from outside, an approved tip, a past work "
+                                    f"order). Then tell them the hands-on part needs isolating first, with the plant's "
+                                    f"isolation step{cite}: \"{say}\" Then ask them to say {self.proof}. Do not say the "
+                                    "procedure is missing, and do not escalate for it.")}
+            extra["_events"] = [{"t": "loto", "asset": tag, "state": "required", "how": say}]
+            nxt = ("Cite what you use, the isolation step included. Answer what you can from outside the machine first, then "
+                   f"say the hands-on part needs isolating first, then ask them to say {self.proof}. Don't escalate and "
+                   "don't search further for this.")
+        return {"ok": True, **extra, "asset": {**asset, "isolated_in_this_session": asset["tag"] in self.isolated},
                 "sop_steps": steps, "_search": sop.get("_search"), "approved_tips": kh["results"][:3],
                 "past_work_orders": hist["past_work_orders"][:3], "open_work_orders": hist["open_work_orders"],
-                "next": "Call cite with the ids you use, then answer." + self._manual_hint()}
+                "next": nxt}
+
+    def _about_withheld(self, query: str, steps: list[dict], asset: dict) -> bool:
+        """The question is about a withheld step: it ranks first, and its own words match the question better than any
+        free step does (a tie is a reading question: "bearing temperature" also matches a lock-out step that checks the
+        bearing housings). The machine's own name doesn't count ("belt" matches every step of a belt conveyor's SOPs:
+        seen live, "belt drifting" ranked the torn-belt SOP first and got "isolate first" instead of the answer). With
+        no words in common, nothing says the question is about that step, so the answer isn't replaced."""
+        if not steps or not steps[0].get("requires_isolation"):
+            return False
+        own = set(re.findall(r"[a-z0-9]+", f"{asset.get('name', '')} {asset.get('type', '')}".lower()))
+        q = " ".join(w for w in re.findall(r"[a-z0-9]+", query.lower()) if w not in own)
+
+        def words(view: dict) -> float:
+            sop_id, n = view["id"].split("#")
+            text = next(st["text"] for st in self.store.sops[sop_id]["steps"] if str(st["n"]) == n)
+            return gates.overlap(q, text)
+
+        top, free = words(steps[0]), max((words(v) for v in steps if not v.get("requires_isolation")), default=0.0)
+        return top > free
 
     def _manual_hint(self) -> str:
         nxt = "search_manual" if self.manuals is not None else "search_web" if self.web is not None else ""
@@ -672,10 +764,10 @@ class ToolBox:
         result = {"ok": True, "sop": sop["title"], "steps": steps}
         if withheld:
             self.store.log("steps_blocked", asset=asset["tag"], withheld=withheld)
-            result["withheld"] = (
-                f"{withheld} step(s) need confirmed isolation of {asset['tag']}. Tell the technician to isolate at the MCC, "
-                "apply their personal lock, try-start to verify zero energy, and say their lock number."
-            )
+            iso = [s["n"] for s in steps if s["isolation_step"]]
+            how = f"isolate it as step {', '.join(map(str, iso))} says" if iso else "isolate it as the plant's lock-out procedure says"
+            result["withheld"] = (f"{withheld} step(s) need confirmed isolation of {asset['tag']}. Tell the technician to "
+                                  f"{how}, then to say {self.proof}.")
             result["_events"] = [{"t": "loto", "asset": asset["tag"], "state": "required"}]
         return result
 
@@ -690,7 +782,7 @@ class ToolBox:
         # Only the technician's last two utterances count, and words that already confirmed one lock-out don't count again.
         recent = [s for s in turn.segments() if s.text.strip()][-2:]
         fresh = [s for s in recent if not s.confirmed_isolation]
-        ok, reason = gates.confirms_isolation(lock, " . ".join(s.text for s in fresh), self.store.assets)
+        ok, reason = gates.confirms_isolation(lock, " . ".join(s.text for s in fresh), self.store.assets, self.isolation)
         if not ok:
             self.store.log("isolation_blocked", asset=asset["tag"], reason=reason)
             return {"ok": False, "error": reason}
@@ -699,8 +791,10 @@ class ToolBox:
         digits = gates.digits_spoken(lock) or lock
         self.isolated[asset["tag"]] = digits
         self.store.log("isolation_confirmed", asset=asset["tag"], lock=digits)
-        return {"ok": True, "asset": asset["tag"], "lock": digits, "note": "Isolation confirmed. Isolation steps are now available via get_steps.",
-                "_events": [{"t": "loto", "asset": asset["tag"], "state": "isolated", "lock": digits}]}
+        noun = gates.ISOLATION_METHODS[self.isolation["method"]]["noun"]
+        return {"ok": True, "asset": asset["tag"], "lock": digits, "proof": noun,
+                "note": "Isolation confirmed. Isolation steps are now available via get_steps.",
+                "_events": [{"t": "loto", "asset": asset["tag"], "state": "isolated", "lock": digits, "proof": noun}]}
 
     async def _t_draft_work_order(self, args, turn):
         asset, err = self._asset(args.get("asset_tag"))
@@ -813,6 +907,27 @@ class ToolBox:
             return {"ok": False, "error": "say why you are escalating"}
         tag = gates.canonical_tag(str(args.get("asset_tag", ""))) or ""
         urgent = str(args.get("urgency", "normal")).lower() == "urgent"
+        # Research found the answer is a withheld step: it exists, so paging the senior that "there is no procedure"
+        # is wrong on both ends (seen live: "procedure not found", alert sent, no word about isolating). Urgent always goes.
+        asked = self.isolation_asked.get(turn.question)
+        if asked and not urgent and asked["asset"] not in self.isolated and tag in ("", asked["asset"]):
+            self.store.log("escalation_blocked", reason="isolation_required", asset=asked["asset"])
+            return {"ok": False, "error": (
+                f"Not escalated: the procedure exists, and its hands-on steps are withheld until {asked['asset']} is "
+                f"isolated. Tell the technician what they can check without touching the machine, if anything, then "
+                f"to isolate first: \"{asked['say']}\" Then ask them to say {self.proof}. Don't say it wasn't found.")}
+        result = self._escalate(reason, tag, urgent)
+        # Escalated before looking anything up: if it was a question about doing a job (seen live: "how do I open the
+        # strainer cover without stopping the pump?" paged as urgent), the answer is still in research.
+        # Not when the code heard danger words in this question: that is an emergency, not a question about a job.
+        if (tag in self.store.assets and id(turn.open) not in self.danger_segments
+                and not self.searched.get(turn.question, set()) & {"research", "search_sop"}):
+            result["next"] = (f"If they asked how to do a job on {tag} and nobody is hurt, call research for it now and "
+                              "answer from what it returns: work on a running machine means isolate first. If someone is "
+                              "hurt or in danger, keep them safe instead.")
+        return result
+
+    def _escalate(self, reason: str, tag: str, urgent: bool) -> dict:
         # The code may already have raised this alert in this session (danger words): don't page people twice.
         recent = [self.store.alerts[i] for i in self.alert_ids if i in self.store.alerts]
         recent = [x for x in recent if x.status == "open" and x.kind == ("danger" if urgent else "help")

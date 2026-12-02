@@ -1,0 +1,606 @@
+{
+ "_about": "The promo clip, one source for the audio and the picture. make.py turns this into timeline.js (when each line and beat starts, with word timings from ElevenLabs) and the mix. `text` is what is shown; `tts` is what is spoken, split by | into one chunk per shown word so the captions can follow the voice. Hindi is written in Devanagari for the voice, so the Hinglish sounds Indian, not read out in English.",
+ "fps": 60,
+ "size": [
+  1920,
+  1080
+ ],
+ "voices": {
+  "narrator": {
+   "label": "Narrator",
+   "want": "Indian English male, deep, calm, documentary",
+   "lang": "en",
+   "stability": 0.5,
+   "style": 0.25,
+   "tempo": 1.12
+  },
+  "hunar": {
+   "label": "Hunar",
+   "want": "Indian female, warm, clear, Hindi, young adult",
+   "lang": "hi",
+   "stability": 0.55,
+   "style": 0.2,
+   "tempo": 1.05
+  },
+  "arjun": {
+   "label": "Arjun",
+   "want": "Indian male, 30s, Hindi, conversational",
+   "lang": "hi",
+   "stability": 0.45,
+   "style": 0.3,
+   "tempo": 1.05
+  },
+  "ramesh": {
+   "label": "Ramesh-ji",
+   "want": "Indian male, old, 55 to 65, Hindi, deep, gravelly, warm",
+   "lang": "hi",
+   "stability": 0.5,
+   "style": 0.3,
+   "tempo": 1.05
+  },
+  "ravi": {
+   "label": "Ravi",
+   "want": "Indian male, young, early 20s, Hindi, energetic",
+   "lang": "hi",
+   "stability": 0.3,
+   "style": 0.6,
+   "tempo": 1.05
+  }
+ },
+ "cues": {
+  "n_hook": {
+   "voice": "narrator",
+   "text": "Every day, three workers die in India’s factories."
+  },
+  "n_prob1": {
+   "voice": "narrator",
+   "text": "At least one in ten, during maintenance."
+  },
+  "n_prob2": {
+   "voice": "narrator",
+   "text": "The procedure? An English PDF, back in the office."
+  },
+  "n_prob3": {
+   "voice": "narrator",
+   "text": "The real know-how? In one senior’s head."
+  },
+  "n_title": {
+   "voice": "narrator",
+   "text": "Meet Hunar.",
+   "tts": "Meet|Hoonar."
+  },
+  "a_ask": {
+   "voice": "arjun",
+   "who": "Arjun · technician",
+   "text": "P-101 restart ke baad achanak vibration aa gaya… pehle kya check karun?",
+   "tts": "पी वन ओ वन|रीस्टार्ट|के|बाद|अचानक|वाइब्रेशन|आ|गया...|पहले|क्या|चेक|करूँ?",
+   "en": "P-101 started shaking right after a restart. What do I check first?"
+  },
+  "h_ack": {
+   "voice": "hunar",
+   "who": "Hunar",
+   "text": "Haan, dekhta hoon.",
+   "tts": "हाँ,|देखता|हूँ।",
+   "en": "Yes, let me look."
+  },
+  "h_cite": {
+   "voice": "hunar",
+   "who": "Hunar",
+   "text": "Restart ke turant baad jump ho, toh pehle coupling dekho, bearing nahi.",
+   "tts": "रीस्टार्ट|के|तुरंत|बाद|जंप|हो,|तो|पहले|कपलिंग|देखो,|बेयरिंग|नहीं।",
+   "en": "A jump right after a restart: check the coupling first, not the bearing."
+  },
+  "r_tip": {
+   "voice": "ramesh",
+   "who": "Ramesh-ji · senior, 22 years · his own recording",
+   "text": "Restart ke baad achanak vibration badhe, toh pehle coupling dekho, beta.",
+   "tts": "रीस्टार्ट|के|बाद|अचानक|वाइब्रेशन|बढ़े,|तो|पहले|कपलिंग|देखो,|बेटा।",
+   "en": "If the vibration jumps right after a restart, check the coupling first, son."
+  },
+  "a_steps": {
+   "voice": "arjun",
+   "who": "Arjun · technician",
+   "text": "Theek hai. Steps batao.",
+   "tts": "ठीक|है।|स्टेप्स|बताओ।",
+   "en": "OK. Tell me the steps."
+  },
+  "h_iso": {
+   "voice": "hunar",
+   "who": "Hunar",
+   "text": "Pehle MCC panel 4 pe isolate karo, apna lock lagao, aur lock number batao.",
+   "tts": "पहले|एम सी सी|पैनल|फ़ोर|पे|आइसोलेट|करो,|अपना|लॉक|लगाओ,|और|लॉक|नंबर|बताओ।",
+   "en": "First isolate it at MCC panel 4, put on your lock, and tell me the lock number."
+  },
+  "a_lock": {
+   "voice": "arjun",
+   "who": "Arjun · technician",
+   "text": "Lock 47 laga diya. Try-start nahi chala.",
+   "tts": "लॉक|फ़ोर्टी सेवन|लगा|दिया।|ट्राई स्टार्ट|नहीं|चला।",
+   "en": "Lock 47 is on. The try-start failed."
+  },
+  "h_unlock": {
+   "voice": "hunar",
+   "who": "Hunar",
+   "text": "Theek hai, lock 47. Steps khul gaye.",
+   "tts": "ठीक|है,|लॉक|फ़ोर्टी सेवन।|स्टेप्स|खुल|गए।",
+   "en": "OK, lock 47. The steps are unlocked."
+  },
+  "h_read": {
+   "voice": "hunar",
+   "who": "Hunar · reading it back",
+   "text": "P-101: spacer badlo, coupling align karo. Work order bana doon?",
+   "tts": "पी वन ओ वन:|स्पेसर|बदलो,|कपलिंग|अलाइन|करो।|वर्क|ऑर्डर|बना|दूँ?",
+   "en": "P-101: replace the spacer, realign the coupling. Shall I raise the work order?"
+  },
+  "a_haan": {
+   "voice": "arjun",
+   "who": "Arjun · technician",
+   "text": "Haan, bana do.",
+   "tts": "हाँ,|बना|दो।",
+   "en": "Yes, raise it."
+  },
+  "h_raised": {
+   "voice": "hunar",
+   "who": "Hunar",
+   "text": "Ban gaya. High priority hai, toh Meena approve karengi.",
+   "tts": "बन|गया।|हाई|प्रायोरिटी|है,|तो|मीना|अप्रूव|करेंगी।",
+   "en": "Done. It’s high priority, so Meena approves it."
+  },
+  "v_dhuan": {
+   "voice": "ravi",
+   "who": "Ravi · trainee",
+   "text": "CV-204 ke motor se dhuan aa raha hai!",
+   "tts": "सी वी टू ओ फ़ोर|के|मोटर|से|धुआँ|आ|रहा|है!",
+   "en": "Smoke is coming from CV-204’s motor!",
+   "v3": "[panicked] "
+  },
+  "h_stop": {
+   "voice": "hunar",
+   "who": "Hunar",
+   "text": "Ruko! Machine band karo aur peeche hato. Ramesh-ji aur Meena ko bata diya hai.",
+   "tts": "रुको!|मशीन|बंद|करो|और|पीछे|हटो।|रमेश जी|और|मीना|को|बता|दिया|है।",
+   "en": "Stop! Switch it off and step back. Ramesh-ji and Meena have been alerted.",
+   "v3": "[firmly] "
+  },
+  "n_num1": {
+   "voice": "narrator",
+   "text": "Under a second to the first word."
+  },
+  "n_num2": {
+   "voice": "narrator",
+   "text": "Not one repair step before lock-out."
+  },
+  "n_close": {
+   "voice": "narrator",
+   "text": "Hunar. The voice of your best technician, on every shift.",
+   "tts": "Hoonar.|The|voice|of|your|best|technician,|on|every|shift."
+  }
+ },
+ "scenes": [
+  {
+   "id": "hook",
+   "items": [
+    {
+     "pause": 0.5
+    },
+    {
+     "cue": "n_hook"
+    },
+    {
+     "pause": 0.6
+    }
+   ]
+  },
+  {
+   "id": "prob",
+   "items": [
+    {
+     "cue": "n_prob1"
+    },
+    {
+     "pause": 0.45
+    },
+    {
+     "cue": "n_prob2"
+    },
+    {
+     "pause": 0.4
+    },
+    {
+     "cue": "n_prob3"
+    },
+    {
+     "pause": 0.7
+    }
+   ]
+  },
+  {
+   "id": "title",
+   "items": [
+    {
+     "pause": 0.25
+    },
+    {
+     "cue": "n_title"
+    },
+    {
+     "beat": "title_hold",
+     "dur": 2.0
+    }
+   ]
+  },
+  {
+   "id": "ask",
+   "items": [
+    {
+     "pause": 0.35
+    },
+    {
+     "cue": "a_ask"
+    },
+    {
+     "pause": 0.3
+    },
+    {
+     "cue": "h_ack"
+    },
+    {
+     "pause": 0.45
+    }
+   ]
+  },
+  {
+   "id": "cite",
+   "items": [
+    {
+     "beat": "search",
+     "dur": 0.7
+    },
+    {
+     "cue": "h_cite"
+    },
+    {
+     "beat": "play",
+     "dur": 0.7
+    },
+    {
+     "cue": "r_tip"
+    },
+    {
+     "pause": 0.6
+    }
+   ]
+  },
+  {
+   "id": "loto",
+   "items": [
+    {
+     "cue": "a_steps"
+    },
+    {
+     "pause": 0.25
+    },
+    {
+     "cue": "h_iso"
+    },
+    {
+     "pause": 0.5
+    },
+    {
+     "cue": "a_lock"
+    },
+    {
+     "pause": 0.3
+    },
+    {
+     "cue": "h_unlock"
+    },
+    {
+     "pause": 0.6
+    }
+   ]
+  },
+  {
+   "id": "wo",
+   "items": [
+    {
+     "cue": "h_read"
+    },
+    {
+     "pause": 0.3
+    },
+    {
+     "cue": "a_haan"
+    },
+    {
+     "pause": 0.3
+    },
+    {
+     "cue": "h_raised"
+    },
+    {
+     "beat": "approve",
+     "dur": 3.3
+    }
+   ]
+  },
+  {
+   "id": "danger",
+   "items": [
+    {
+     "beat": "cut",
+     "dur": 0.35
+    },
+    {
+     "cue": "v_dhuan"
+    },
+    {
+     "pause": 0.15
+    },
+    {
+     "cue": "h_stop"
+    },
+    {
+     "pause": 0.6
+    }
+   ]
+  },
+  {
+   "id": "num",
+   "items": [
+    {
+     "pause": 0.35
+    },
+    {
+     "cue": "n_num1"
+    },
+    {
+     "pause": 0.35
+    },
+    {
+     "cue": "n_num2"
+    },
+    {
+     "pause": 1.1
+    }
+   ]
+  },
+  {
+   "id": "close",
+   "items": [
+    {
+     "pause": 0.35
+    },
+    {
+     "cue": "n_close"
+    },
+    {
+     "beat": "end",
+     "dur": 2.1
+    }
+   ]
+  }
+ ],
+ "sfx": {
+  "boom": {
+   "at": "n_hook.w2-0.04",
+   "gain": -3,
+   "prompt": "deep cinematic sub boom impact, single hit, dark, long tail",
+   "dur": 3.0
+  },
+  "whoosh1": {
+   "at": "prob.start-0.25",
+   "gain": -10,
+   "prompt": "fast airy whoosh transition, clean, modern",
+   "dur": 0.8
+  },
+  "pdf": {
+   "at": "n_prob2.start+0.1",
+   "gain": -14,
+   "prompt": "paper sheet slide and soft drop on a desk",
+   "dur": 0.8
+  },
+  "riser": {
+   "at": "title.start-1.6",
+   "gain": -9,
+   "prompt": "short cinematic reverse riser building tension into a hit, modern trailer",
+   "dur": 1.8
+  },
+  "logo": {
+   "at": "title.start+0.05",
+   "gain": -4,
+   "prompt": "bright cinematic logo reveal impact with shimmer, modern tech brand",
+   "dur": 2.5
+  },
+  "whoosh2": {
+   "at": "ask.start-0.2",
+   "gain": -11,
+   "prompt": "fast airy whoosh transition, clean, modern",
+   "dur": 0.8
+  },
+  "pop0": {
+   "at": "h_ack.start",
+   "gain": -16,
+   "prompt": "soft clean UI pop notification blip, minimal",
+   "dur": 0.4
+  },
+  "pop1": {
+   "at": "cite.start+0.15",
+   "gain": -16,
+   "prompt": "soft clean UI pop notification blip, minimal",
+   "dur": 0.4
+  },
+  "pop2": {
+   "at": "cite.start+0.45",
+   "gain": -17,
+   "prompt": "soft clean UI pop notification blip, minimal",
+   "dur": 0.4
+  },
+  "pop3": {
+   "at": "cite.start+0.75",
+   "gain": -18,
+   "prompt": "soft clean UI pop notification blip, minimal",
+   "dur": 0.4
+  },
+  "play": {
+   "at": "play.start+0.25",
+   "gain": -15,
+   "prompt": "soft UI tap click, minimal",
+   "dur": 0.3
+  },
+  "lock": {
+   "at": "h_iso.w8",
+   "gain": -5,
+   "prompt": "heavy steel padlock snapping shut, metallic clunk, close up",
+   "dur": 1.0
+  },
+  "unlock": {
+   "at": "h_unlock.start",
+   "gain": -7,
+   "prompt": "padlock unlocking click followed by a bright positive chime",
+   "dur": 1.2
+  },
+  "ping": {
+   "at": "h_raised.w6",
+   "gain": -10,
+   "prompt": "smartphone notification ping, crisp, pleasant",
+   "dur": 0.7
+  },
+  "tap": {
+   "at": "approve.start+1.15",
+   "gain": -14,
+   "prompt": "soft UI tap click, minimal",
+   "dur": 0.3
+  },
+  "success": {
+   "at": "approve.start+1.75",
+   "gain": -8,
+   "prompt": "short bright success chime, two notes, modern UI",
+   "dur": 1.0
+  },
+  "alarm": {
+   "at": "v_dhuan.w4",
+   "gain": -9,
+   "prompt": "short industrial alarm stab, urgent, single burst",
+   "dur": 1.2
+  },
+  "tick1": {
+   "at": "n_num1.start-0.1",
+   "gain": -15,
+   "prompt": "fast digital counter ticking, short",
+   "dur": 0.9
+  },
+  "tick2": {
+   "at": "n_num2.start+0.1",
+   "gain": -15,
+   "prompt": "fast digital counter ticking, short",
+   "dur": 0.9
+  },
+  "whoosh3": {
+   "at": "close.start-0.2",
+   "gain": -11,
+   "prompt": "fast airy whoosh transition, clean, modern",
+   "dur": 0.8
+  },
+  "end": {
+   "at": "n_close.start+0.05",
+   "gain": -6,
+   "prompt": "warm cinematic final impact with soft shimmer tail, uplifting",
+   "dur": 3.0
+  }
+ },
+ "ambience": {
+  "from": "ask.start",
+  "to": "danger.end",
+  "gain": -15,
+  "prompt": "industrial pump room ambience at night, steady electric motor hum, flowing water in pipes, distant machinery, no voices",
+  "dur": 22
+ },
+ "music": {
+  "gain": -15,
+  "duck_under_voice": true,
+  "global": [
+   "modern cinematic Indian electronic",
+   "tabla-inspired percussion",
+   "deep sub bass",
+   "subtle santoor or sitar motif",
+   "polished tech product launch",
+   "instrumental"
+  ],
+  "avoid": [
+   "vocals",
+   "singing",
+   "lyrics",
+   "spoken word"
+  ],
+  "sections": [
+   {
+    "name": "Dark intro",
+    "from": "hook.start",
+    "styles": [
+     "sparse",
+     "tense",
+     "low drone",
+     "heartbeat-like pulse",
+     "no drums"
+    ],
+    "gain": 0
+   },
+   {
+    "name": "Build",
+    "from": "prob.start",
+    "styles": [
+     "building tension",
+     "soft ticking percussion",
+     "rising pads"
+    ],
+    "gain": 0
+   },
+   {
+    "name": "Drop",
+    "from": "title.start",
+    "styles": [
+     "big uplifting drop",
+     "full groove",
+     "tabla and electronic drums",
+     "110 bpm",
+     "confident"
+    ],
+    "gain": 3.5
+   },
+   {
+    "name": "Groove",
+    "from": "ask.start",
+    "styles": [
+     "driving but light",
+     "leaves room for dialogue",
+     "steady groove",
+     "minimal melody"
+    ],
+    "gain": 0
+   },
+   {
+    "name": "Break",
+    "from": "danger.start",
+    "styles": [
+     "sudden tense break",
+     "drums cut",
+     "low pulsing synth",
+     "urgent"
+    ],
+    "gain": 0
+   },
+   {
+    "name": "Finale",
+    "from": "num.start",
+    "styles": [
+     "triumphant return of the groove",
+     "warm",
+     "resolving",
+     "ends on a clean final chord"
+    ],
+    "gain": 2.5
+   }
+  ]
+ }
+}

@@ -1,0 +1,32 @@
+{
+ "text": "Lock 47 laga diya!",
+ "tts": "लॉक|फ़ोर्टी सेवन|लगा|दिया!",
+ "voice": "ravi",
+ "voice_name": "Raunak M – Viral & Relatable Reel Voice",
+ "model": "eleven_v3",
+ "dur": 1.796,
+ "aligned": true,
+ "tempo": 1.08,
+ "words": [
+  {
+   "w": "Lock",
+   "s": 0.139,
+   "e": 0.315
+  },
+  {
+   "w": "47",
+   "s": 0.389,
+   "e": 0.981
+  },
+  {
+   "w": "laga",
+   "s": 1.031,
+   "e": 1.204
+  },
+  {
+   "w": "diya!",
+   "s": 1.278,
+   "e": 1.796
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "text": "Ban gaya!",
+ "tts": "बन|गया!",
+ "voice": "hunar",
+ "voice_name": "Sia - Friendly, Helpful and Reassuring",
+ "model": "eleven_v3",
+ "dur": 0.576,
+ "aligned": true,
+ "tempo": 1.06,
+ "words": [
+  {
+   "w": "Ban",
+   "s": 0.092,
+   "e": 0.142
+  },
+  {
+   "w": "gaya!",
+   "s": 0.192,
+   "e": 0.443
+  }
+ ]
+}
