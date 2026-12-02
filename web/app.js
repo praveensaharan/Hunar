@@ -210,10 +210,16 @@ function onFloorMessage(m) {
       addCard(`<div class="kind">Role limit <span class="tag lock">${esc(m.role)}</span></div><p>${esc(m.text)}</p>`, "perm");
       break;
     case "danger": {
+      // The code gate reports the word it heard; the model's own escalation of the same alert comes without one,
+      // so it must not overwrite the banner with "null" or add the same alert card twice.
       const el = $("danger");
+      if (m.word || el.hidden) el.textContent = m.word ? `STOP · "${m.word}" reported · senior and supervisor alerted` : "STOP · danger reported · senior and supervisor alerted";
       el.hidden = false;
-      el.textContent = `STOP · "${m.word}" reported · senior and supervisor alerted`;
-      addCard(`<div class="kind">Danger alert <span class="tag lock">sent</span></div><p>${esc(m.alert.text)}</p>`, "alert");
+      floor.alerts = floor.alerts || new Set();
+      if (!floor.alerts.has(m.alert.id)) {
+        floor.alerts.add(m.alert.id);
+        addCard(`<div class="kind">Danger alert <span class="tag lock">sent</span></div><p>${esc(m.alert.text)}</p>`, "alert");
+      }
       break;
     }
     case "escalated":

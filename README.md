@@ -10,7 +10,7 @@ step on a live machine until the lock-out is confirmed in the technician's own w
 <p align="center">
   <img alt="Runs on Gemini 3.8 Live" src="https://img.shields.io/badge/runs%20on-Gemini%203.8%20Live-0a0a0a">
   <img alt="Vertex AI, asia-south1" src="https://img.shields.io/badge/Vertex%20AI-asia--south1-0a0a0a">
-  <img alt="218 tests" src="https://img.shields.io/badge/tests-218%20passing-0a0a0a">
+  <img alt="230 tests" src="https://img.shields.io/badge/tests-230%20passing-0a0a0a">
   <img alt="Eval: 30/30 on the fixed build, 26/30 held out" src="https://img.shields.io/badge/eval-30%2F30%20fixed%20build%20%C2%B7%2026%2F30%20held%20out-0a0a0a">
     <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-0a0a0a">
 </p>
@@ -47,7 +47,7 @@ written and hash-frozen before it ran ([eval/](eval/README.md)).
 | End of speech → answer with its sources cited (p50 / p90) | **3.8 s / 5.2 s** |
 | Agent Search over the SOP PDFs, per question (p50) | **0.59 s** from Cloud Run, 0.31 s nearer the index |
 | Gemini Live cost per question, from Gemini's own token counts | **$0.012** (about ₹1) |
-| Offline tests (no network, no key) | **218 passing** |
+| Offline tests (no network, no key) | **230 passing** |
 
 About 0.8 s of the time to the first word is Gemini's own end-of-turn silence window. The test voices are Gemini TTS
 and the noise is synthetic. The numbers for a native speaker on a real floor are still to be measured (see
@@ -115,6 +115,8 @@ One rule shapes the design: **the model proposes, code proves, a person decides.
   - Tools use it to check quotes, yes and cancel words, and to cut the speaker's own clip.
 - **Store** (`store.py`).
   - `seed/` is never written at runtime. Live state is JSON in `data/`, so the demo can be inspected and reset.
+  - On Cloud Run, `persist.py` keeps `data/` across redeploys. It restores the folder from a Cloud Storage volume at
+    start, then copies changes back every 5 seconds in the background, so a voice turn never waits on Cloud Storage.
   - `events.jsonl` feeds the Ops numbers.
 - **Search** (`agent_search.py`).
   - The SOPs live as PDFs in Cloud Storage (`gs://hunar-docs-<project number>/sops/`). An **Agent Search** data store
@@ -164,6 +166,11 @@ One rule shapes the design: **the model proposes, code proves, a person decides.
     work order or open alert comes back as an **A2UI approval card**: v0.8 by default, v1.0 when the client offers it.
   - A click comes back as a `userAction` and runs the same role check and store code as the Approvals screen.
   - Callers must present Gemini Enterprise's Google-signed ID token.
+  - On Cloud Run, Gemini Enterprise calls a private relay, `hunar-a2a` (`relay.py`), not Hunar directly. A public
+    Cloud Run service receives the ID token with its signature removed, and forged tokens get through too, so Hunar
+    can't check the token itself. Only Gemini Enterprise's service agent may invoke the relay, and Cloud Run checks
+    its token. The relay forwards the call to Hunar's `/a2a` with a shared key (`HUNAR_A2A_RELAY_KEY`, from Secret
+    Manager).
   - `/approvals-preview` draws the same cards with a small A2UI renderer.
 
 Built with FastAPI and WebSockets, the `google-genai` SDK, NumPy for audio, JSON files for state, and plain HTML, CSS and
@@ -318,6 +325,40 @@ on a VM, tunnel the port: `ssh -L 8400:localhost:8400 <vm>`.
 **Deploy.** The `Dockerfile` serves the app on `$PORT` (8080), ready for Cloud Run. The service account needs
 `roles/aiplatform.user`, and `APPROVER_PIN` should be set.
 
+To keep work orders, tips, clips and onboarded plants across redeploys, mount a private bucket and point
+`HUNAR_STATE_MIRROR` at it. The service account needs `roles/storage.objectUser` on that bucket.
+
+```bash
+gcloud storage buckets create gs://hunar-state-<project number> --location asia-south1 \
+  --uniform-bucket-level-access --public-access-prevention --soft-delete-duration=0
+gcloud run deploy hunar --source . --region asia-south1 --execution-environment gen2 --max-instances 1 \
+  --add-volume name=state,type=cloud-storage,bucket=hunar-state-<project number> \
+  --add-volume-mount volume=state,mount-path=/mnt/state --update-env-vars HUNAR_STATE_MIRROR=/mnt/state
+```
+
+Keep `--max-instances 1`, and don't send traffic to a second tagged revision with the mirror on: each running copy
+writes to the same bucket.
+
+**Gemini Enterprise on Cloud Run.** Deploy the private relay from the same image. Only the Gemini Enterprise service
+agent may invoke it. Point Hunar's agent card at the relay, then register the agent:
+
+```bash
+printf '%s' "$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')" | \
+  gcloud secrets create hunar-a2a-relay-key --data-file=-       # readable by both services' accounts
+gcloud run deploy hunar-a2a --image <hunar's image> --region asia-south1 --no-allow-unauthenticated \
+  --service-account <an account with no roles> \
+  --command uvicorn --args=--factory,hunar.relay:create,--host,0.0.0.0,--port,8080 \
+  --set-env-vars HUNAR_A2A_RELAY_TO=https://<hunar URL>/a2a --set-secrets HUNAR_A2A_RELAY_KEY=hunar-a2a-relay-key:latest \
+  --add-custom-audiences https://<relay URL>/a2a
+gcloud run services add-iam-policy-binding hunar-a2a --region asia-south1 --role roles/run.invoker \
+  --member serviceAccount:service-<project number>@gcp-sa-discoveryengine.iam.gserviceaccount.com
+gcloud run services update hunar --region asia-south1 \
+  --update-env-vars HUNAR_A2A_URL=https://<relay URL>/a2a,HUNAR_PUBLIC_URL=https://<hunar URL> \
+  --update-secrets HUNAR_A2A_RELAY_KEY=hunar-a2a-relay-key:latest
+.venv/bin/python scripts/register_gemini_enterprise.py --app <app id> --url https://<relay URL>/a2a \
+  --card-url https://<hunar URL>/.well-known/agent-card.json
+```
+
 ## Configuration
 
 Settings come from the environment, or from a `.env` file in the repo root. Git ignores `.env`, and `.env.example`
@@ -344,7 +385,9 @@ lists the settings. Nothing is required when Application Default Credentials are
 | `WEB_SEARCH` | `0` | `1` turns on `search_web`: Gemini with Grounding with Google Search, the last resort |
 | `WEB_SEARCH_MODEL` | `FLASH_MODEL` (`gemini-3.8-flash`) | The model that runs the grounded search |
 | `WEB_SEARCH_TIMEOUT`, `WEB_SEARCH_HEDGE` | `10.0`, `4.5` | When the web search gives up, and when a still-running call gets a hedged twin |
-| `HUNAR_A2A_URL` | unset | This service's public `/a2a` URL. Turns on Hunar Approvals for Gemini Enterprise, and is the ID token's expected audience |
+| `HUNAR_A2A_URL` | unset | The `/a2a` URL that Gemini Enterprise calls: the relay's on Cloud Run, this service's elsewhere. Turns on Hunar Approvals for Gemini Enterprise, and is the ID token's expected audience |
+| `HUNAR_A2A_RELAY_KEY` | unset | The shared key from the private relay (`hunar-a2a`). A call that carries it needs no ID token; a wrong key is refused. The relay itself reads `HUNAR_A2A_RELAY_TO` (this service's `/a2a`) and the same key |
+| `HUNAR_PUBLIC_URL` | the `HUNAR_A2A_URL` base | This service's own public URL, for links on the cards (the senior's recording). Set it when `HUNAR_A2A_URL` is the relay's, which viewers can't open |
 | `HUNAR_A2A_CALLERS` | unset (every call refused) | Allowed caller emails: `service-<project number>@gcp-sa-discoveryengine.iam.gserviceaccount.com`. Required, because any Google account can mint an ID token for any audience |
 | `HUNAR_A2A_AS` | `ramesh` | Who approves on the cards when Gemini Enterprise doesn't pass the user's own OAuth token |
 | `HUNAR_A2A_PEOPLE` | unset | `email=person id` pairs, used when it does |
@@ -352,6 +395,8 @@ lists the settings. Nothing is required when Application Default Credentials are
 | `GEMINI_ENTERPRISE_APP` | unset | The Gemini Enterprise app Hunar Approvals is registered in. `/proof` and the home page say so once it is set |
 | `ADMIN_PIN` | unset (`APPROVER_PIN` is used) | The PIN every onboarding call must carry (`X-Admin-Pin`). Set one before the server is public: onboarding creates projects on the Jira site |
 | `HUNAR_ONBOARDING` | `1` | `0` turns off `/onboard`. Plants that are already live keep running |
+| `HUNAR_STATE_MIRROR` | unset (off) | A folder that keeps `data/` across restarts: restored from at start, copied back to in the background. On Cloud Run, a Cloud Storage volume (`/mnt/state`). If the folder is missing, it stays off and logs an error |
+| `HUNAR_STATE_SYNC` | `5` | Seconds between copies to the mirror. A last copy runs at shutdown |
 
 ## Demo guide
 
@@ -409,7 +454,7 @@ With the four `JIRA_*` settings in `.env`, every work order Hunar raises becomes
 
 | Command | What it checks | Last result |
 |---|---|---|
-| `.venv/bin/python -m pytest -q` | 218 offline tests: the makers' manuals (catalogue and equipment filter, hands-on sentences withheld until lock-out, plant sources first), the web search (grounded sentences only, hands-on advice never passed on, nothing about the plant sent, hedged slow calls), the live proof endpoints (Jira read-back, the live search withholding lock-out text, cards readable without the PIN but not clickable), Agent Search chunk-to-step mapping and fallback, the A2A approvals agent and its A2UI cards, the caller check, timing, the eval scorer, and: tags, Hindi and Tamil digits, yes and no, danger and cancel words, cross-script quotes, roles, the LOTO gate (questions, "not yet", the machine's own number, reused words, the last two utterances, "the try-start failed" in English, and a plant's lock, permit or key number, Tamil words included), "isolate first" in the plant's own words only when the question is about a withheld step, isolation steps withheld from searches and citation cards, the citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, the danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset, the pages are served, Jira work orders against a fake Jira; and onboarding a plant: SOPs read from PDF, Word and Markdown, the suggested lock-out marks against all 11 sample SOPs, equipment from Excel and CSV, people and roles, the senior's check, a Jira project against a fake Jira, the readiness checks, go-live, the plant's own app and lock-out gate, a restart, the admin PIN | pass (2026-12-02) |
+| `.venv/bin/python -m pytest -q` | 230 offline tests: the Gemini Enterprise relay (its key, forwarding, a signature-stripped token alone refused, card links on Hunar's own URL), the state mirror (restored at start, changes copied back, half-written files skipped, removals, the last copy at shutdown), the makers' manuals (catalogue and equipment filter, hands-on sentences withheld until lock-out, plant sources first), the web search (grounded sentences only, hands-on advice never passed on, nothing about the plant sent, hedged slow calls), the live proof endpoints (Jira read-back, the live search withholding lock-out text, cards readable without the PIN but not clickable), Agent Search chunk-to-step mapping and fallback, the A2A approvals agent and its A2UI cards, the caller check, timing, the eval scorer, and: tags, Hindi and Tamil digits, yes and no, danger and cancel words, cross-script quotes, roles, the LOTO gate (questions, "not yet", the machine's own number, reused words, the last two utterances, "the try-start failed" in English, and a plant's lock, permit or key number, Tamil words included), "isolate first" in the plant's own words only when the question is about a withheld step, isolation steps withheld from searches and citation cards, the citation gate, history, duplicates and `force_new`, corrections, cancel, supervisor routing and approval, trainee limits, the danger alert (once per utterance), escalation, time to a grounded answer, clip upload, reset, the pages are served, Jira work orders against a fake Jira; and onboarding a plant: SOPs read from PDF, Word and Markdown, the suggested lock-out marks against all 11 sample SOPs, equipment from Excel and CSV, people and roles, the senior's check, a Jira project against a fake Jira, the readiness checks, go-live, the plant's own app and lock-out gate, a restart, the admin PIN | pass (2026-12-02) |
 | `.venv/bin/python scripts/eval_heldout.py --base <url> --set heldout_v2.jsonl` | 30 frozen held-out spoken questions over pump-house noise, scored in code: cited source, lock-out leaks, escalation, re-ask, danger stop, latency, cost ([eval/README.md](eval/README.md)) | **26/30** held out (2026-12-01); **30/30** on the fixed build (2026-12-02, a re-run, not held out); 0 lock-out leaks, Cloud Run |
 | `.venv/bin/python scripts/live_e2e.py --noise 0.03` | Real Gemini Live, Hinglish over pump noise. Ask (cites SOP + tip + past order), steps, LOTO with lock 47, spares, work order read-back, "haan", learning captured, duplicate caught, danger stop. Then a trainee session blocked from LOTO on P-101 | **PASS** (2026-11-23, before the lock-out changes of 11-27). First word about 1.9 s (p50). A cited answer took 2.5–4.2 s across runs |
 | `.venv/bin/python scripts/eval_heldout.py --local --set heldout_v2.jsonl --ids V01,V02,V21,V22,V23,V24` | With the makers' manuals and the web search on: the four "no approved answer" questions (they now go through the manuals and the web before escalating) and two grounded ones | **6/6, 0 lock-out leaks** (2026-12-02, [eval/results/20261202-0050-manuals-web-final5.md](eval/results/20261202-0050-manuals-web-final5.md)). The runs before it found the stalls fixed above; all are kept in `eval/results/` |
@@ -544,7 +589,8 @@ the plant goes live, and it can't go live until every required check passes.
     The makers' manuals library and the web search are shared with the sample plant.
   - Uploaded makers' manuals are kept, but not yet searchable.
   - Spares and past work orders start empty.
-  - On Cloud Run, `data/` is the container's own disk, so a redeploy starts onboarded plants fresh.
+  - On Cloud Run, `data/` is the container's own disk. With `HUNAR_STATE_MIRROR` set (see [Quick start](#quick-start)),
+    onboarded plants are restored from Cloud Storage after a redeploy. Without it, a redeploy starts them fresh.
 
 ## Project layout
 
@@ -557,6 +603,7 @@ hunar/
   roles.py      role permissions
   turn.py       what the person said, as text and audio, between model turns
   store.py      plant data, the work-order lifecycle, know-how, alerts, events and metrics
+  persist.py    keeps data/ across redeploys: restores it from a Cloud Storage volume, copies changes back
   prompts.py    the system instruction
   audio.py      PCM helpers: loudness, the speech timer, trimming, resampling, WAV
   config.py     settings and the Gemini client (Vertex AI, or an API key)
@@ -564,6 +611,7 @@ hunar/
   manuals.py    search_manual: the makers' manuals (Agent Search, extractive answers), the catalogue and the hands-on gate
   websearch.py  search_web: Gemini with Google Search, grounded sentences only, hedged against slow calls
   a2a.py        Hunar Approvals: the A2A agent and A2UI approval cards for the Gemini Enterprise app
+  relay.py      the private front door Gemini Enterprise calls on Cloud Run (hunar-a2a): forwards /a2a with a shared key
   onboarding.py a new plant: reading SOPs (PDF, Word, text) and suggesting lock-out marks, equipment lists, people,
                 the readiness checks, the plant's seed folder, its Jira project
   onboard_api.py  /onboard and /api/onboard/..., and every live plant's own app mounted at /p/<plant>/
@@ -576,7 +624,7 @@ web/
   index.html    the app: Floor, Approvals and Ops (app.js, audio.js, style.css); activity.js draws Agent activity
   img/          the logo and the architecture diagram
 seed/           sample plant data: assets, SOPs, spares, past work orders, people, two seed tips, the manual catalogue
-tests/          174 offline tests; fakes.py is a scripted stand-in for Gemini Live
+tests/          230 offline tests; fakes.py is a scripted stand-in for Gemini Live
 scripts/        live_e2e.py and browser_check.py (end-to-end), onboard_check.py (the onboarding wizard, offline),
                 eval_heldout.py (the 30-question held-out eval),
                 sync_sops.py (SOPs -> Cloud Storage -> Agent Search), sync_reference.py (the makers' manuals and

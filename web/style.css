@@ -108,7 +108,7 @@ h2.sub { margin: 36px 0 14px; font-size: 17px; font-weight: 600; }
 .who { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
 .who select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
 .section-head .who { margin: 6px 0 2px; }
-.danger { width: 100%; max-width: 640px; border-radius: 10px; padding: 12px 16px; font-weight: 600; background: var(--stop); color: var(--on-stop); text-align: center; animation: flash 1s 3; }
+#danger.danger { width: 100%; max-width: 640px; border-radius: 10px; padding: 12px 16px; font-weight: 600; background: var(--stop); color: var(--on-stop); text-align: center; animation: flash 1s 3; }
 @keyframes flash { 50% { opacity: .55; } }
 .card.history { border-left-color: var(--muted); }
 .card.dup, .card.perm { border-left-color: var(--watch); }

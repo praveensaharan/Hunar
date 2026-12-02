@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import hmac
 import logging
 import shutil
 import threading
@@ -19,7 +21,7 @@ from pydantic import BaseModel
 from .audio import duration_s, resample, trim_silence, wav_to_pcm
 from .bridge import LiveBridge
 from .jira import JiraSync, from_settings as jira_from_settings
-from . import a2a, agent_search, gates, manuals, onboard_api, websearch
+from . import a2a, agent_search, gates, manuals, onboard_api, persist, websearch
 from .config import ROOT, Settings, load_settings, make_client
 from . import roles
 from .store import Store
@@ -45,6 +47,12 @@ class Decision(BaseModel):
 def create(settings: Settings | None = None, live_client=None, jira_client=None, search_client=None,
            manual_client=None, web_client=None, *, host_plants: bool = True) -> FastAPI:
     s = settings or load_settings()
+    # HUNAR_STATE_MIRROR (Cloud Run: a Cloud Storage volume): put data/ back before anything reads it, then keep copying
+    # it there in the background. Only the top-level app does this; data/plants/ is inside data/ already.
+    mirror = persist.from_settings(s) if host_plants else None
+    if mirror:
+        mirror.restore()
+        mirror.start()
     store = Store(s.data_dir, s.seed_dir)
     # Agent Search over the SOP documents in Cloud Storage: a client passed in (tests), or one from AGENT_SEARCH_ENGINE.
     search = search_client if search_client is not None else agent_search.from_settings(s)
@@ -69,8 +77,15 @@ def create(settings: Settings | None = None, live_client=None, jira_client=None,
             clients["live"] = make_client(s, s.live_location)
         return clients["live"]
 
-    app = FastAPI(title="Hunar")
+    @contextlib.asynccontextmanager
+    async def lifespan(_app):
+        yield
+        if mirror:
+            mirror.stop()  # the last copy before Cloud Run stops this revision
+
+    app = FastAPI(title="Hunar", lifespan=lifespan)
     app.state.store = store
+    app.state.mirror = mirror
     app.state.jira = jira
     app.mount("/web", StaticFiles(directory=WEB), name="web")
 
@@ -294,7 +309,8 @@ def create(settings: Settings | None = None, live_client=None, jira_client=None,
         return FileResponse(path, media_type="audio/wav")
 
     # ---- Hunar Approvals for the Gemini Enterprise app (A2A + A2UI approval cards) ----
-    approvals = a2a.Approvals(store, jira, public_base=(s.a2a_url or "").removesuffix("/a2a"))
+    # the cards' links (the senior's clip) must be this service's public URL, not the private relay's
+    approvals = a2a.Approvals(store, jira, public_base=s.public_url or (s.a2a_url or "").removesuffix("/a2a"))
 
     @app.get("/.well-known/agent-card.json")
     @app.get("/a2a/.well-known/agent-card.json")
@@ -315,7 +331,14 @@ def create(settings: Settings | None = None, live_client=None, jira_client=None,
         if not s.a2a_url:
             raise HTTPException(404, "set HUNAR_A2A_URL to this service's /a2a URL")
         headers = {k.lower(): v for k, v in request.headers.items()}
-        if s.a2a_auth != "none":
+        relay_key = headers.get("x-hunar-relay")
+        if relay_key is not None:
+            # From the private relay (hunar/relay.py): Cloud Run let only Gemini Enterprise's service agent reach it.
+            if not s.a2a_relay_key or not hmac.compare_digest(relay_key.encode(), s.a2a_relay_key.encode()):
+                store.log("a2a_denied", reason="bad relay key", headers=sorted(h for h in headers if "auth" in h))
+                return JSONResponse(a2a.error(None, -32001, "unauthorized: bad relay key"), status_code=401)
+            caller = "relay"
+        elif s.a2a_auth != "none":
             try:
                 caller = a2a.verify_caller(headers, s.a2a_url, set(s.a2a_callers))
             except PermissionError as e:

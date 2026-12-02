@@ -55,9 +55,14 @@ class Settings:
     a2a_callers: tuple = ()
     a2a_people: tuple = ()  # (email, person id) pairs, used when Gemini Enterprise passes the user's own OAuth token
     gemini_enterprise_app: str | None = None  # the Gemini Enterprise app Hunar Approvals is registered in, once it is
+    a2a_relay_key: str | None = None  # the key the private relay (hunar/relay.py) sends; a call with it needs no ID token
+    public_url: str | None = None  # this service's own public URL, for links on the cards (clips) when a2a_url is the relay's
     # Onboarding a new plant (hunar/onboarding.py, /onboard). Its writes need ADMIN_PIN, or APPROVER_PIN when unset.
     onboarding: bool = True
     admin_pin: str | None = None
+    # Keep data/ across restarts (hunar/persist.py): a folder to restore it from and copy it back to, every state_sync s
+    state_mirror: Path | None = None
+    state_sync: float = 5.0
 
 
 def _project() -> str | None:
@@ -110,8 +115,12 @@ def load_settings(**override) -> Settings:
         a2a_callers=tuple(x.strip() for x in os.getenv("HUNAR_A2A_CALLERS", "").split(",") if x.strip()),
         a2a_people=tuple(tuple(x.split("=", 1)) for x in os.getenv("HUNAR_A2A_PEOPLE", "").split(",") if "=" in x),
         gemini_enterprise_app=os.getenv("GEMINI_ENTERPRISE_APP") or None,
+        a2a_relay_key=os.getenv("HUNAR_A2A_RELAY_KEY") or None,
+        public_url=os.getenv("HUNAR_PUBLIC_URL") or None,
         onboarding=os.getenv("HUNAR_ONBOARDING", "1") == "1",
         admin_pin=os.getenv("ADMIN_PIN") or None,
+        state_mirror=Path(os.environ["HUNAR_STATE_MIRROR"]) if os.getenv("HUNAR_STATE_MIRROR") else None,
+        state_sync=float(os.getenv("HUNAR_STATE_SYNC", "5")),
     )
     values.update(override)
     return Settings(**values)
